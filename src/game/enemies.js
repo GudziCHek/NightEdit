@@ -1,0 +1,121 @@
+'use strict';
+
+NightEdit.enemies = (() => {
+  const radius = 44; // Включает соседей по диагонали сетки 32 × 28.
+  const delay = 82; // В тех же единицах пути, что и попадания луча.
+  const row = 28;
+  const line = 168;
+  const offset = 9;
+
+  function distance(a, b) {
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  }
+
+  // У каждой цели одно время гибели, даже если в неё попали два луча
+  // и несколько взрывов. Сначала обрабатываем ближайший по времени взрыв.
+  function detonate(foes, direct) {
+    const hits = direct.slice();
+    const spent = new Set();
+    while (true) {
+      let next = -1;
+      let earliest = Infinity;
+      foes.forEach((foe, i) => {
+        if (foe.kind === 'bomb' && !spent.has(i) && hits[i] < earliest) {
+          next = i;
+          earliest = hits[i];
+        }
+      });
+      if (next === -1) return hits;
+      spent.add(next);
+      foes.forEach((foe, i) => {
+        if (distance(foes[next], foe) <= radius) hits[i] = Math.min(hits[i], earliest + delay);
+      });
+    }
+  }
+
+  // Обрабатываем ряды от красной черты к верхнему краю поля.
+  // Две капли могут делить клетку, но не пропускают через себя другие кляксы.
+  function movement(foes, hits, freeze) {
+    const steps = foes.map(() => 0);
+    if (freeze) return steps;
+    const occupied = new Set();
+    const sharedSteps = new Map();
+    const order = foes.map((_, i) => i).sort((a, b) => foes[b].y - foes[a].y);
+    for (const i of order) {
+      const foe = foes[i];
+      const killed = Number.isFinite(hits[i]);
+      if (killed && foe.kind !== 'split') continue;
+      const column = Math.round((foe.x - 64) / 32);
+      const cell = y => column + ':' + y;
+      const start = cell(foe.y);
+      if (sharedSteps.has(start)) {
+        steps[i] = sharedSteps.get(start);
+        continue;
+      }
+      const speed = killed ? 0 : foe.kind === 'swift' ? 2 : 1;
+      let y = foe.y;
+      while (steps[i] < speed && !occupied.has(cell(y + row))) {
+        y += row;
+        steps[i]++;
+        if (y >= line) break;
+      }
+      if (foe.kind === 'small') sharedSteps.set(start, steps[i]);
+      if (y < line) occupied.add(cell(y));
+    }
+    return steps;
+  }
+
+  function protect(remaining) {
+    const shields = [];
+    for (const source of remaining) {
+      if (source.kind !== 'healer') continue;
+      let target;
+      let best = Infinity;
+      for (const foe of remaining) {
+        if (foe.guard || (foe.kind && foe.kind !== 'plain')) continue;
+        const d = distance(source, foe);
+        if (d < best) {
+          best = d;
+          target = foe;
+        }
+      }
+      if (target) {
+        target.guard = true;
+        shields.push({ source, target });
+      }
+    }
+    return shields;
+  }
+
+  // Все изменения собираем на копиях. Рендер использует исходные позиции
+  // до окончания выстрела, а затем игра принимает уже рассчитанный результат.
+  function planTurn(foes, hits, freeze) {
+    const steps = movement(foes, hits, freeze);
+    const remaining = [];
+    const births = [];
+    let drops = 0;
+    let lastEffect = 0;
+    foes.forEach((foe, i) => {
+      if (Number.isFinite(hits[i])) {
+        if (foe.kind === 'split') {
+          for (const dx of [-offset, offset]) {
+            const child = { ...foe, kind: 'small', x: foe.x + dx, guard: false };
+            births.push({ child, dx, at: hits[i] });
+            remaining.push(child);
+          }
+        }
+        // Даём отыграть даже реакции, начавшейся у самого конца луча.
+        const tail = foe.kind === 'bomb' || foe.kind === 'split' ? 170 : 0;
+        lastEffect = Math.max(lastEffect, hits[i] + tail);
+        return;
+      }
+      const y = foe.y + row * steps[i];
+      if (y >= line) drops++;
+      else remaining.push({ ...foe, y });
+    });
+    const shields = protect(remaining);
+    return { steps, remaining, births, shields, drops, lastEffect };
+  }
+
+  return { detonate, planTurn, radius, delay, row, line };
+})();

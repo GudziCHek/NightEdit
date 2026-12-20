@@ -211,6 +211,65 @@ p {
   transform: translateY(1px);
 }
 
+/* На каждом листе показываем только встречающиеся в нём виды. */
+#nocturne-letters .guide {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--hair);
+  background: light-dark(#ece2cf, #1d1929);
+}
+
+#nocturne-letters .guide div {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+#nocturne-letters .guide canvas {
+  width: 36px;
+  height: 36px;
+  flex: none;
+}
+
+#nocturne-letters .guide strong {
+  display: block;
+  font: bold 15px/1.35 Georgia, serif;
+  color: var(--glint);
+}
+
+@container (max-width: 710px) {
+  #nocturne-letters .guide[data-page="2"] {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@container (max-width: 550px) {
+  #nocturne-letters .guide {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    padding: 10px;
+  }
+
+  #nocturne-letters .guide div {
+    gap: 5px;
+  }
+
+  #nocturne-letters .guide canvas {
+    width: 27px;
+    height: 27px;
+  }
+
+  #nocturne-letters .guide div:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    align-items: center;
+  }
+}
+
 /* Выбор усиления и финал */
 #nocturne-letters .cover {
   z-index: 2;

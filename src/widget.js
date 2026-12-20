@@ -22,7 +22,9 @@ NightEdit.widget = (() => {
     if (![0, 1, 2, 3].includes(v.hp)) return null;
     if (!Number.isInteger(v.turn) || !Number.isInteger(v.run) || !Number.isInteger(v.round)) return null;
     if (!Number.isFinite(v.angle) || !Array.isArray(v.foes) || v.foes.length > 21) return null;
-    if (!v.foes.every(foe => Number.isFinite(foe.x) && Number.isFinite(foe.y))) return null;
+    const kinds = ['plain', 'bomb', 'split', 'small', 'swift', 'healer'];
+    if (!v.foes.every(foe => Number.isFinite(foe?.x) && Number.isFinite(foe.y)
+      && (foe.kind === undefined || kinds.includes(foe.kind)))) return null;
     if (!Array.isArray(v.perks) || v.perks.length !== v.page) return null;
     if (v.perks.some(n => ![0, 1, 2, 3].includes(n))) return null;
     if (v.phase === 'pick' && v.page === 2) return null;

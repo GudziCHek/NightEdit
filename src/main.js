@@ -59,7 +59,8 @@
     const startTime = performance.now();
     const length = aim.rays[0].len;
     const duration = clamp(length * 1.25, 340, 715);
-    const wait = shot.remaining.length ? 240 : 290;
+    const moveAt = duration * Math.max(1, shot.lastEffect / length);
+    const wait = shot.shields.length ? 520 : shot.steps.includes(2) ? 340 : 260;
     ui.showShot(aim);
 
     function finish() {
@@ -72,12 +73,12 @@
     function frame(time) {
       if (shotId !== thisShot) return;
       const age = time - startTime;
-      if (age >= duration + wait) {
+      if (age >= moveAt + wait) {
         finish();
         return;
       }
       const travel = age / duration * length;
-      const step = clamp((age - duration) / wait, 0, 1);
+      const step = clamp((age - moveAt) / wait, 0, 1);
       const progress = step * step * (3 - 2 * step);
       scene.drawShot(state, aim, shot, travel, progress);
       animation = requestAnimationFrame(frame);

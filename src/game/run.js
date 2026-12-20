@@ -5,7 +5,7 @@ NightEdit.game = (() => {
   const { FREEZE } = NightEdit.perk;
 
   function fillPage(state) {
-    const [base, guards] = layouts[state.page];
+    const { slots: base, guards, types } = layouts[state.page];
     const slots = base.slice();
     if (state.run > 0) {
       for (let i = 0; i < 5; i++) {
@@ -19,6 +19,7 @@ NightEdit.game = (() => {
     state.foes = slots.map((position, i) => ({
       x: 64 + 32 * (position % 10),
       y: 34 + 28 * Math.floor(position / 10),
+      kind: types[base[i]] || 'plain',
       guard: guards.includes(base[i]),
       style: (i + state.page) % 2,
     }));
@@ -53,15 +54,11 @@ NightEdit.game = (() => {
   function beginShot(state, aim) {
     const freeze = state.perks.includes(FREEZE) && state.round % 2 === 1;
     state.phase = 'flow';
-    const remaining = state.foes.filter((_, i) => !Number.isFinite(aim.hits[i]));
-    const drops = freeze ? 0 : remaining.filter(foe => foe.y >= 146).length;
-    return { freeze, remaining, drops };
+    return NightEdit.enemies.planTurn(state.foes, aim.hits, freeze);
   }
 
-  function finishShot(state, { freeze, remaining, drops }) {
-    state.foes = remaining
-      .map(foe => ({ ...foe, y: foe.y + (freeze ? 0 : 28) }))
-      .filter(foe => foe.y < 168);
+  function finishShot(state, { remaining, drops }) {
+    state.foes = remaining;
     state.turn++;
     state.round++;
     state.hp = Math.max(0, state.hp - drops);

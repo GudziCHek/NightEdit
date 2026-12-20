@@ -6,24 +6,29 @@ NightEdit.createScene = function createScene(canvas) {
   const { ink, brass, butter, light, ice } = NightEdit.palette;
   const { WIDE, PIERCE } = NightEdit.perk;
   const { round } = Math;
+  const special = NightEdit.createSpecials(g);
+  const rules = NightEdit.enemies;
 
   const paper = document.createElement('canvas');
   paper.width = 320;
   paper.height = 198;
   NightEdit.drawLibrary(paper.getContext('2d'));
 
-  function enemy(foe, hot, alpha = 1) {
+  function enemy(foe, hot, alpha = 1, splash = false) {
     const x = round(foe.x);
     const y = round(foe.y);
+    const small = foe.kind === 'small';
     g.save();
     g.globalAlpha = alpha;
-    oval(x, y + 9, 10, 2, '#100d2090');
+    oval(x, y + (small ? 7 : 9), small ? 6 : 10, 2, '#100d2090');
     if (hot) glow(x, y, 19, '#ffbf642e');
     const colors = foe.style === 0
       ? { k: '#180e29', d: '#591c51', m: '#b52e61', l: '#f65b74', w: '#ffaf86' }
       : { k: '#140d28', d: '#3f1e65', m: '#7e38a2', l: '#b76be0', w: '#ffacd4' };
 
-    if (foe.guard) {
+    if (special[foe.kind]) {
+      special[foe.kind](x, y);
+    } else if (foe.guard) {
       sprite(x, y, [
         '.........k.........',
         '..k.....kgk.....k..',
@@ -70,10 +75,13 @@ NightEdit.createScene = function createScene(canvas) {
     }
 
     if (hot) {
+      const color = splash ? '#ff8b38' : light;
+      const w = small ? 7 : 11;
+      const hgt = small ? 8 : 10;
       for (const h of [-1, 1]) {
         for (const v of [-1, 1]) {
-          line(x + 11 * h, y + 10 * v, x + 8 * h, y + 10 * v, light);
-          line(x + 11 * h, y + 10 * v, x + 11 * h, y + 7 * v, light);
+          line(x + w * h, y + hgt * v, x + (w - 3) * h, y + hgt * v, color);
+          line(x + w * h, y + hgt * v, x + w * h, y + (hgt - 3) * v, color);
         }
       }
     }
@@ -111,7 +119,9 @@ NightEdit.createScene = function createScene(canvas) {
         }
       });
     }
-    state.foes.forEach((foe, i) => enemy(foe, Number.isFinite(aim.hits[i])));
+    state.foes.forEach((foe, i) => {
+      enemy(foe, Number.isFinite(aim.hits[i]), 1, !Number.isFinite(aim.direct[i]));
+    });
     glow(160, 168, 12, '#50e5ff86');
     oval(160, 168, 4, 4, '#23627e');
     oval(160, 168, 3, 3, ice);
@@ -129,6 +139,42 @@ NightEdit.createScene = function createScene(canvas) {
         t < 0.5 ? 3 : 2, t < 0.5 ? 3 : 2, colors[j % 4]);
     }
     if (t < 0.55) glint(foe.x, foe.y, round(8 * (1 - t)), light);
+  }
+
+  function blast(foe, delta) {
+    if (delta > 170) return;
+    const age = delta / 170;
+    const radius = rules.radius * Math.min(1, delta / rules.delay);
+    g.save();
+    g.globalAlpha = 1 - age;
+    glow(foe.x, foe.y, 24 + radius, '#ff631f88');
+    oval(foe.x, foe.y, 1 + round(14 * (1 - age)), 1 + round(14 * (1 - age)), '#fff3a4');
+    // Пиксельное кольцо доходит до соседей в момент цепной реакции.
+    for (let j = 0; j < 80; j++) {
+      const a = j * Math.PI / 40;
+      const r = radius + (j % 4) * age * 6;
+      const x = foe.x + Math.cos(a) * r;
+      const y = foe.y + Math.sin(a) * r;
+      if (j % 8 === 0) glint(x, y, 3, light);
+      else box(x, y, 2, 2, j % 3 ? '#ff8a32' : '#ffe992');
+    }
+    g.restore();
+  }
+
+  function shieldPulse({ source, target }, t) {
+    const x = round(source.x + t * (target.x - source.x));
+    const y = round(source.y + t * (target.y - source.y));
+    g.save();
+    g.globalAlpha = Math.sin(t * Math.PI);
+    line(source.x, source.y, x, y, '#8efac3');
+    glow(x, y, 18, '#65eab88b');
+    glint(x, y, 4, light);
+    if (t > 0.55) {
+      glow(target.x, target.y, 24, '#ffe585b0');
+      glint(target.x - 7, target.y - 7, 3, butter);
+      glint(target.x + 7, target.y + 7, 2, butter);
+    }
+    g.restore();
   }
 
   function bolt(ray, distance, perks) {
@@ -157,16 +203,31 @@ NightEdit.createScene = function createScene(canvas) {
 
   function drawShot(state, aim, shot, travel, progress) {
     g.drawImage(paper, 0, 0);
+    const movement = shot.shields.length ? Math.min(1, progress * 2) : progress;
     state.foes.forEach((foe, i) => {
       const delta = travel - aim.hits[i];
       if (delta >= 0) {
-        burst(foe, delta / 170);
+        if (foe.kind === 'bomb') blast(foe, delta);
+        else burst(foe, delta / 170);
         return;
       }
-      const y = foe.y + (shot.freeze ? 0 : progress * 28);
-      if (y < 168) enemy({ ...foe, y }, false, y > 157 ? (168 - y) / 11 : 1);
+      const y = foe.y + shot.steps[i] * rules.row * movement;
+      if (shot.steps[i] === 2 && movement > 0 && movement < 1) {
+        for (const dx of [-5, 0, 5]) {
+          line(foe.x + dx, Math.max(foe.y, y - 18), foe.x + dx, y, '#70dbff8c');
+        }
+      }
+      if (y < rules.line) enemy({ ...foe, y }, false, y > 157 ? (rules.line - y) / 11 : 1);
       else glow(foe.x, 166, 18, '#ff334d88');
     });
+    for (const { child, dx, at } of shot.births) {
+      if (travel < at) continue;
+      const t = Math.min(1, (travel - at) / 155);
+      enemy({ ...child, x: child.x - dx * (1 - t), y: child.y - Math.sin(Math.PI * t) * 7 }, false, t);
+    }
+    if (progress > 0.5) {
+      for (const shield of shot.shields) shieldPulse(shield, progress * 2 - 1);
+    }
     aim.rays.forEach(ray => bolt(ray, travel, state.perks));
     if (shot.drops && progress > 0.7) box(34, 166, 253, 2, '#ff726d');
   }

@@ -12,6 +12,7 @@ NightEdit.createUI = function createUI(root, choosePower) {
   const options = q('.relics');
   const count = q('.count');
   const hint = q('.power');
+  const guide = q('.guide');
 
   NightEdit.icons.stamp(q('.stamp'));
 
@@ -28,6 +29,8 @@ NightEdit.createUI = function createUI(root, choosePower) {
   function showShot(aim) {
     slider.disabled = fire.disabled = true;
     count.textContent = aim.n ? 'Попаданий · ' + aim.n : 'Мимо';
+    const extra = aim.n - aim.direct.filter(Number.isFinite).length;
+    if (extra) hint.textContent = 'От взрыва · ' + extra;
   }
 
   function showDrops(drops) {
@@ -41,6 +44,35 @@ NightEdit.createUI = function createUI(root, choosePower) {
     cover.hidden = playing;
     q('.stage').inert = !playing;
     slider.disabled = fire.disabled = !playing;
+    if (guide.dataset.page !== String(state.page)) showGuide(state.page);
+  }
+
+  function showGuide(page) {
+    const kinds = new Set(Object.values(NightEdit.content.layouts[page].types));
+    const entries = {
+      bomb: ['Бомба', page === 0
+        ? 'Взрывает соседей и другие бомбы. Оранжевые уголки отмечают цели взрыва.'
+        : 'Взрывает соседей даже в броне.'],
+      split: ['Двойник', 'Распадается на две капли.'],
+      swift: ['Стрела', 'Идёт на две клетки, если путь свободен.'],
+      healer: ['Целитель', 'Даёт броню ближайшей обычной кляксе.'],
+    };
+    guide.dataset.page = page;
+    guide.replaceChildren();
+    for (const [kind, [name, description]] of Object.entries(entries)) {
+      if (!kinds.has(kind)) continue;
+      const item = document.createElement('div');
+      const icon = document.createElement('canvas');
+      icon.width = icon.height = 26;
+      icon.setAttribute('aria-hidden', 'true');
+      NightEdit.createSpecials(icon.getContext('2d'))[kind](13, 13);
+      const text = document.createElement('span');
+      const label = document.createElement('strong');
+      label.textContent = name;
+      text.append(label, description);
+      item.append(icon, text);
+      guide.appendChild(item);
+    }
   }
 
   function showPowers(state) {

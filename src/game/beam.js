@@ -36,7 +36,7 @@ NightEdit.predict = (() => {
     const range = perks.includes(WIDE) ? 18 : 10;
 
     // hits[i] хранит расстояние до первого попадания или Infinity при промахе.
-    const hits = foes.map(foe => {
+    const direct = foes.map(foe => {
       let first = Infinity;
       for (const ray of rays) {
         ray.legs.forEach(({ x, y, vx, vy, d, len }, i) => {
@@ -52,6 +52,8 @@ NightEdit.predict = (() => {
       return first;
     });
 
-    return { rays, hits, n: hits.filter(Number.isFinite).length };
+    const hits = NightEdit.enemies.detonate(foes, direct);
+    const n = hits.filter(Number.isFinite).length;
+    return { rays, hits, n, direct };
   };
 })();
