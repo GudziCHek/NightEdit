@@ -2,11 +2,11 @@
 
 NightEdit.createScene = function createScene(canvas) {
   const g = canvas.getContext('2d');
-  const { box, dot, line, oval, glow, glint, sprite } = NightEdit.createPixels(g);
-  const { ink, brass, butter, light, ice } = NightEdit.palette;
+  const { box, dot, line, oval, glow, glint } = NightEdit.createPixels(g);
+  const { brass, butter, light, ice } = NightEdit.palette;
   const { WIDE, PIERCE } = NightEdit.perk;
   const { round } = Math;
-  const special = NightEdit.createSpecials(g);
+  const sprites = NightEdit.createSprites(g);
   const rules = NightEdit.enemies;
 
   const paper = document.createElement('canvas');
@@ -22,57 +22,7 @@ NightEdit.createScene = function createScene(canvas) {
     g.globalAlpha = alpha;
     oval(x, y + (small ? 7 : 9), small ? 6 : 10, 2, '#100d2090');
     if (hot) glow(x, y, 19, '#ffbf642e');
-    const colors = foe.style === 0
-      ? { k: '#180e29', d: '#591c51', m: '#b52e61', l: '#f65b74', w: '#ffaf86' }
-      : { k: '#140d28', d: '#3f1e65', m: '#7e38a2', l: '#b76be0', w: '#ffacd4' };
-
-    if (special[foe.kind]) {
-      special[foe.kind](x, y);
-    } else if (foe.guard) {
-      sprite(x, y, [
-        '.........k.........',
-        '..k.....kgk.....k..',
-        '.kgkkkkkgygkkkkkgk.',
-        '.kygghhhhyhhhhggyk.',
-        '.kgyygggggggggyygk.',
-        '..kgdkbbbbbbbkdgk..',
-        '..kgkbbtttttbbkgk..',
-        '..kgkbttkkkttbkgk..',
-        '...kgkttkykttkgk...',
-        '...kgkbttkttbkgk...',
-        '....kgkbbtbbkgk....',
-        '.....kgkkkkkgk.....',
-        '......kgyyygk......',
-        '.......kgygk.......',
-        '........kgk........',
-        '.........k.........'
-      ], { k: ink, y: butter, h: light, g: brass, d: '#914635', b: '#32325b', t: '#68bec5' });
-    } else {
-      sprite(x, y, [
-        '....k.........k....',
-        '...klk...k...klk...',
-        '...klmkkkmkkkmlk...',
-        '....klllwlllllk....',
-        '...klwwllmmmlllk...',
-        '..klwlmmmmmmmmmlk..',
-        '..kllmmdddddddmkk..',
-        '.klmmddkkkkkkkdmkk.',
-        '.klmdkkkkkkkkkkdmk.',
-        '.kmmkkkkkkkkkkkdmk.',
-        'kmmddkkkkkkkkkdddmk',
-        'kdmdddddkkkdddddddk',
-        '.kkdmdddddddddmdkk.',
-        '...kmmdkkkkkddmk...',
-        '..kdmkk.....kkmdk..',
-        '...kk.........kk...'
-      ], colors);
-      for (const i of [-3, 3]) {
-        box(x + i - 1, y, 2, 3, light);
-        dot(x + i - 1, y + 3, butter);
-      }
-      dot(x - 10, y + 5, colors.l);
-      dot(x + 10, y - 4, colors.m);
-    }
+    sprites[NightEdit.bestiary.kindOf(foe)](x, y, foe.style);
 
     if (hot) {
       const color = splash ? '#ff8b38' : light;
@@ -85,6 +35,54 @@ NightEdit.createScene = function createScene(canvas) {
         }
       }
     }
+    g.restore();
+  }
+
+  // Ледяная кромка остаётся видимой при отключённых анимациях.
+  function frost({ x, y, kind }, strength, pulse = 0) {
+    const w = kind === 'small' ? 6 : 10;
+    const base = y + (kind === 'small' ? 6 : 8);
+    g.save();
+    g.globalAlpha = strength;
+    glow(x, y, 16, '#6ddfff66');
+    line(x - w, base + 1, x + w, base + 1, '#3476b8');
+    line(x - w + 1, base, x + w - 1, base, ice);
+    for (const dir of [-1, 1]) {
+      const edge = x + w * dir;
+      for (let j = 0; j < 5; j++) {
+        const height = [6, 4, 2, 3, 1][j];
+        box(edge - dir * j, base - height, 1, height, j % 2 ? '#40bde4' : ice);
+        dot(edge - dir * j, base - height, '#efffff');
+      }
+    }
+    glint(x, base, 2, light);
+    if (pulse > 0) {
+      for (const dir of [-1, 1]) {
+        const edge = x + w * dir;
+        const top = base - round(pulse * (w + 5));
+        line(edge, base, edge, top, ice);
+        line(edge - dir, base, edge - dir, top + 2, '#56c5e0');
+        glint(edge, top, round(3 * pulse), light);
+      }
+    }
+    g.restore();
+  }
+
+  function block({ x, y }, t) {
+    // Щит вспыхивает в момент контакта, а не при выдаче брони Целителем.
+    g.save();
+    g.globalAlpha = 1 - t * t;
+    glow(x, y, 22, '#ffbe3ba0');
+    for (const dir of [-1, 1]) {
+      const edge = x + dir * 10;
+      line(x, y - 10, edge, y - 7, butter);
+      line(edge, y - 7, edge, y + 2, light);
+      line(edge, y + 2, x, y + 11, butter);
+      const reach = 9 + round(t * 7);
+      glint(x + dir * reach, y + 5 - round(11 * t), 2, light);
+      dot(x + dir * (reach - 3), y + 9 + round(3 * t), brass);
+    }
+    glint(x, y + 9, 2 + round(4 * (1 - t)), light);
     g.restore();
   }
 
@@ -119,8 +117,12 @@ NightEdit.createScene = function createScene(canvas) {
         }
       });
     }
+    const frozen = NightEdit.game.isFrozen(state);
     state.foes.forEach((foe, i) => {
-      enemy(foe, Number.isFinite(aim.hits[i]), 1, !Number.isFinite(aim.direct[i]));
+      const hit = Number.isFinite(aim.hits[i]);
+      enemy(foe, hit, 1, !Number.isFinite(aim.direct[i]));
+      if (frozen && !hit) frost(foe, 0.9);
+      if (Number.isFinite(aim.blocked[i])) glint(foe.x, foe.y + 6, 3, butter);
     });
     glow(160, 168, 12, '#50e5ff86');
     oval(160, 168, 4, 4, '#23627e');
@@ -229,6 +231,13 @@ NightEdit.createScene = function createScene(canvas) {
       for (const shield of shot.shields) shieldPulse(shield, progress * 2 - 1);
     }
     aim.rays.forEach(ray => bolt(ray, travel, state.perks));
+    const pulse = Math.sin(progress * Math.PI);
+    state.foes.forEach((foe, i) => {
+      if (travel >= aim.hits[i]) return;
+      const age = (travel - aim.blocked[i]) / 195;
+      if (age >= 0 && age < 1) block(foe, age);
+      if (shot.freeze) frost(foe, 0.65 + 0.35 * pulse, pulse);
+    });
     if (shot.drops && progress > 0.7) box(34, 166, 253, 2, '#ff726d');
   }
 

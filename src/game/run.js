@@ -50,11 +50,22 @@ NightEdit.game = (() => {
     return NightEdit.predict(state);
   }
 
+  // round — число завершённых ходов на листе, turn — за весь забег.
+  function pageTurn(state) {
+    return state.round + (state.phase === 'aim' || state.phase === 'flow' ? 1 : 0);
+  }
+
+  function isFrozen(state) {
+    return state.perks.includes(FREEZE) && pageTurn(state) % 2 === 0;
+  }
+
   // До конца анимации оставляем все кляксы на исходных местах.
   function beginShot(state, aim) {
-    const freeze = state.perks.includes(FREEZE) && state.round % 2 === 1;
+    const freeze = isFrozen(state);
     state.phase = 'flow';
-    return NightEdit.enemies.planTurn(state.foes, aim.hits, freeze);
+    const shot = NightEdit.enemies.planTurn(state.foes, aim.hits, freeze);
+    shot.blocks = aim.blocked.filter(Number.isFinite).length;
+    return shot;
   }
 
   function finishShot(state, { remaining, drops }) {
@@ -67,5 +78,5 @@ NightEdit.game = (() => {
     else state.phase = state.page === 2 ? 'end' : 'pick';
   }
 
-  return { start, restart, choosePower, aimAt, beginShot, finishShot };
+  return { start, restart, choosePower, aimAt, beginShot, finishShot, pageTurn, isFrozen };
 })();

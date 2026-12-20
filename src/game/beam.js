@@ -35,17 +35,19 @@ NightEdit.predict = (() => {
     if (perks.includes(MIRROR) && angle !== 0) rays.push(path(-angle));
     const range = perks.includes(WIDE) ? 18 : 10;
 
-    // hits[i] хранит расстояние до первого попадания или Infinity при промахе.
-    const direct = foes.map(foe => {
+    // Удар по броне не останавливает луч. Позже та же цель может погибнуть.
+    const blocked = foes.map(() => Infinity);
+    const pierce = perks.includes(PIERCE);
+    const direct = foes.map((foe, index) => {
       let first = Infinity;
       for (const ray of rays) {
         ray.legs.forEach(({ x, y, vx, vy, d, len }, i) => {
-          if (!i && foe.guard && !perks.includes(PIERCE)) return;
           const dx = foe.x - x;
           const dy = foe.y - y;
           const t = NightEdit.clamp(dx * vx + dy * vy, 0, d);
           if (Math.hypot(dx - t * vx, dy - t * vy) <= range) {
-            first = Math.min(first, len + t);
+            if (!i && foe.guard && !pierce) blocked[index] = Math.min(blocked[index], len + t);
+            else first = Math.min(first, len + t);
           }
         });
       }
@@ -54,6 +56,10 @@ NightEdit.predict = (() => {
 
     const hits = NightEdit.enemies.detonate(foes, direct);
     const n = hits.filter(Number.isFinite).length;
-    return { rays, hits, n, direct };
+    // Взрыв или второй луч могли уничтожить кляксу до удара по щиту.
+    blocked.forEach((at, i) => {
+      if (at >= hits[i]) blocked[i] = Infinity;
+    });
+    return { rays, hits, n, direct, blocked };
   };
 })();

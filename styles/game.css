@@ -108,6 +108,20 @@ p {
   margin-left: 4px;
 }
 
+#nocturne-letters .turn {
+  color: var(--glint);
+  background: #372b35;
+  padding: 4px 9px;
+  border-radius: 6px;
+  font-weight: 650;
+}
+
+#nocturne-letters .turn.frozen {
+  color: #a4faff;
+  background: #193b50;
+}
+
+#nocturne-letters .turn,
 #nocturne-letters .level {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -209,6 +223,179 @@ p {
 
 #nocturne-letters .send:not(:disabled):active {
   transform: translateY(1px);
+}
+
+/* Открытия и справочник */
+#nocturne-letters .journal-bar,
+#nocturne-letters .journal-head,
+#nocturne-letters .entries li,
+#nocturne-letters .entries strong {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+#nocturne-letters .journal-bar {
+  padding: 8px 16px;
+  border-top: 1px solid var(--hair);
+  font-size: 13px;
+}
+
+#nocturne-letters .journal-open,
+#nocturne-letters .journal-close {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--hair);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--glint);
+  min-height: 38px;
+}
+
+#nocturne-letters .journal-open {
+  padding: 6px 12px;
+  font-weight: 600;
+}
+
+#nocturne-letters .journal-open canvas {
+  width: 20px;
+}
+
+#nocturne-letters .tally {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+#nocturne-letters .news {
+  color: #cbbfce;
+  text-align: right;
+  text-wrap: pretty;
+}
+
+#nocturne-letters .discovery {
+  color: var(--glint);
+}
+
+#nocturne-letters .journal {
+  padding: 0;
+  width: min(94vw, 560px);
+  max-height: 88vh;
+  max-height: 88dvh;
+  overscroll-behavior: contain;
+  color: var(--ink);
+  background: var(--page);
+  border: 1px solid var(--brass);
+  border-radius: 14px;
+}
+
+#nocturne-letters .journal::backdrop {
+  background: #0c0817cf;
+}
+
+#nocturne-letters .journal-head {
+  position: sticky;
+  top: 0;
+  padding: 14px 20px;
+  background: #302437;
+  border-bottom: 1px solid var(--hair);
+}
+
+#nocturne-letters .journal h2 {
+  margin: 0;
+  font: bold 25px/1.2 Georgia, serif;
+}
+
+#nocturne-letters .journal-progress {
+  font-size: 13px;
+  color: var(--glint);
+}
+
+#nocturne-letters .journal-close {
+  min-width: 40px;
+  font-size: 24px;
+}
+
+#nocturne-letters .journal-open:hover,
+#nocturne-letters .journal-close:hover {
+  border-color: var(--brass);
+  background: #493245;
+}
+
+#nocturne-letters .entries {
+  margin: 0;
+  padding: 0 20px;
+}
+
+#nocturne-letters .entries li {
+  justify-content: flex-start;
+  padding: 12px 0;
+  color: #ded3dd;
+  font-size: 13px;
+}
+
+#nocturne-letters .entries li + li {
+  border-top: 1px solid var(--hair);
+}
+
+#nocturne-letters .entries canvas {
+  flex: none;
+  width: 52px;
+  background: #191525;
+  border-radius: 8px;
+}
+
+#nocturne-letters .entries strong {
+  color: var(--glint);
+  font: bold 17px/1.25 Georgia, serif;
+  margin-bottom: 3px;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+}
+
+#nocturne-letters .entries div {
+  flex: 1;
+}
+
+#nocturne-letters .entries span {
+  color: #b7abbc;
+  font: 12px/1.4 system-ui, sans-serif;
+}
+
+#nocturne-letters .met span {
+  color: #96e5c4;
+}
+
+@container (max-width: 510px) {
+  #nocturne-letters .journal-bar {
+    gap: 8px;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+
+  #nocturne-letters .journal-open {
+    flex: none;
+    padding: 5px 8px;
+    min-height: 44px;
+  }
+
+  #nocturne-letters .journal-open canvas {
+    display: none;
+  }
+
+  #nocturne-letters .journal-head {
+    padding: 10px 12px;
+  }
+
+  #nocturne-letters .entries {
+    padding: 0 12px;
+  }
+
+  #nocturne-letters .entries canvas {
+    width: 36px;
+  }
 }
 
 /* На каждом листе показываем только встречающиеся в нём виды. */
@@ -354,7 +541,7 @@ p {
 }
 
 /* Узкий экран и сенсорное управление */
-@container (max-width: 510px) {
+@container (max-width: 540px) {
   #nocturne-letters .folio {
     padding: 10px 12px;
     gap: 6px 12px;
@@ -419,6 +606,26 @@ p {
   #nocturne-letters .relic span,
   #nocturne-letters .note {
     font-size: 12px;
+  }
+}
+
+@container (max-width: 425px) {
+  #nocturne-letters .identity {
+    width: 100%;
+    justify-content: center;
+  }
+
+  #nocturne-letters .folio {
+    justify-content: space-between;
+  }
+
+  #nocturne-letters .tools {
+    gap: 8px;
+  }
+
+  #nocturne-letters .aimline {
+    min-height: 37px;
+    align-content: center;
   }
 }
 

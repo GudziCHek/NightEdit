@@ -14,33 +14,100 @@ NightEdit.createUI = function createUI(root, choosePower) {
   const hint = q('.power');
   const guide = q('.guide');
 
+  const journal = q('.journal');
+  const open = q('.journal-open');
+  const news = q('.news');
+  const { entries, kinds, createJournal } = NightEdit.bestiary;
+  let storage;
+  try { storage = window.localStorage; } catch { /* Закрытый контекст браузера. */ }
+  const { seen, observe } = createJournal(storage);
+  let fresh = [];
+
   NightEdit.icons.stamp(q('.stamp'));
+  NightEdit.icons.stamp(open.querySelector('canvas'));
+
+  function portrait(kind) {
+    const icon = document.createElement('canvas');
+    icon.width = icon.height = 26;
+    icon.setAttribute('aria-hidden', 'true');
+    NightEdit.createSprites(icon.getContext('2d'))[kind](13, 13);
+    return icon;
+  }
+
+  function showJournal() {
+    q('.journal-progress').textContent = 'Встречено видов · ' + seen.size + ' из ' + kinds.length;
+    const list = q('.entries');
+    list.replaceChildren();
+    for (const kind of kinds) {
+      const row = document.createElement('li');
+      const info = document.createElement('div');
+      const title = document.createElement('strong');
+      const status = document.createElement('span');
+      row.classList.toggle('met', seen.has(kind));
+      title.textContent = entries[kind].name;
+      status.textContent = fresh.includes(kind) ? 'Впервые' : seen.has(kind) ? '✓ Знакомый вид' : 'Ещё не встречался';
+      title.append(status);
+      info.append(title, entries[kind].detail);
+      row.append(portrait(kind), info);
+      list.append(row);
+    }
+  }
+
+  open.addEventListener('click', () => {
+    showJournal();
+    journal.showModal();
+    journal.scrollTop = 0;
+  });
+  q('.journal-close').addEventListener('click', () => journal.close());
+
+  function showNews(result = '') {
+    news.classList.toggle('discovery', fresh.length > 0);
+    const names = fresh.map(kind => entries[kind].name);
+    const discovery = names.length ? 'Впервые · ' + names.join(', ') : '';
+    news.textContent = [discovery, result].filter(Boolean).join(' · ')
+      || 'Белые уголки — луч, оранжевые — взрыв';
+  }
+
+  function resultText(state, shot) {
+    if (!shot) return '';
+    const events = [];
+    if (shot.freeze) events.push('Заморозка');
+    const { blocks } = shot;
+    if (blocks) events.push(blocks === 1 ? 'Броня выдержала удар' : 'Ударов по броне · ' + blocks);
+    if (shot.drops) events.push('Потеряно слов · ' + shot.drops);
+    return events.length ? 'Итог хода ' + state.round + ' · ' + events.join(' · ') : '';
+  }
 
   function showAim(state, aim) {
     slider.value = state.angle;
-    count.textContent = 'В прицеле ' + aim.n + ' из ' + state.foes.length;
-    if (state.page === 0) hint.textContent = 'Ход ' + (state.turn + 1);
-    else if (state.perks.includes(PIERCE)) hint.textContent = 'Луч пробивает броню';
-    else if (state.perks.includes(FREEZE) && state.round % 2) hint.textContent = 'Кляксы замерли';
-    else hint.textContent = 'По броне рикошетом';
+    count.textContent = state.angle + '° · В прицеле ' + aim.n + ' из ' + state.foes.length;
+    if (state.perks.includes(FREEZE)) {
+      hint.textContent = NightEdit.game.isFrozen(state) ? '❄ Кляксы замрут' : 'Заморозка на ' + (NightEdit.game.pageTurn(state) + 1) + '-м ходу';
+    } else if (state.perks.includes(PIERCE)) hint.textContent = 'Луч пробивает броню';
+    else hint.textContent = state.page ? 'По броне рикошетом' : '';
     slider.setAttribute('aria-valuetext', state.angle + '°. Под ударом ' + aim.n + ' из ' + state.foes.length);
   }
 
   function showShot(aim) {
-    slider.disabled = fire.disabled = true;
-    count.textContent = aim.n ? 'Попаданий · ' + aim.n : 'Мимо';
+    slider.disabled = fire.disabled = open.disabled = true;
+    const blocked = aim.blocked.some(Number.isFinite);
+    count.textContent = aim.n ? 'Попаданий · ' + aim.n : blocked ? 'Броня выдержала' : 'Мимо';
     const extra = aim.n - aim.direct.filter(Number.isFinite).length;
     if (extra) hint.textContent = 'От взрыва · ' + extra;
   }
 
-  function showDrops(drops) {
-    hint.textContent = 'Потеряно слов · ' + drops;
-  }
-
-  function showPage(state) {
+  function showPage(state, shot) {
     const playing = state.phase === 'aim';
     q('.level').textContent = 'Лист ' + (state.page + 1) + ' / 3';
+    const frozen = playing && NightEdit.game.isFrozen(state);
+    q('.turn').textContent = (frozen ? '❄ ' : '') + 'Ход ' + NightEdit.game.pageTurn(state);
+    q('.turn').classList.toggle('frozen', frozen);
     NightEdit.icons.seals(q('.letters'), state.hp);
+    open.disabled = false;
+    fresh = observe(state.foes);
+    q('.tally').textContent = seen.size + '/' + kinds.length;
+    showNews(resultText(state, shot));
+    if (journal.open) showJournal();
     cover.hidden = playing;
     q('.stage').inert = !playing;
     slider.disabled = fire.disabled = !playing;
@@ -48,28 +115,19 @@ NightEdit.createUI = function createUI(root, choosePower) {
   }
 
   function showGuide(page) {
-    const kinds = new Set(Object.values(NightEdit.content.layouts[page].types));
-    const entries = {
-      bomb: ['Бомба', page === 0
-        ? 'Взрывает соседей и другие бомбы. Оранжевые уголки отмечают цели взрыва.'
-        : 'Взрывает соседей даже в броне.'],
-      split: ['Двойник', 'Распадается на две капли.'],
-      swift: ['Стрела', 'Идёт на две клетки, если путь свободен.'],
-      healer: ['Целитель', 'Даёт броню ближайшей обычной кляксе.'],
-    };
+    const onPage = new Set(Object.values(NightEdit.content.layouts[page].types));
     guide.dataset.page = page;
     guide.replaceChildren();
-    for (const [kind, [name, description]] of Object.entries(entries)) {
-      if (!kinds.has(kind)) continue;
+    for (const [kind, { name, hint }] of Object.entries(entries)) {
+      if (!onPage.has(kind)) continue;
       const item = document.createElement('div');
-      const icon = document.createElement('canvas');
-      icon.width = icon.height = 26;
-      icon.setAttribute('aria-hidden', 'true');
-      NightEdit.createSpecials(icon.getContext('2d'))[kind](13, 13);
+      const icon = portrait(kind);
       const text = document.createElement('span');
       const label = document.createElement('strong');
       label.textContent = name;
-      text.append(label, description);
+      text.append(label, page === 0 && kind === 'bomb'
+        ? 'Взрывает соседей и другие бомбы. Оранжевые уголки отмечают цели взрыва.'
+        : hint);
       item.append(icon, text);
       guide.appendChild(item);
     }
@@ -131,5 +189,5 @@ NightEdit.createUI = function createUI(root, choosePower) {
     if (focus) (pick ? options.firstElementChild : again).focus({ preventScroll: true });
   }
 
-  return { scene, slider, fire, again, showAim, showShot, showDrops, showPage, showCover };
+  return { scene, slider, fire, again, showAim, showShot, showPage, showCover };
 };

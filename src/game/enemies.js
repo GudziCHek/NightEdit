@@ -114,7 +114,7 @@ NightEdit.enemies = (() => {
       else remaining.push({ ...foe, y });
     });
     const shields = protect(remaining);
-    return { steps, remaining, births, shields, drops, lastEffect };
+    return { steps, remaining, births, shields, drops, lastEffect, freeze };
   }
 
   return { detonate, planTurn, radius, delay, row, line };

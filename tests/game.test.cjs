@@ -8,11 +8,11 @@ const vm = require('node:vm');
 
 // Загружаем тот же код, что и браузер, без DOM и Canvas.
 const context = vm.createContext({});
-for (const name of ['content.js', 'game/enemies.js', 'game/beam.js', 'game/run.js', 'widget.js']) {
+for (const name of ['content.js', 'bestiary.js', 'game/enemies.js', 'game/beam.js', 'game/run.js', 'widget.js']) {
   const script = fs.readFileSync(path.join(__dirname, '../src', name), 'utf8');
   vm.runInContext(script, context, { filename: name });
 }
-const { game, perk, enemies, widget, predict } = vm.runInContext('NightEdit', context);
+const { game, perk, enemies, widget, predict, bestiary } = vm.runInContext('NightEdit', context);
 
 function shoot(state, angle) {
   assert.equal(state.phase, 'aim');
@@ -154,6 +154,100 @@ test('Состояние виджета поддерживает новые ви
   assert.equal(predict(widget.read(data)).n, 4);
   state.foes[0].kind = 'other';
   assert.equal(widget.read(data), null);
+});
+
+test('Закладка считает чётные ходы листа, а не всего письма', () => {
+  const state = game.start();
+  shoot(state, 52);
+  shoot(state, -62);
+  assert.equal(game.pageTurn(state), 2);
+  game.choosePower(state, perk.WIDE);
+  assert.equal(game.pageTurn(state), 1);
+  for (const angle of [-20, 62, 62]) shoot(state, angle);
+  assert.equal(state.turn, 5);
+  game.choosePower(state, perk.FREEZE);
+  for (const round of [1, 2, 3, 4]) {
+    const frozen = round % 2 === 0;
+    assert.equal(game.pageTurn(state), round);
+    assert.equal(game.isFrozen(state), frozen);
+    const shot = game.beginShot(state, game.aimAt(state, 36));
+    assert.equal(game.pageTurn(state), round);
+    assert.equal(shot.freeze, frozen);
+    assert.equal(shot.steps.every(step => step === 0), frozen);
+    if (round === 2) {
+      assert.equal(shot.shields.length, 1);
+      assert.equal(shot.drops, 0);
+    }
+    game.finishShot(state, shot);
+  }
+  assert.equal(state.turn, 9);
+});
+
+test('Броня блокирует прямой удар, но луч летит дальше. Перо исключает блок', () => {
+  const foes = [blot('plain', 64, 90, true), blot('plain', 128, 34)];
+  const aim = predict({ foes, angle: -51, perks: [] });
+  assert.ok(Number.isFinite(aim.blocked[0]));
+  assert.equal(aim.hits[0], Infinity);
+  assert.equal(aim.blocked[1], Infinity);
+  assert.ok(aim.hits[1] > aim.blocked[0] && Number.isFinite(aim.hits[1]));
+  const pierce = predict({ foes, angle: -51, perks: [perk.PIERCE] });
+  assert.equal(pierce.blocked[0], Infinity);
+  assert.equal(pierce.hits[0], aim.blocked[0]);
+});
+
+test('После блока рикошет снимает ту же цель ровно один раз', () => {
+  const foes = [blot('plain', 160, 90, true)];
+  const aim = predict({ foes, angle: 0, perks: [perk.MIRROR] });
+  assert.equal(aim.blocked[0], 78);
+  assert.equal(aim.hits[0], 222);
+  assert.equal(aim.n, 1);
+  assert.equal(enemies.planTurn(foes, aim.hits, false).remaining.length, 0);
+});
+
+test('Встречи учитываются один раз, Капля появляется только после попадания', () => {
+  let saved = null;
+  const storage = {
+    getItem: () => saved,
+    setItem(key, value) { saved = value; },
+  };
+  const book = bestiary.createJournal(storage);
+  const state = game.start();
+  assert.deepEqual([...book.observe(state.foes)], ['plain', 'bomb']);
+  assert.equal(book.observe(state.foes).length, 0);
+  shoot(state, 52);
+  shoot(state, -62);
+  game.choosePower(state, perk.WIDE);
+  assert.deepEqual([...book.observe(state.foes)], ['guard', 'swift', 'split']);
+  const aim = game.aimAt(state, -20);
+  assert.ok(aim.blocked.some(Number.isFinite));
+  assert.equal(book.seen.has('small'), false);
+  shoot(state, -20);
+  assert.deepEqual([...book.observe(state.foes)], ['small']);
+  shoot(state, 62);
+  shoot(state, 62);
+  game.choosePower(state, perk.FREEZE);
+  assert.deepEqual([...book.observe(state.foes)], ['healer']);
+  for (const angle of [36, 53, 47]) shoot(state, angle);
+  assert.equal(state.hp, 3);
+  assert.equal(state.phase, 'end');
+  assert.equal(game.pageTurn(state), 3);
+  assert.equal(state.turn, 8);
+  assert.equal(book.observe(game.restart(state).foes).length, 0);
+  const reloaded = bestiary.createJournal(storage);
+  assert.equal(reloaded.seen.size, 7);
+  assert.equal(reloaded.observe(game.start().foes).length, 0);
+});
+
+test('Бестиарий работает при ошибке чтения, записи или повреждении сохранения', () => {
+  for (const value of ['{', '{}', '["other","__proto__"]', null]) {
+    const book = bestiary.createJournal({
+      getItem() { if (value === null) throw Error(); return value; },
+      setItem() { throw Error(); },
+    });
+    assert.equal(book.seen.size, 0);
+    assert.deepEqual([...book.observe([{}, { guard: true }])], ['plain', 'guard']);
+    assert.equal(book.observe([{}, { guard: true }]).length, 0);
+  }
 });
 
 // Примеры прохождения всех листов с новыми противниками.

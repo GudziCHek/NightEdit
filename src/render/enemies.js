@@ -1,9 +1,60 @@
 'use strict';
 
 // Одна палитра и одни силуэты для игрового поля и пояснений под ним.
-NightEdit.createSpecials = function createSpecials(g) {
-  const { dot, line, oval, glow, glint, sprite } = NightEdit.createPixels(g);
-  const { light, ink, butter, ice } = NightEdit.palette;
+NightEdit.createSprites = function createSprites(g) {
+  const { box, dot, line, oval, glow, glint, sprite } = NightEdit.createPixels(g);
+  const { light, ink, brass, butter, ice } = NightEdit.palette;
+
+  function guard(x, y) {
+    sprite(x, y, [
+      '.........k.........',
+      '..k.....kgk.....k..',
+      '.kgkkkkkgygkkkkkgk.',
+      '.kygghhhhyhhhhggyk.',
+      '.kgyygggggggggyygk.',
+      '..kgdkbbbbbbbkdgk..',
+      '..kgkbbtttttbbkgk..',
+      '..kgkbttkkkttbkgk..',
+      '...kgkttkykttkgk...',
+      '...kgkbttkttbkgk...',
+      '....kgkbbtbbkgk....',
+      '.....kgkkkkkgk.....',
+      '......kgyyygk......',
+      '.......kgygk.......',
+      '........kgk........',
+      '.........k.........'
+    ], { k: ink, y: butter, h: light, g: brass, d: '#914635', b: '#32325b', t: '#68bec5' });
+  }
+
+  function plain(x, y, style = 0) {
+    const colors = style === 0
+      ? { k: '#180e29', d: '#591c51', m: '#b52e61', l: '#f65b74', w: '#ffaf86' }
+      : { k: '#140d28', d: '#3f1e65', m: '#7e38a2', l: '#b76be0', w: '#ffacd4' };
+    sprite(x, y, [
+      '....k.........k....',
+      '...klk...k...klk...',
+      '...klmkkkmkkkmlk...',
+      '....klllwlllllk....',
+      '...klwwllmmmlllk...',
+      '..klwlmmmmmmmmmlk..',
+      '..kllmmdddddddmkk..',
+      '.klmmddkkkkkkkdmkk.',
+      '.klmdkkkkkkkkkkdmk.',
+      '.kmmkkkkkkkkkkkdmk.',
+      'kmmddkkkkkkkkkdddmk',
+      'kdmdddddkkkdddddddk',
+      '.kkdmdddddddddmdkk.',
+      '...kmmdkkkkkddmk...',
+      '..kdmkk.....kkmdk..',
+      '...kk.........kk...'
+    ], colors);
+    for (const i of [-3, 3]) {
+      box(x + i - 1, y, 2, 3, light);
+      dot(x + i - 1, y + 3, butter);
+    }
+    dot(x - 10, y + 5, colors.l);
+    dot(x + 10, y - 4, colors.m);
+  }
 
   function bomb(x, y) {
     glow(x + 2, y - 4, 15, '#ff63112a');
@@ -115,5 +166,5 @@ NightEdit.createSpecials = function createSpecials(g) {
     glint(x - 9, y + 2, 1, '#92fbc1');
   }
 
-  return { bomb, swift, split, small: droplet, healer };
+  return { plain, guard, bomb, swift, split, small: droplet, healer };
 };

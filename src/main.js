@@ -24,10 +24,10 @@
     scene.drawAim(state, aim);
   }
 
-  function show(focus = false) {
+  function show(focus = false, shot = null) {
     cancelAnimationFrame(animation);
     shotId++;
-    ui.showPage(state);
+    ui.showPage(state, shot);
     if (state.phase === 'aim') {
       aimAt(state.angle);
       if (focus) ui.slider.focus({ preventScroll: true });
@@ -60,14 +60,13 @@
     const length = aim.rays[0].len;
     const duration = clamp(length * 1.25, 340, 715);
     const moveAt = duration * Math.max(1, shot.lastEffect / length);
-    const wait = shot.shields.length ? 520 : shot.steps.includes(2) ? 340 : 260;
+    const wait = shot.shields.length ? 520 : shot.freeze ? 420 : shot.steps.includes(2) ? 340 : 260;
     ui.showShot(aim);
 
     function finish() {
       game.finishShot(state, shot);
-      show(hadFocus);
+      show(hadFocus, shot);
       save();
-      if (state.phase === 'aim' && shot.drops) ui.showDrops(shot.drops);
     }
 
     function frame(time) {
