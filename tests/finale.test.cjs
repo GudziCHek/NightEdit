@@ -135,19 +135,21 @@ function menu(writeText) {
   };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../src/seed-menu.js'), 'utf8'), context);
   const api = context.NightEdit.createSeedMenu(q, actions);
-  return { click: q('.copy-seed').click, status: q('.copy-status'), timeouts, reset: () => api.refresh({ phase: 'aim' }) };
+  return { click: q('.copy-seed').click, button: q('.copy-seed'), status: q('.copy-status'), timeouts, reset: () => api.refresh({ phase: 'aim' }) };
 }
 
 test('Надпись о копировании исчезает через две секунды с последнего нажатия', async () => {
   const m = menu(async code => assert.equal(code, '000000035'));
   await m.click();
   assert.equal(m.status.textContent, 'Сид скопирован');
+  assert.equal(m.button.textContent, '✓ Скопировано');
   await m.click();
   assert.equal(m.timeouts.size, 1);
   const [[hide, delay]] = m.timeouts;
   assert.equal(delay, 2000);
   assert.equal(m.status.hidden, false);
   hide();
+  assert.equal(m.button.textContent, 'Копировать');
   assert.equal(m.status.hidden, true);
   assert.equal(m.status.textContent, '');
   assert.equal(m.timeouts.size, 0);

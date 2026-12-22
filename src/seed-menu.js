@@ -12,12 +12,12 @@ NightEdit.createSeedMenu = function createSeedMenu(q, actions) {
 
   let hideCopy;
   let stamp = 0;
-  let fade;
 
   function clearCopy() {
     stamp++;
     clearTimeout(hideCopy);
-    fade?.cancel();
+    copy.textContent = 'Копировать';
+    copy.classList.toggle('copied', false);
     status.hidden = true;
     status.textContent = '';
   }
@@ -85,10 +85,9 @@ NightEdit.createSeedMenu = function createSeedMenu(q, actions) {
     if (stamp !== request || actions.state() !== state) return;
     status.hidden = false;
     status.textContent = message;
+    copy.textContent = copied ? '✓ Скопировано' : 'Скопируй вручную';
+    copy.classList.toggle('copied', copied);
     if (copied) {
-      if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-        fade = status.animate?.([{ opacity: 1 }, { opacity: 0 }], { delay: 1700, duration: 300, fill: 'forwards' });
-      }
       hideCopy = setTimeout(clearCopy, 2000);
     }
   });

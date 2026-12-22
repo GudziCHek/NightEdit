@@ -1,6 +1,6 @@
 'use strict';
 
-NightEdit.createArchive = function createArchive(q, records) {
+NightEdit.createArchive = function createArchive(q, records, onDiscovery) {
   const panel = q('.journal');
   const open = q('.journal-open');
   const list = q('.entries');
@@ -151,13 +151,22 @@ NightEdit.createArchive = function createArchive(q, records) {
         }
         info.append(tally);
       }
-      for (const [name, detail] of entry.tips || []) {
-        const heading = document.createElement('strong');
-        heading.textContent = name;
-        info.append(heading, detail);
-      }
       row.append(portrait(id, entry.stage === 'unknown'), info);
       list.append(row);
+      for (const [name, detail, kind] of entry.tips || []) {
+        const ability = document.createElement('li');
+        ability.className = 'ability';
+        const icon = document.createElement('canvas');
+        icon.width = icon.height = 28;
+        icon.setAttribute('aria-hidden', 'true');
+        NightEdit.drawAbility(icon, kind);
+        const description = document.createElement('div');
+        const heading = document.createElement('strong');
+        heading.textContent = name;
+        description.append(heading, detail);
+        ability.append(icon, description);
+        list.append(ability);
+      }
     }
     source.markRead?.();
     badge();
@@ -174,8 +183,10 @@ NightEdit.createArchive = function createArchive(q, records) {
   q('.journal-close').addEventListener('click', () => panel.close());
 
   function update(state, spent) {
-    book.observe(state);
+    const known = bosses.found.size + bosses.won.size;
+    const { fresh, learned } = book.observe(state);
     bosses.observe(state);
+    if (fresh.length || learned.length || known < bosses.found.size + bosses.won.size) onDiscovery?.();
     collection.observe(state.inventory, spent);
     powers.observe(state);
     badge();

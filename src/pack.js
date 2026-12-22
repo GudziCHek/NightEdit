@@ -3,15 +3,22 @@
 NightEdit.createPack = function createPack(q, actions) {
   const { catalog, tiers } = NightEdit.items;
   const slots = [q('.slot-one'), q('.slot-two')];
-  const info = q('.pack-info');
+  const guide = q('.guide');
+  const feedback = q('.feedback');
   const cancel = q('.cancel-item');
   const change = q('.retarget');
   const confirm = q('.rewind');
   let clockSlot;
 
   function message(text = '', active = false, changeable = false) {
-    info.hidden = !text;
-    q('.feedback').textContent = text;
+    guide.hidden = !!text;
+    if (feedback.textContent !== text) {
+      feedback.textContent = text;
+      feedback.scrollTop = 0;
+      if (text && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+        feedback.animate?.([{ opacity: .25 }, { opacity: 1 }], 160);
+      }
+    }
     cancel.hidden = !active;
     change.hidden = !changeable;
   }

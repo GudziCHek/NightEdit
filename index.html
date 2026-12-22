@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ночная правка · v0.4.0 «Переплётчик»</title>
+  <title>Ночная правка · v0.4.1 «Голос библиотеки»</title>
   <link rel="stylesheet" href="styles/game.css">
   <script defer src="src/content.js"></script>
   <script defer src="src/bestiary.js"></script>
@@ -24,6 +24,7 @@
   <script defer src="src/render/pixels.js"></script>
   <script defer src="src/render/library.js"></script>
   <script defer src="src/render/icons.js"></script>
+  <script defer src="src/render/abilities.js"></script>
   <script defer src="src/render/enemies.js"></script>
   <script defer src="src/render/items.js"></script>
   <script defer src="src/render/effects.js"></script>
@@ -35,6 +36,13 @@
   <script defer src="src/ui.js"></script>
   <script defer src="src/input.js"></script>
   <script defer src="src/widget.js"></script>
+  <script defer src="src/audio/effects.js"></script>
+  <script defer src="src/audio/cues.js"></script>
+  <script defer src="music/tracks.js"></script>
+  <script defer src="src/audio/score.js"></script>
+  <script defer src="src/audio/instruments.js"></script>
+  <script defer src="src/audio/music.js"></script>
+  <script defer src="src/audio/player.js"></script>
   <script defer src="src/main.js"></script>
 </head>
 <body>
@@ -43,6 +51,9 @@
       <div class="book">
         <div class="folio">
           <div class="identity"><canvas class="stamp" width="16" height="14" aria-hidden="true"></canvas>Ночная правка</div>
+          <button type="button" class="sound-open" aria-label="Настройки звука" aria-haspopup="dialog">
+            <canvas class="speaker" width="20" height="18" aria-hidden="true"></canvas>
+          </button>
           <button type="button" class="seed-open" aria-haspopup="dialog" title="Начать забег по сиду">По сиду</button>
           <span class="level">Лист 1 / 4</span>
           <span class="turn" aria-live="polite">Ход 1</span>
@@ -58,6 +69,7 @@
             </div>
           </div>
           <div class="forecast">
+            <canvas width="28" height="28" class="intent-icon" aria-hidden="true"></canvas>
             <span class="lock-state"></span>
             <strong class="intent" aria-live="polite"></strong>
           </div>
@@ -121,7 +133,8 @@
             <span class="badge" aria-hidden="true" hidden>!</span>
           </button>
         </div>
-        <div class="pack-info" hidden>
+        <div class="pack-info">
+          <span class="guide">Направь луч по полю или ползунком. За чертой клякса стирает слово. Предметы — 1 и 2, отмена — Esc.</span>
           <span class="feedback" role="status" aria-atomic="true"></span>
           <button type="button" class="retarget" hidden>Сменить цель</button>
           <button type="button" class="cancel-item" hidden>Отмена</button>
@@ -164,6 +177,32 @@
         <dl class="stats run-stats"></dl>
         <div class="record"></div>
       </dialog>
+      <dialog class="journal sound-panel" aria-labelledby="sound-title">
+        <div class="journal-head">
+          <h2 id="sound-title">Звук библиотеки</h2>
+          <button type="button" class="sound-close details-close" autofocus aria-label="Закрыть настройки звука">×</button>
+        </div>
+        <div class="sound-unavailable" role="status" hidden>В этом браузере звук недоступен. Игра продолжится без звука.</div>
+        <div class="mixer">
+          <label for="mix-master">Общая громкость</label>
+          <input id="mix-master" type="range" min="0" max="100" step="1" data-volume="master">
+          <output for="mix-master" class="volume-master"></output>
+          <label for="mix-music">Музыка</label>
+          <input id="mix-music" type="range" min="0" max="100" step="1" data-volume="music">
+          <output for="mix-music" class="volume-music"></output>
+          <label for="mix-effects">Эффекты</label>
+          <input id="mix-effects" type="range" min="0" max="100" step="1" data-volume="effects">
+          <output for="mix-effects" class="volume-effects"></output>
+          <label for="mix-ui">Интерфейс</label>
+          <input id="mix-ui" type="range" min="0" max="100" step="1" data-volume="ui">
+          <output for="mix-ui" class="volume-ui"></output>
+        </div>
+        <label class="pause-row"><input type="checkbox" class="sound-pause">Пауза звука при смене вкладки</label>
+        <div class="mute-row">
+          <button type="button" class="sound-mute" aria-keyshortcuts="M"></button>
+          <kbd>M</kbd>
+        </div>
+      </dialog>
       <dialog class="journal seed-panel" aria-labelledby="seed-title">
         <form class="seed-form" novalidate>
           <div class="journal-head">
@@ -189,7 +228,6 @@
         </div>
       </dialog>
     </section>
-    <p>Направь луч по полю или ползунком. Каждая клякса за чертой стирает слово. Предметы — 1 и 2, отмена — Esc.</p>
   </main>
 </body>
 </html>

@@ -5,6 +5,7 @@
   const root = document.getElementById('nocturne-letters');
   let storage;
   try { storage = window.localStorage; } catch { /* Вкладка без хранилища. */ }
+  const audio = NightEdit.createAudio(root, storage);
   const pages = NightEdit.pages.createHistory(storage);
   const records = NightEdit.createRecords(storage);
   let state = widget.initial() || game.start(0, 0, pages.next());
@@ -15,8 +16,12 @@
   let animation = 0;
   let shotId = 0;
   let cinema = false;
+  const book = root.querySelector('.book');
+  const reduce = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  let resize;
   const ui = NightEdit.createUI(root, {
     slot, cancel, retarget, rewind, choosePower, take, replay, acceptLoss, state: () => state,
+    onDiscovery: () => audio.ui('discovery'),
   }, records);
   const scene = NightEdit.createScene(ui.scene);
   const input = NightEdit.bindInput(ui, {
@@ -66,11 +71,17 @@
     choice = null;
     setTargeting(false);
     const pageKey = [state.run, state.replay, state.seed, state.page].join('/');
-    if (pageKey !== currentPage) {
+    const changed = pageKey !== currentPage;
+    const previousHeight = currentPage && book.getBoundingClientRect().height;
+    resize?.cancel();
+    if (changed) {
       if (state.page < 3 && !state.legacy && !state.replay) pages.remember(state.seed, state.page);
       currentPage = pageKey;
     }
+    audio.sync(state);
     ui.showPage(state, shot);
+    if (changed && previousHeight) audio.ui('page');
+    if (shot && state.phase === 'end' && state.awards?.length) audio.ui('record');
     if (state.phase === 'aim') {
       aimAt(state.angle);
       floatBook();
@@ -79,32 +90,47 @@
       scene.drawIdle(state);
       ui.showCover(state, focus);
     }
+    if (previousHeight && !reduce()) {
+      const height = book.getBoundingClientRect().height;
+      if (Math.abs(height - previousHeight) > 1) {
+        resize = book.animate?.([{ height: previousHeight + 'px' }, { height: height + 'px' }],
+          { duration: 220, easing: 'ease-out' });
+      }
+      if (changed || state.phase !== 'aim') {
+        const layer = root.querySelector(state.phase === 'aim' ? '.stage' : '.slip');
+        layer.animate?.([{ opacity: .15 }, { opacity: 1 }], 220);
+      }
+    }
   }
 
   function choosePower(index) {
     if (!inventory.offer(state, index)) return;
+    audio.ui('reward');
     show(true);
     save();
   }
 
   function take(id, index) {
     if (!inventory.take(state, id, index)) return;
+    if (id) audio.ui('reward');
     show(!state.duel);
     save();
     if (state.duel) vignette('enter', state.foes, () => show(true));
   }
 
   function restart() {
-    if (state.phase !== 'end') return;
+    if (cinema || state.phase !== 'end') return;
+    audio.cancel('shot');
     state = game.restart(state, pages.next());
     show(true);
     save();
   }
 
   function replay(seed) {
-    if (!['aim', 'end'].includes(state.phase) || input.dragging()) return;
+    if (cinema || !['aim', 'end'].includes(state.phase) || input.dragging()) return;
     const fresh = game.replay(state, seed);
     if (!fresh) return;
+    audio.cancel('shot');
     input.reset();
     state = fresh;
     show(true);
@@ -129,6 +155,7 @@
 
   function slot(index) {
     if (!canAim() || input.dragging()) return;
+    audio.ui('select');
     if (choice?.slot === index) return cancel();
     const id = state.inventory[index];
     const reason = itemUse.reason(state, index);
@@ -196,33 +223,57 @@
   }
 
   function vignette(kind, foes, done) {
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return done();
+    const won = kind === 'victory';
+    audio.sync(state);
+    if (!reduce()) audio.schedule(NightEdit.cues.scene(kind), 'scene');
+    else audio.schedule([{ id: won ? 'pages' : kind }]);
+    if (reduce() && !won) return done();
     const [title, subtitle, duration] = {
-      enter: ['Переплётчик', 'Хранитель запрещённых исправлений', 2400],
-      opened: ['Вторая фаза', '«Ты уже изменил слишком многое»', 1450],
-      victory: ['Переплётчик повержен', 'Страницы снова свободны', 1800],
+      enter: ['Переплётчик', 'Хранитель запрещённых исправлений', 3200],
+      opened: ['Вторая фаза', '«Ты уже изменил слишком многое»', 2500],
+      victory: ['Переплётчик повержен', 'Страницы снова свободны', 3500],
     }[kind];
     const panel = root.querySelector('.vignette');
     const skip = root.querySelector('.skip-scene');
     root.querySelector('.chapter').textContent = title;
     root.querySelector('.subtitle').textContent = subtitle;
+    skip.textContent = 'Пропустить';
+    panel.classList.toggle('triumph', won);
     cinema = true;
     ui.showTransition(state, kind);
+    if (won) save();
     panel.hidden = false;
     ui.lock();
     skip.focus({ preventScroll: true });
     function finish() {
       if (!cinema) return;
       cinema = false;
+      audio.cancel('scene');
       skip.removeEventListener('click', finish);
       panel.hidden = true;
       done();
     }
     skip.addEventListener('click', finish);
+    // В ожидании подтверждения не продвигаем забег и не запускаем новый ход.
+    function rest() {
+      if (!won) return finish();
+      skip.textContent = 'Продолжить';
+      let last = -Infinity;
+      function gold(time) {
+        if (!cinema) return;
+        if (time - last > 50) {
+          scene.drawVignette(kind, foes, 1, time / 1000);
+          last = time;
+        }
+        animation = requestAnimationFrame(gold);
+      }
+      if (reduce()) scene.drawVignette(kind, foes, 1);
+      else animation = requestAnimationFrame(gold);
+    }
     animate(age => {
       scene.drawVignette(kind, foes, Math.min(1, age / duration));
       return age < duration;
-    }, finish);
+    }, rest);
   }
 
   function rewind(index) {
@@ -232,6 +283,9 @@
     if (rescue) root.querySelector('.cover').hidden = true;
     state.phase = 'flow';
     ui.lock(index);
+    audio.cancel('shot');
+    audio.schedule([{ id: 'clock' }]);
+    audio.sync(state);
     animate(age => {
       scene.drawRewind(last, Math.min(1, age / 540));
       return age < 540;
@@ -252,6 +306,7 @@
     const moveAt = duration * Math.max(1, shot.lastEffect / length);
     const wait = shot.shields.length ? 520 : shot.freeze ? 420 : shot.steps.includes(2) ? 340 : 260;
     ui.showShot(aim, state);
+    audio.schedule(NightEdit.cues.shot(state, aim, shot, duration, moveAt, wait, reduce()), 'shot');
     animate(age => {
       if (age >= moveAt + wait) return false;
       const travel = age / duration * length;

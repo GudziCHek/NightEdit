@@ -290,13 +290,42 @@ NightEdit.createBinderArt = function createBinderArt(g) {
     }
   }
 
-  function vignette(kind, foes, t, enemy) {
+  function afterglow(time, strength) {
+    g.save();
+    g.globalAlpha = strength;
+    const cx = 160, cy = 85;
+    glow(cx, cy, 73, '#f481355e');
+    oval(cx, cy, 24, 24, '#ffe396');
+    oval(cx + 6, cy - 6, 21, 21, '#302438');
+    glint(cx + 11, cy - 5, 5, light);
+    for (let i = 0; i < 96; i++) {
+      const a = i * Math.PI / 48 + time * .04;
+      const x = cx + 36 * cos(a), y = cy + 36 * sin(a);
+      if (i % 12 === 0) glint(x, y, 2, butter);
+      else dot(x, y, '#ed9864');
+    }
+    for (let i = 0; i < 32; i++) {
+      const x = 46 + i * 87 % 223 + sin(i + time) * 4;
+      const y = 158 - ((i * 23 + time * (5 + i % 5)) % 130);
+      if (i % 6 === 0) {
+        const w = 1 + round(3 * Math.abs(cos(time + i)));
+        box(x, y, w, 5, '#d99c67');
+        box(x + 1, y + 1, w, 3, '#ffe1a3');
+      } else glint(x, y, i % 5 ? 0 : 1, butter);
+    }
+    for (const x of [26, 294]) {
+      for (const y of [41, 124]) glow(x, y, 24, '#ffb33370');
+    }
+    g.restore();
+  }
+
+  function vignette(kind, foes, t, enemy, time) {
     const intro = kind === 'enter';
     const won = kind === 'victory';
     const foe = foes[0];
     const ease = u => u * u * (3 - 2 * u);
     const part = (start, end) => ease(NightEdit.clamp((t - start) / (end - start), 0, 1));
-    const darkness = intro ? part(0, .2) : won ? 1 - part(.55, 1) : .86;
+    const darkness = intro ? part(0, .2) : won ? 1 - part(.78, 1) : .86;
     g.save();
     g.globalAlpha = darkness;
     box(0, 0, 320, 198, '#0c061e91');
@@ -311,10 +340,14 @@ NightEdit.createBinderArt = function createBinderArt(g) {
     glint(175, 83, 4, '#ff8170');
     g.restore();
 
+    if (won) {
+      afterglow(time, part(.78, 1));
+      if (t >= 1) return;
+    }
     if (!intro) {
       for (const f of foes.slice(1)) {
         if (won) {
-          const u = part(.1, .6);
+          const u = part(.17, .43);
           enemy(f, false, 1 - u);
           if (u > 0 && u < 1) {
             for (let i = 0; i < 9; i++) {
@@ -327,18 +360,18 @@ NightEdit.createBinderArt = function createBinderArt(g) {
     const slide = intro ? part(.73, 1) : 1 - part(0, .3) + (won ? 0 : part(.72, 1));
     const x = 160 + (foe.x - 160) * slide;
     const y = 72 - 26 * slide + (intro ? 34 * (1 - part(.08, .45)) : 0);
-    const appear = intro ? part(.03, .4) : won ? 1 - part(.32, .51) : 1;
+    const appear = intro ? part(.03, .4) : won ? 1 - part(.41, .5) : 1;
     g.save();
     g.globalAlpha = appear;
     glow(x, y, 70, won ? '#ffd168b2' : '#ff364f9f');
-    const reveal = intro ? t > .35 && t < .66 : !won || t < .28;
+    const reveal = intro ? t > .35 && t < .66 : !won || t < .32;
     const scale = 1 + (1 - slide) * .32;
     g.translate(round(x), round(y));
     g.scale(scale, scale);
     book({ x: 0, y: 0, guard: !won && (!intro || t >= .66), hp: reveal ? 3 : 6 }, t * 3);
     g.restore();
     if (won) {
-      const u = part(.2, .62);
+      const u = part(0, .35);
       for (const dir of sides) {
         const a = x + dir * (3 + 30 * u);
         const b = y + 9 - 60 * u + 125 * u * u;
@@ -348,10 +381,10 @@ NightEdit.createBinderArt = function createBinderArt(g) {
           glint(a, b, 3, light);
         }
       }
-      if (t > .34) {
+      if (t > .42) {
         g.save();
-        g.globalAlpha = 1 - part(.84, 1);
-        leaves(x, y, (t - .34) / .66, 34);
+        g.globalAlpha = 1 - part(.74, .89);
+        leaves(x, y, (t - .42) / .43, 34);
         g.restore();
       }
     } else if (!intro || (t > .33 && t < .74)) {

@@ -12,7 +12,7 @@ NightEdit.createUI = function createUI(root, actions, records) {
   const options = q('.relics');
   const count = q('.count');
   const hint = q('.power');
-  const archive = NightEdit.createArchive(q, records);
+  const archive = NightEdit.createArchive(q, records, actions.onDiscovery);
   const seeds = NightEdit.createSeedMenu(q, actions);
   const pack = NightEdit.createPack(q, actions);
   const slip = q('.slip');
@@ -154,6 +154,9 @@ NightEdit.createUI = function createUI(root, actions, records) {
       : state.perks.includes(PIERCE) ? 'Замок · Золотое перо пробивает его'
         : 'Замок · нужен рикошет, взрыв или перо';
     const intent = state.duel.intent;
+    const icon = q('.intent-icon');
+    icon.style.visibility = 'visible';
+    NightEdit.drawAbility(icon, intent.kind);
     const side = intent.x === 36 ? 'слева' : 'справа';
     const action = intent.kind === 'summon' ? 'Призыв · ' + intent.types.map(id => NightEdit.bestiary.entries[id].name).join(' + ')
       : (intent.kind === 'wall' ? 'Запретная правка ' : 'Красная нить ') + side;
@@ -163,8 +166,10 @@ NightEdit.createUI = function createUI(root, actions, records) {
   function showTransition(state, kind) {
     if (kind === 'opened') showBoss(state);
     if (kind === 'victory') {
+      archive.update(state);
       q('.boss-hp').textContent = '0 / 6';
       for (const gem of q('.life-gems').children) gem.className = '';
+      q('.intent-icon').style.visibility = 'hidden';
       q('.intent').textContent = 'Письмо спасено';
     }
     const bar = q('.danger');

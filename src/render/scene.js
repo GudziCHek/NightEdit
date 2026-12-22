@@ -345,9 +345,9 @@ NightEdit.createScene = function createScene(canvas) {
     effects.rewind(last, t, enemy);
   }
 
-  function drawVignette(kind, foes, t) {
+  function drawVignette(kind, foes, t, time = 0) {
     g.drawImage(paper, 0, 0);
-    binding.vignette(kind, foes, t, enemy);
+    binding.vignette(kind, foes, t, enemy, time);
   }
 
   return { drawIdle, drawAim, drawShot, drawRewind, drawVignette };
