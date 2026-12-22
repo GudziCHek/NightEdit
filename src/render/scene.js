@@ -1,6 +1,6 @@
 'use strict';
 
-NightEdit.createScene = function createScene(canvas) {
+NightEdit.createScene = function createScene(canvas, equipped = {}) {
   const g = canvas.getContext('2d');
   const { box, dot, line, oval, glow, glint } = NightEdit.createPixels(g);
   const { brass, butter, light, ice } = NightEdit.palette;
@@ -14,7 +14,14 @@ NightEdit.createScene = function createScene(canvas) {
   const paper = document.createElement('canvas');
   paper.width = 320;
   paper.height = 198;
-  NightEdit.drawLibrary(paper.getContext('2d'));
+  let lastCat = null;
+  function drawPaper() {
+    if (lastCat !== equipped.cat) {
+      NightEdit.drawLibrary(paper.getContext('2d'), equipped.cat);
+      lastCat = equipped.cat;
+    }
+    g.drawImage(paper, 0, 0);
+  }
 
   function enemy(foe, hot, alpha = 1, splash = false) {
     const x = round(foe.x);
@@ -29,7 +36,20 @@ NightEdit.createScene = function createScene(canvas) {
     }
     oval(x, y + (small ? 7 : 9), small ? 6 : 10, 2, '#100d2090');
     if (hot) glow(x, y, 19, '#ffbf642e');
-    sprites[NightEdit.bestiary.kindOf(foe)](x, y, foe.style);
+    const armoredArrow = foe.kind === 'swift' && foe.guard;
+    sprites[armoredArrow ? 'swift' : NightEdit.bestiary.kindOf(foe)](x, y, foe.style);
+    if (armoredArrow) {
+      for (const d of [-1, 1]) {
+        line(x, y - 10, x + d * 11, y - 7, butter);
+        line(x + d * 11, y - 7, x + d * 8, y + 4, brass);
+        line(x + d * 8, y + 4, x, y + 12, butter);
+      }
+    }
+    if (foe.curse) {
+      glow(x, y - 7, 17, '#ff153899');
+      box(x - 6, y - 15, 13, 6, '#760726');
+      for (let i = 0; i < foe.curse; i++) glint(x + i * 6 - (foe.curse - 1) * 3, y - 12, 2, butter);
+    }
 
     if (hot) {
       const color = splash === 'shard' ? '#b5d8ff' : splash ? '#ff8b38' : light;
@@ -94,12 +114,12 @@ NightEdit.createScene = function createScene(canvas) {
   }
 
   function drawIdle(state) {
-    g.drawImage(paper, 0, 0);
+    drawPaper();
     state.foes.forEach(foe => enemy(foe, false));
   }
 
   function drawAim(state, aim, time = 0) {
-    g.drawImage(paper, 0, 0);
+    drawPaper();
     if (state.duel) binding.arena(state.foes[0], time);
     for (let r = aim.rays.length - 1; r >= 0; r--) {
       const ray = aim.rays[r];
@@ -246,10 +266,11 @@ NightEdit.createScene = function createScene(canvas) {
   }
 
   function bolt(ray, distance, perks, silver) {
+    const trail = equipped.trail === 'gold' ? '#ffb438' : equipped.trail === 'crimson' ? '#f92958' : null;
     for (let i = 0; i < ray.legs.length; i++) {
       const { x, y, vx, vy, d, len } = ray.legs[i];
       const z = distance - len;
-      const color = silver ? '#d3e2ff' : i || perks.includes(PIERCE) ? butter : ice;
+      const color = silver ? '#d3e2ff' : trail || (i || perks.includes(PIERCE) ? butter : ice);
       if (z < 0) break;
       if (i > 0 && z < 56) glint(x, y, Math.ceil(5 * (1 - z / 56)), light);
       for (let t = Math.max(0, z - 48); t <= Math.min(d, z); t++) {
@@ -257,6 +278,10 @@ NightEdit.createScene = function createScene(canvas) {
         const w = round(alpha * (ray.thin ? 1 : perks.includes(WIDE) ? 4 : 2));
         g.globalAlpha = alpha;
         box(x + vx * t - w, y + vy * t - w, w * 2 + 1, w * 2 + 1, color);
+        if (trail && !ray.thin && Math.floor(t) % 8 === 0) {
+          const offset = Math.floor(t) % 16 ? 5 : -5;
+          glint(x + vx * t + vy * offset, y + vy * t - vx * offset, 1, silver ? trail : light);
+        }
       }
       g.globalAlpha = 1;
       if (z <= d) {
@@ -270,17 +295,17 @@ NightEdit.createScene = function createScene(canvas) {
     }
   }
 
-  function drawShot(state, aim, shot, travel, progress) {
-    g.drawImage(paper, 0, 0);
+  function drawShot(state, aim, shot, travel, progress, time) {
+    drawPaper();
     if (state.duel) {
-      binding.arena(state.foes[0], travel / 360);
-      binding.marks(state, aim, travel / 360, travel);
+      binding.arena(state.foes[0], time);
+      binding.marks(state, aim, time, travel);
     }
     const movement = shot.shields.length ? Math.min(1, progress * 2) : progress;
     state.foes.forEach((foe, i) => {
       if (foe.kind === 'binder') {
-        binding.flight(foe, shot, aim, travel, movement);
-        const age = travel - aim.wounds[0];
+        binding.flight(foe, shot, aim, travel, movement, time);
+        const age = travel - aim.unlockAt;
         if (foe.guard && age >= 0) shatter({ x: foe.x, y: foe.y + 8 }, age, shot.used === 'feather');
         return;
       }
@@ -337,7 +362,7 @@ NightEdit.createScene = function createScene(canvas) {
   }
 
   function drawRewind(last, t) {
-    g.drawImage(paper, 0, 0);
+    drawPaper();
     if (last.duel) {
       binding.arena(last.foes[0], t);
       binding.marks(last, { cutAt: Infinity, rays: [] }, t);
@@ -346,7 +371,7 @@ NightEdit.createScene = function createScene(canvas) {
   }
 
   function drawVignette(kind, foes, t, time = 0) {
-    g.drawImage(paper, 0, 0);
+    drawPaper();
     binding.vignette(kind, foes, t, enemy, time);
   }
 

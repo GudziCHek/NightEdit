@@ -1,7 +1,7 @@
 'use strict';
 
-NightEdit.createBossCollection = function createBossCollection(storage) {
-  const key = 'night-edit.bosses.v1';
+NightEdit.createBossCollection = function createBossCollection(storage, hard = false) {
+  const key = hard ? 'night-edit.bosses.hard.v1' : 'night-edit.bosses.v1';
   const id = 'binder';
   const found = new Set();
   const won = new Set();
@@ -18,7 +18,9 @@ NightEdit.createBossCollection = function createBossCollection(storage) {
     const wins = Math.min(meetings, count(raw?.wins));
     data = {
       meetings, wins, perfect: Math.min(wins, count(raw?.perfect)),
-      best: wins ? count(raw?.best) : 0, unread: raw?.unread === true && !!meetings,
+      best: wins && raw?.beforeLocks !== undefined ? count(raw?.best) : 0,
+      beforeLocks: wins ? count(raw?.beforeLocks ?? raw?.best) : 0,
+      unread: raw?.unread === true && !!meetings,
     };
     if (meetings) found.add(id);
     if (wins) won.add(id);
@@ -33,7 +35,7 @@ NightEdit.createBossCollection = function createBossCollection(storage) {
 
   load();
   function observe(state) {
-    if (!state.duel) return;
+    if (!state.duel || !!state.hard !== hard) return;
     load();
     const victory = state.phase === 'end' && state.hp > 0 && !state.foes.length;
     let changed = false;
@@ -73,6 +75,7 @@ NightEdit.createBossCollection = function createBossCollection(storage) {
       ['Встречи', data.meetings], ['Победы', data.wins],
       ['Идеальные победы', data.perfect], ['Лучший бой, ходов', data.best || '—'],
     ];
+    if (data.beforeLocks) stats.push(['Лучший бой до v0.4.2, ходов', data.beforeLocks]);
     const info = {
       name: 'Переплётчик', stage: 'seen', stats,
       description: 'Когда-то он тоже исправлял чужие письма. Однажды ему показалось, что проще запретить любые исправления.',
@@ -80,15 +83,17 @@ NightEdit.createBossCollection = function createBossCollection(storage) {
     if (won.has(id)) {
       info.stage = 'studied';
       info.tips = [
-        ['Два замка', 'При 6 и 3 жизнях бей рикошетом, взрывом или пером. За выстрел можно снять одну жизнь. После попадания книга меняет место.', 'locks'],
+        ['Два замка', 'При 6 и 3 жизнях сними замок рикошетом, взрывом или пером. Замок поглощает весь залп. Со следующего выстрела можно снять одну жизнь, тогда книга сменит место.', 'locks'],
         ['Призыв', 'До четырёх прислужников на поле. Вторая фаза призывает сразу двоих, если есть место. Удар по Бомбе рядом с книгой пробивает замок.', 'summon'],
         ['Красная нить', 'Попади любым лучом в иглу на стене до конца следующего хода. Луч отразится и сможет зацепить книгу. Печать спасает слово, если промахнёшься.', 'thread'],
         ['Запретная правка', 'Во второй фазе участок стены гасит луч на один ход. Ищи другой отскок или используй Чернильницу.', 'wall'],
+        ['Проклятый переплёт', 'В Хардкоре у книги 12 жизней. Замки при 12, 8 и 4. До восьми прислужников и сразу два или три действия. Нить и поглощающая стена всегда на разных сторонах.', 'hard'],
+        ['Чернильное проклятие', 'В третьей фазе у отмеченной кляксы две искры. Уничтожь её за два выстрела, иначе она станет Стрелой в броне. До превращения подойдёт Ластик.', 'curse'],
         ['Холодные чернила', 'Первый блок каждого замка задерживает объявленное действие. Свеча и Закладка останавливают только прислужников.', 'cold'],
       ];
     }
     return info;
   }
 
-  return { ids: [id], found, won, unread, observe, entry, markRead };
+  return { ids: [id], found, won, unread, observe, entry, markRead, counts: () => ({ ...data }) };
 };

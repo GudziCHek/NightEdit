@@ -7,6 +7,7 @@ NightEdit.musicFiles = {
   library: '',
   binder_phase1: '',
   binder_phase2: '',
+  binder_phase3: '',
   victory: '',
   defeat: '',
 };

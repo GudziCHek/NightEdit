@@ -48,7 +48,7 @@ NightEdit.bestiary = (() => {
 
   // Броня меняет облик обычной кляксы, в том числе после помощи Целителя.
   function kindOf(foe) {
-    return foe.guard ? 'guard' : foe.kind || 'plain';
+    return foe.kind === 'swift' ? 'swift' : foe.guard ? 'guard' : foe.kind || 'plain';
   }
 
   // Встречи прошлых ходов плюс те, кто сейчас на поле. Раскладка листа

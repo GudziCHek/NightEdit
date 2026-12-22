@@ -8,7 +8,8 @@
   const audio = NightEdit.createAudio(root, storage);
   const pages = NightEdit.pages.createHistory(storage);
   const records = NightEdit.createRecords(storage);
-  let state = widget.initial() || game.start(0, 0, pages.next());
+  const profile = NightEdit.createProfile(storage);
+  let state = widget.initial() || game.start(0, 0, pages.next(), profile.hard());
   let currentPage;
   let aim;
   let choice = null;
@@ -20,10 +21,15 @@
   const reduce = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   let resize;
   const ui = NightEdit.createUI(root, {
-    slot, cancel, retarget, rewind, choosePower, take, replay, acceptLoss, state: () => state,
+    slot, cancel, retarget, rewind, choosePower, take, replay, acceptLoss, mode, state: () => state,
     onDiscovery: () => audio.ui('discovery'),
-  }, records);
-  const scene = NightEdit.createScene(ui.scene);
+  }, records, profile);
+  const scene = NightEdit.createScene(ui.scene, profile.equipped);
+  root.querySelector('.archive-panel').addEventListener('close', () => {
+    NightEdit.icons.seals(root.querySelector('.letters'), state.hp, profile.equipped.seal);
+    if (canAim()) aimAt(state.angle);
+    else if (!cinema && state.phase !== 'flow') scene.drawIdle(state);
+  });
   const input = NightEdit.bindInput(ui, {
     canAim, aimAt, shoot, restart, save, slot, cancel, retarget, target, targetKey,
     targeting: () => targeting,
@@ -42,7 +48,7 @@
     ui.showAim(state, aim);
     if (choice?.id === 'feather') ui.pack.select(aim.item);
     if (targeting) ui.fire.disabled = true;
-    scene.drawAim(state, aim);
+    scene.drawAim(state, aim, reduce() ? 0 : performance.now() / 1000);
   }
 
   function setTargeting(active) {
@@ -81,7 +87,10 @@
     audio.sync(state);
     ui.showPage(state, shot);
     if (changed && previousHeight) audio.ui('page');
-    if (shot && state.phase === 'end' && state.awards?.length) audio.ui('record');
+    if (shot && state.phase === 'end') {
+      if (profile.rewards(state).length) audio.ui('reward');
+      else if (state.awards?.length) audio.ui('record');
+    }
     if (state.phase === 'aim') {
       aimAt(state.angle);
       floatBook();
@@ -116,6 +125,14 @@
     show(!state.duel);
     save();
     if (state.duel) vignette('enter', state.foes, () => show(true));
+  }
+
+  function mode(hard) {
+    if (cinema || input.dragging() || !profile.select(state, hard)) return;
+    if (state.phase === 'end') state = game.restart(state, pages.next(), hard);
+    input.reset();
+    show(true);
+    save();
   }
 
   function restart() {
@@ -229,8 +246,10 @@
     else audio.schedule([{ id: won ? 'pages' : kind }]);
     if (reduce() && !won) return done();
     const [title, subtitle, duration] = {
-      enter: ['Переплётчик', 'Хранитель запрещённых исправлений', 3200],
-      opened: ['Вторая фаза', '«Ты уже изменил слишком многое»', 2500],
+      enter: ['Переплётчик', state.hard ? 'Проклятый переплёт' : 'Хранитель запрещённых исправлений', 3200],
+      opened: state.hard && foes[0].hp === 4
+        ? ['Последняя редакция', '«Сотру даже память о тебе»', 2800]
+        : ['Вторая фаза', '«Ты уже изменил слишком многое»', 2500],
       victory: ['Переплётчик повержен', 'Страницы снова свободны', 3500],
     }[kind];
     const panel = root.querySelector('.vignette');
@@ -312,7 +331,7 @@
       const travel = age / duration * length;
       const step = clamp((age - moveAt) / wait, 0, 1);
       const progress = step * step * (3 - 2 * step);
-      scene.drawShot(state, aim, shot, travel, progress);
+      scene.drawShot(state, aim, shot, travel, progress, performance.now() / 1000);
       return true;
     }, () => {
       const before = state.foes;

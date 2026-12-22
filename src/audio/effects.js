@@ -91,7 +91,22 @@ NightEdit.effects = (() => {
         for (let i = 0; i < 7; i++) noise(.08 + random() * .4, .037, .16, .74);
         tone(.09, 220, .45, .1, 330, .09, 2);
       },
-      eraser() { for (let i = 0; i < 3; i++) noise(i * .067, .092, .36, .34, .018, 3); },
+      eraser() {
+        // Три движения резинки, с нажимом в середине и паузой на смену направления.
+        for (const [at, len, strength] of [[0, .125, 1], [.14, .108, .86], [.26, .088, .61]]) {
+          let coarse = 0, fine = 0;
+          voice(at, len, .44 * strength, (t, u) => {
+            const grain = random() * 2 - 1;
+            coarse += .12 * (grain - coarse);
+            fine += .53 * (grain - fine);
+            const pressure = sin(Math.PI * u);
+            const drag = .66 + .34 * sin(tau * (85 + 95 * pressure) * t);
+            return pressure * drag * (1.42 * coarse + .58 * (fine - coarse));
+          }, .004, .22);
+          tone(at + len * .42, 405, len * .43, .052 * strength, 232, .01, 2.8);
+        }
+        for (let i = 0; i < 8; i++) noise(.31 + random() * .113, .018, .078, .7, .002);
+      },
       feather() { chord([880, 1318.51, 1760, 2217.46], .026, .18, .5); },
       scroll() { paper(0, 1.5); chord([392, 587.33, 784], .11, .14, .6); },
       ink() { crack(0, 1.25); thump(.061, 1); noise(.08, .42, .29, .135); },
@@ -116,6 +131,12 @@ NightEdit.effects = (() => {
       thread() { tone(0, 279, .6, .17, 1070, .12, 2.8); tone(0, 281, .56, .093, 1084, .18, 2.6); },
       cut() { noise(0, .083, .25, .92); tone(.01, 1280, .23, .19, 184); ring(.045, 987.77, .12, .31); },
       wall() { thump(0, .79); tone(.03, 147, .65, .21, 94); tone(.05, 156, .67, .18, 83); },
+      curse() {
+        tone(0, 587, .38, .14, 147, .026, 2);
+        tone(.065, 622, .34, .12, 138, .026, 2);
+        noise(0, .34, .2, .15, .12, 3);
+      },
+      transform() { crack(.015, .8); tone(0, 141, .34, .24, 562); ring(.12, 440, .12); },
       absorbed() { noise(0, .27, .29, .24, .035); tone(0, 520, .2, .23, 35); },
       opened() { thump(0, 1.15); paper(.054, 1.6); crack(.22, 1); tone(.06, 110, 1.2, .24, 41); },
       pages() { for (let i = 0; i < 8; i++) paper(i * .14 + random() * .04, 1 - i * .073); },

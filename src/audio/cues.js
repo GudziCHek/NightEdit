@@ -33,7 +33,7 @@ NightEdit.cues = (() => {
     const events = [];
     const ms = distance => distance * duration / aim.length;
     const add = (id, at = 0, x = 160, gain = 1) => events.push({ id, at, x, gain });
-    add('shot', 0, 160, plan.used ? .63 : 1);
+    add('shot', 0, 160, plan.used === 'eraser' ? .26 : plan.used ? .63 : 1);
     if (plan.used) add(plan.used, 0, aim.item.target?.x);
     for (const ray of aim.rays) {
       for (const leg of ray.legs.slice(1)) add('bounce', ms(leg.len), leg.x, ray.thin ? .46 : .78);
@@ -41,7 +41,7 @@ NightEdit.cues = (() => {
     }
     if (plan.cut) add('cut', ms(aim.cutAt), state.duel.thread.x);
     state.foes.forEach((f, i) => {
-      const at = Math.min(aim.hits[i], aim.wounds[i]);
+      const at = Math.min(aim.hits[i], aim.wounds[i], i === 0 ? aim.unlockAt : Infinity);
       if (Number.isFinite(aim.blocked[i])) {
         add('block', ms(aim.blocked[i]), f.x);
         if (aim.chilled[i]) add('frost', ms(aim.blocked[i]) + 25, f.x);
@@ -59,6 +59,8 @@ NightEdit.cues = (() => {
     for (const id of ['thread', 'wall']) {
       if (plan.duel?.[id]) add(id, moveAt + wait * .68, plan.duel[id].x);
     }
+    if (plan.cursed) add('curse', moveAt + wait * .58, plan.cursed.x);
+    if (plan.transformed) add('transform', moveAt + wait * .92);
     if (plan.saved) add('seal', moveAt + wait * .69);
     if (plan.drops > plan.saved) add('loss', moveAt + wait * .78);
     return group(events, reduced);

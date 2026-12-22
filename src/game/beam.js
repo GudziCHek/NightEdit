@@ -123,13 +123,16 @@ NightEdit.predict = (() => {
     }
     const { hits, wounds } = NightEdit.enemies.damage(foes, contacts);
     const bossHit = !!state.duel && Number.isFinite(contacts[0]);
-    const n = hits.filter(Number.isFinite).length + Number(bossHit && Number.isFinite(wounds[0]));
+    // Замок принимает весь залп, включая осколок, взрывы и дополнительные лучи.
+    const unlockAt = bossHit && foes[0].guard ? contacts[0] : Infinity;
+    if (Number.isFinite(unlockAt)) hits[0] = wounds[0] = Infinity;
+    const n = hits.filter(Number.isFinite).length + Number(bossHit && !Number.isFinite(hits[0]));
     // Взрыв или второй луч могли уничтожить кляксу до удара по щиту.
     blocked.forEach((at, i) => {
       if (at >= contacts[i]) blocked[i] = Infinity;
     });
     const chilled = perks.includes(COLD) ? foes.map((foe, i) =>
       !foe.coldSpent && Number.isFinite(blocked[i]) && !Number.isFinite(hits[i])) : [];
-    return { rays, hits, wounds, bossHit, cutAt, n, direct, blocked, pierced, shard, item, chilled, radius, length };
+    return { rays, hits, wounds, bossHit, unlockAt, cutAt, n, direct, blocked, pierced, shard, item, chilled, radius, length };
   };
 })();

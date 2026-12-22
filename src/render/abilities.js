@@ -86,6 +86,16 @@ NightEdit.drawAbility = function drawAbility(canvas, kind) {
     line(11, 16, 14, 18, ruby);
     glint(12, 15, 1, light);
     glint(22, 5, 2, light);
+  } else if (kind === 'curse') {
+    for (const d of [-1, 1]) {
+      line(14, 3, 14 + 10 * d, 14, '#ff8170');
+      line(14, 24, 14 + 10 * d, 14, '#c9456a');
+    }
+    oval(14, 15, 6, 6, '#970e41');
+    for (let i = 0; i < 9; i++) box(14 - (i >> 1), 6 + i, 1 + (i >> 1) * 2, 1, ruby);
+    line(14, 10, 14, 16, butter);
+    glint(14, 19, 1, light);
+    glint(7, 9, 2, light);
   } else if (kind === 'wall') {
     for (let j = 0; j < 5; j++) {
       for (let x = 5; x < 23; x++) {

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ночная правка · v0.4.1 «Голос библиотеки»</title>
+  <title>Ночная правка · v0.4.2 «Наследие хранителя»</title>
   <link rel="stylesheet" href="styles/game.css">
   <script defer src="src/content.js"></script>
   <script defer src="src/bestiary.js"></script>
@@ -12,6 +12,7 @@
   <script defer src="src/power-collection.js"></script>
   <script defer src="src/boss-collection.js"></script>
   <script defer src="src/records.js"></script>
+  <script defer src="src/profile.js"></script>
   <script defer src="src/game/verified.js"></script>
   <script defer src="src/game/pages.js"></script>
   <script defer src="src/game/enemies.js"></script>
@@ -59,6 +60,11 @@
           <span class="turn" aria-live="polite">Ход 1</span>
           <div class="charges"><span class="wordlabel">Слова</span><canvas class="wax" width="14" height="14" role="img" aria-label="Восковая печать защитит одно слово" title="Восковая печать защитит одно слово" hidden></canvas><canvas class="letters" width="33" height="10" role="img" aria-label="Целы 3 слова из 3"></canvas></div>
         </div>
+        <div class="leaf-heading">
+          <div class="address"><small>Письмо хранителя</small><strong class="manuscript"></strong></div>
+          <div class="known-powers"></div>
+          <button type="button" class="mode-open" aria-haspopup="dialog"><canvas width="16" height="16" aria-hidden="true"></canvas><span></span></button>
+        </div>
         <div class="opponent" hidden>
           <canvas class="boss-face" width="72" height="52" aria-hidden="true"></canvas>
           <div class="vital">
@@ -69,7 +75,7 @@
             </div>
           </div>
           <div class="forecast">
-            <canvas width="28" height="28" class="intent-icon" aria-hidden="true"></canvas>
+            <div class="intent-icons" aria-hidden="true"></div>
             <span class="lock-state"></span>
             <strong class="intent" aria-live="polite"></strong>
           </div>
@@ -109,6 +115,7 @@
                 <button type="button" class="surrender">Принять поражение</button>
               </div>
               <div class="honors" role="status" hidden></div>
+              <div class="heritage-toast" role="status" hidden></div>
               <div class="summary" hidden>
                 <div class="seed-line">
                   <span class="seed"></span>
@@ -140,7 +147,7 @@
           <button type="button" class="cancel-item" hidden>Отмена</button>
         </div>
       </div>
-      <dialog class="journal" aria-labelledby="journal-title">
+      <dialog class="journal archive-panel" aria-labelledby="journal-title">
         <div class="journal-head">
           <div>
             <h2 id="journal-title">Архив</h2>
@@ -149,6 +156,7 @@
               <button type="button" class="tab-items">Предметы</button>
               <button type="button" class="tab-powers">Усиления</button>
               <button type="button" class="tab-bosses">Боссы</button>
+              <button type="button" class="tab-heritage">Наследие</button>
               <button type="button" class="tab-stats">Статистика</button>
             </div>
             <span class="journal-progress"></span>
@@ -158,12 +166,27 @@
         <div class="journal-tip"></div>
         <ul class="entries"></ul>
         <div class="lifetime" hidden>
+          <div class="mode-filter">
+            <button type="button" class="stats-normal">Обычный</button>
+            <button type="button" class="stats-hard">Хардкор</button>
+          </div>
           <dl class="stats totals"></dl>
           <table>
             <caption>Выбор усилений</caption>
             <thead><tr><th scope="col">Усиление</th><th scope="col">Предложено</th><th scope="col">Выбрано</th></tr></thead>
             <tbody class="choices"></tbody>
           </table>
+        </div>
+      </dialog>
+      <dialog class="journal mode-panel" aria-labelledby="mode-title">
+        <div class="journal-head">
+          <h2 id="mode-title">Сложность</h2>
+          <button type="button" class="mode-close details-close" autofocus aria-label="Закрыть выбор сложности">×</button>
+        </div>
+        <div class="modes">
+          <button type="button" class="mode-normal"><strong>Обычный</strong>6 жизней · 2 замка · 4 прислужника</button>
+          <button type="button" class="mode-hard"><strong>Проклятый переплёт</strong>12 жизней · 3 замка · 8 прислужников<br>По 2–3 способности за ход</button>
+          <p class="mode-tip"></p>
         </div>
       </dialog>
       <dialog class="journal results" aria-labelledby="results-title">

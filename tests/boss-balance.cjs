@@ -25,7 +25,7 @@ function options(s) {
         key |= 4 << i;
       } else if (a.chilled[i]) {
         value += 4;
-        key |= 128 << i;
+        key |= 2048 << i;
       }
     }
     if (!paths.has(key)) paths.set(key, { angle, value });
@@ -33,14 +33,14 @@ function options(s) {
   return [...paths.values()].sort((a, b) => b.value - a.value);
 }
 
-function route(s, limit = 10) {
+function route(s, limit = s.hard ? 26 : 13, budget = Infinity) {
   const visited = new Set();
   function search(state, left) {
     if (!state.hp || state.hp !== s.hp) return null;
     if (state.phase === 'end') return [];
-    if (state.foes[0].hp > left) return null;
+    if (state.foes[0].hp + (state.hard ? 3 : 2) - state.duel.locks > left) return null;
     const token = JSON.stringify([left, state.seal, state.duel, state.foes]);
-    if (visited.has(token)) return null;
+    if (visited.has(token) || visited.size >= budget) return null;
     visited.add(token);
     for (const { angle } of options(state)) {
       const next = { ...state, stats: { ...state.stats } };
@@ -54,36 +54,42 @@ function route(s, limit = 10) {
 }
 
 if (require.main === module) {
+  const hard = process.argv.includes('--hard');
   const lengths = {};
   const failures = [];
   for (let seed = 0; seed < 100; seed++) {
     for (const perks of builds) {
-      const s = duel(seed, perks);
+      const s = duel(seed, perks, [null, null], hard);
       s.hp = 1;
-      const path = route(s);
+      const path = route(s, hard ? 26 : 13, hard ? 100 : Infinity);
       if (!path) {
         failures.push([seed, ...perks]);
         continue;
       }
       lengths[path.length] = (lengths[path.length] ?? 0) + 1;
       for (const hp of [1, 3]) {
-        const run = duel(seed, perks);
+        const run = duel(seed, perks, [null, null], hard);
         run.hp = hp;
         for (const angle of path) {
           fire(run, angle);
           assert.equal(run.hp, hp);
-          assert.ok(run.foes.length <= 5);
+          assert.ok(run.foes.length <= (hard ? 9 : 5));
+          if (hard && run.foes.length) {
+            assert.ok([2, 3].includes(run.duel.combo.length));
+            assert.ok(!run.duel.thread || run.duel.thread.x !== run.duel.wall?.x);
+          }
         }
         assert.equal(run.phase, 'end');
         assert.equal(run.foes.length, 0);
-        assert.equal(run.duel.locks, 2);
+        assert.equal(run.duel.locks, hard ? 3 : 2);
+        assert.ok(run.round >= (hard ? 15 : 8));
       }
     }
   }
   console.log('Длина найденных путей', lengths);
   console.log('Без решения', failures.length, failures.slice(0, 15));
   assert.equal(failures.length, 0);
-  console.log('Переплётчик · 100 вариантов × 16 пар × 2 запаса слов, без предметов');
+  console.log(hard ? 'Хардкор' : 'Обычный', '· 100 вариантов × 16 пар × 2 запаса слов, без предметов');
 }
 
 module.exports = { route };

@@ -24,7 +24,7 @@ NightEdit.icons = (() => {
     ], { a: brass, b: butter, c: '#7e4051', d: '#d69a58', e: '#bb7941', f: '#ffeba5' });
   }
 
-  function seals(canvas, count) {
+  function seals(canvas, count, silver) {
     canvas.setAttribute('aria-label', 'Сохранено слов из трёх — ' + count);
     const g = canvas.getContext('2d');
     const { sprite } = NightEdit.createPixels(g);
@@ -42,7 +42,8 @@ NightEdit.icons = (() => {
         '.abbcbba.',
         '.a.a.a.a.'
       ], active
-        ? { a: '#822d43', b: '#d74455', c: '#f88352', d: '#ffdb87' }
+        ? silver ? { a: '#495182', b: '#9ab9ef', c: '#bdf7ff', d: '#ffffff' }
+          : { a: '#822d43', b: '#d74455', c: '#f88352', d: '#ffdb87' }
         : { a: '#86758b', b: '#a69a9e', d: '#958796' });
     }
   }
@@ -140,5 +141,41 @@ NightEdit.icons = (() => {
     }
   }
 
-  return { stamp, seals, wax, reward };
+  function gift(canvas, id) {
+    const g = canvas.getContext('2d');
+    const { box, line, oval, glint } = NightEdit.createPixels(g);
+    if (id === 'keeper' || id === 'supreme') {
+      NightEdit.drawCat(g, 13, 15, id);
+    } else if (id === 'silver') {
+      for (const sign of [-1, 1]) {
+        for (let i = 0; i < 9; i++) box(11 + sign * (3 + Math.floor(i / 3)), 15 + i, 5, 1, '#7485c9');
+      }
+      oval(13, 11, 9, 9, '#6678b5');
+      oval(13, 11, 8, 8, '#dcebff');
+      oval(13, 11, 7, 7, '#7898c9');
+      oval(13, 11, 5, 5, '#abddff');
+      glint(13, 11, 4, '#ffffff');
+      glint(6, 6, 2, '#fff');
+    } else if (id === 'hard') {
+      oval(13, 11, 9, 8, '#e56972');
+      oval(13, 10, 8, 7, '#ffc79d');
+      box(8, 15, 11, 6, '#ffb49a');
+      for (const x of [6, 15]) box(x, 9, 5, 5, '#520e29');
+      for (const x of [10, 13, 16]) line(x, 18, x, 20, '#520e29');
+      glint(17, 10, 2, '#ff3756');
+    } else {
+      const color = id === 'gold' ? '#ffa631' : '#f23361';
+      for (let i = 0; i < 17; i++) {
+        const d = Math.floor(i / 6);
+        box(3 + i, 21 - i - d, 1, 1 + d * 2, color);
+      }
+      line(11, 13, 19, 5, light);
+      glint(19, 6, 5, id === 'gold' ? butter : '#ffadb6');
+      glint(8, 10, 2, color);
+      glint(16, 16, 2, light);
+      glint(6, 22, 1, color);
+    }
+  }
+
+  return { stamp, seals, wax, reward, gift };
 })();

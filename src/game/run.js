@@ -30,8 +30,9 @@ NightEdit.game = (() => {
     }
   }
 
-  function start(run = 0, letter = 0, seed = NightEdit.pages.next()) {
+  function start(run = 0, letter = 0, seed = NightEdit.pages.next(), hard = false) {
     const state = { version: 1, run, letter, page: 0, hp: 3, turn: 0, round: 0, perks: [] };
+    if (hard) state.hard = true;
     state.seed = seed;
     state.stats = newStats();
     state.inventory = NightEdit.inventory.start(NightEdit.pages.random(seed, 3));
@@ -39,14 +40,14 @@ NightEdit.game = (() => {
     return state;
   }
 
-  function restart(state, seed) {
+  function restart(state, seed, hard = state.hard) {
     const letter = (state.letter + (state.hp === 3 ? 1 : 0)) % mail.length;
-    return start(state.run + 1, letter, seed);
+    return start(state.run + 1, letter, seed, hard);
   }
 
   function replay(state, seed) {
     if (!Number.isInteger(seed) || seed < 0 || seed >= 1e9) return null;
-    const fresh = start(state.run + 1, state.letter, seed);
+    const fresh = start(state.run + 1, state.letter, seed, state.hard);
     fresh.replay = true;
     return fresh;
   }

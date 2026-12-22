@@ -38,7 +38,7 @@ test('Каждый замок уязвим для рикошета. Попада
   for (let seed = 0; seed < 100; seed++) {
     const s = duel(seed);
     for (let hp = 6; hp >= 1; hp--) {
-      const book = s.foes[0];
+      let book = s.foes[0];
       assert.equal(book.hp, hp);
       assert.equal(book.guard, hp === 6 || hp === 3);
       assert.equal(book.x, binder.position(seed, hp));
@@ -47,6 +47,18 @@ test('Каждый замок уязвим для рикошета. Попада
       s.duel.thread = s.duel.wall = null;
       const angle = angles.find(a => game.aimAt(s, a).bossHit);
       assert.ok(Number.isFinite(angle));
+      if (book.guard) {
+        const shield = fire(s, angle);
+        assert.ok(shield.unlocked);
+        assert.equal(s.foes[0].hp, hp);
+        assert.equal(s.foes[0].guard, false);
+        assert.equal(s.foes[0].x, book.x);
+        assert.equal(s.duel.locks, hp === 6 ? 1 : 2);
+        assert.ok(readSave(s));
+        s.foes.length = 1;
+        s.duel.thread = s.duel.wall = null;
+        book = s.foes[0];
+      }
       const shot = fire(s, angle);
       assert.equal(!!shot.opened, hp === 4);
       if (hp > 1) assert.notEqual(s.foes[0].x, book.x);
@@ -71,12 +83,13 @@ test('Первое касание замка блокируется, но луч
   assert.equal(s.foes[0].x, 96);
 });
 
-test('Три луча с пером и взрыв наносят единицу суммарно. Часы возвращают замок', () => {
+test('Три луча с пером и взрыв снимают только замок. Часы возвращают замок', () => {
   const s = duel(11, [perk.TRIPLE, perk.PIERCE], ['ink', 'clock']);
   const book = s.foes[0];
   const before = structuredClone(s.duel);
   fire(s, s.angle, { id: 'ink', slot: 0, point: book });
-  assert.equal(s.foes[0].hp, 5);
+  assert.equal(s.foes[0].hp, 6);
+  assert.equal(s.foes[0].guard, false);
   assert.equal(s.duel.locks, 1);
   assert.ok(history.rewind(s, 1));
   assert.deepEqual(s.foes, [book]);
@@ -231,7 +244,8 @@ test('Серебряное перо пробивает замок. Ластик 
   assert.equal(N.itemUse.targetAt(s, 'eraser', boss.x, boss.y), null);
   s.foes.push({ kind: 'plain', x: 96, y: 90 });
   fire(s, -28, { slot: 0, id: 'feather' });
-  assert.equal(s.foes[0].hp, 5);
+  assert.equal(s.foes[0].hp, 6);
+  assert.equal(s.foes[0].guard, false);
   assert.equal(s.duel.slain, 1);
   s.foes.push({ kind: 'plain', x: 64, y: 118 });
   const point = s.foes.at(-1);
@@ -245,7 +259,8 @@ test('Бомба и Чернильница снимают замок, Горюч
     s.foes[0].x = 96;
     s.foes.push({ kind: 'bomb', x: 128, y: 90 });
     fire(s, 35, { slot: 0, id: 'ink', point: { x: 128, y: 120 } });
-    assert.equal(s.foes[0].hp, power === perk.FIRE ? 5 : 6);
+    assert.equal(s.foes[0].hp, 6);
+    assert.equal(s.foes[0].guard, power !== perk.FIRE);
     assert.equal(s.stats.explosions, 2);
   }
 });
@@ -286,7 +301,10 @@ test('У босса работают все шесть предметов со �
           });
           assert.ok(Number.isFinite(angle), [a, b, id].join('/'));
           const shot = fire(s, angle, choice);
-          if (id === 'feather' || id === 'ink') assert.equal(s.foes[0].hp, 5);
+          if (id === 'feather' || id === 'ink') {
+            assert.equal(s.foes[0].hp, 6);
+            assert.equal(s.foes[0].guard, false);
+          }
           if (id === 'candle') assert.ok(shot.steps.every(n => n === 0));
           if (id === 'scroll') assert.equal(s.hp, 3);
           if (id === 'eraser') assert.ok(s.duel.slain >= 1);

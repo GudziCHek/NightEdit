@@ -101,10 +101,11 @@ NightEdit.score = (() => {
     [[0, 65, .78], [1, 62, .42], [1.5, 58, 1.38], [3, 55, .73]],
     [[0, 57, 1.7], [2, 61, 1.1], [3.5, 64, .43, -13]],
   ];
-  function boss(second) {
+  function boss(second, last = false) {
     const changes = second ? 'dbEAdgbA' + 'gcbAdbEA' + 'dbEAdgeA' : 'dbEAdgbA' + 'dbEAdgeA';
-    return piece(second ? 'binder_phase2' : 'binder_phase1',
-      second ? 'Запретная правка' : 'Два замка', second ? 115 : 90, changes, true,
+    return piece(last ? 'binder_phase3' : second ? 'binder_phase2' : 'binder_phase1',
+      last ? 'Последняя редакция' : second ? 'Запретная правка' : 'Два замка',
+      last ? 132 : second ? 115 : 90, changes, true,
       ({ bar, chord: c, put, phrase }) => {
         const middle = second && bar >= 8 && bar < 16;
         const line = middle ? margin[(bar + 4) % 8] : binding[bar % 8];
@@ -121,6 +122,13 @@ NightEdit.score = (() => {
         pattern.forEach((v, i) => {
           if (v) put('pulse', i / 2, c[v], .39, [80, 46, 60, 76, 49, 56, 68, 46][i]);
         });
+        if (last) {
+          // На третьем замке арфа отвечает роялю в паузах щипковых.
+          const ripple = bar % 2 ? [4, 3, 2, 1, 3, 2, 4, 3] : [1, 2, 4, 3, 2, 4, 2, 3];
+          ripple.forEach((v, i) => put('harp', i * .5 + .25, c[v] + 12, .21, i % 3 ? 46 : 70));
+          if (bar % 4 === 2) put('bell', 1.5, c[4] + 12, 1.87, 67);
+          for (const t of [.75, 2.25, 2.75]) put('drums', t, 45, .2, t < 2 ? 40 : 54);
+        }
         if (second) {
           for (const t of [.5, 1.5, 2.5, 3.5]) put('drums', t, 42, .13, 30 + (t % 2) * 8);
           put('drums', 1.5, 45, .45, 70);
@@ -153,6 +161,6 @@ NightEdit.score = (() => {
       if (!bar) phrase('piano', [[0, 69, 1.15], [1.5, 65, .83], [2.5, 64, 1.1, -6]], 70);
       else put('box', 0, 62, 2, 49);
     });
-  const songs = { library, binder_phase1: boss(false), binder_phase2: boss(true), victory, defeat };
+  const songs = { library, binder_phase1: boss(false), binder_phase2: boss(true), binder_phase3: boss(true, true), victory, defeat };
   return { parts, songs };
 })();

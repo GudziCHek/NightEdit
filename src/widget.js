@@ -17,12 +17,12 @@ NightEdit.widget = (() => {
     })?.catch(() => {});
   }
 
-  function validFoes(foes, page, duel, won = false) {
+  function validFoes(foes, page, duel, won = false, hard = false) {
     const kinds = ['plain', 'bomb', 'split', 'small', 'swift', 'healer'];
     if (!Array.isArray(foes) || foes.length > 21) return false;
     if (page === 3) {
       kinds.push('binder');
-      if (!NightEdit.binder.valid(duel, foes, won)) return false;
+      if (!NightEdit.binder.valid(duel, foes, won, hard)) return false;
     } else if (duel) return false;
     return foes.every(foe =>
       Number.isFinite(foe?.x) && Number.isFinite(foe.y)
@@ -38,7 +38,7 @@ NightEdit.widget = (() => {
       || inventory.some(id => id !== null && !ids.includes(id)))) return false;
     if (rewound !== undefined && typeof rewound !== 'boolean') return false;
     if (previous != null && (!NightEdit.history.available(state) || !inventory?.includes('clock')
-      || !validFoes(previous.foes, state.page, previous.duel) || !Number.isFinite(previous.angle)
+      || !validFoes(previous.foes, state.page, previous.duel, false, state.hard) || !Number.isFinite(previous.angle)
       || ![1, 2, 3].includes(previous.hp) || !Array.isArray(previous.steps)
       || previous.steps.length !== previous.foes.length
       || previous.steps.some(n => ![null, 0, 1, 2].includes(n)))) return false;
@@ -60,7 +60,8 @@ NightEdit.widget = (() => {
     if (![0, 1, 2, 3].includes(v.page) || ![0, 1, 2].includes(v.letter)) return null;
     if (![0, 1, 2, 3].includes(v.hp)) return null;
     if (!Number.isInteger(v.turn) || !Number.isInteger(v.run) || !Number.isInteger(v.round)) return null;
-    if (!Number.isFinite(v.angle) || !validFoes(v.foes, v.page, v.duel, v.phase === 'end' && v.hp > 0) || !validItems(v)) return null;
+    if (v.hard !== undefined && typeof v.hard !== 'boolean') return null;
+    if (!Number.isFinite(v.angle) || !validFoes(v.foes, v.page, v.duel, v.phase === 'end' && v.hp > 0, v.hard) || !validItems(v)) return null;
     // В сохранениях до 0.2.2 истории встреч на листе нет.
     if (v.encounters !== undefined && (!Array.isArray(v.encounters)
       || v.encounters.length > NightEdit.bestiary.kinds.length

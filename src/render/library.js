@@ -1,8 +1,8 @@
 'use strict';
 
 // Фон рисуется один раз. Порядок вызовов roll определяет узор плиток и книг.
-NightEdit.drawLibrary = function drawLibrary(g) {
-  const { box, dot, line, oval, glow, glint, sprite } = NightEdit.createPixels(g);
+NightEdit.drawLibrary = function drawLibrary(g, cat) {
+  const { box, dot, line, oval, glow, glint } = NightEdit.createPixels(g);
   const { ink, brass, butter, light } = NightEdit.palette;
   let seed = 8462;
   function roll(n) {
@@ -197,24 +197,7 @@ NightEdit.drawLibrary = function drawLibrary(g) {
   // Кот и раскрытая книга
   oval(160, 195, 31, 4, ink);
   glow(160, 181, 46, '#99533232');
-  sprite(160, 184, [
-    '...kk...........kk...',
-    '...kak.........kak...',
-    '...kaakkkkkkkkkaak...',
-    '...kaagggggggggaak...',
-    '...kagghhgaghhggak...',
-    '..kaggagggggggagggk..',
-    '..kagwwwwgggwwwwgak..',
-    '..kawwkwwwgwwwkwwak..',
-    '..kawwkwwwwwwwkwwak..',
-    '..kawwkwgggggwkwwak..',
-    'kkkaapwwwwkwwwwpaakkk',
-    '..kkaawwwwwwwwwaakk..',
-    '.k..kkktttttttkkk..k.',
-    '...kattthhhtttttak...',
-    '...katttthttttttak...',
-    '...kkwwkktttkkwwkk...'
-  ], { k: ink, a: '#b95d38', g: '#f39646', h: butter, w: '#ffe6ad', p: '#ea7250', t: '#318b93' });
+  NightEdit.drawCat(g, 160, 184, cat);
   for (let i = 0; i < 2; i++) {
     g.save();
     if (i) {
@@ -231,4 +214,49 @@ NightEdit.drawLibrary = function drawLibrary(g) {
     g.restore();
   }
   glint(160, 193, 2, brass);
+};
+
+NightEdit.drawCat = function drawCat(g, x, y, cat) {
+  const { sprite, dot, line, box } = NightEdit.createPixels(g);
+  const { ink, butter, light } = NightEdit.palette;
+  const colors = cat === 'keeper'
+    ? { k: ink, a: '#56569a', g: '#8489d8', h: '#abefff', w: '#edfaff', p: '#fc8f9f', t: '#803b91' }
+    : cat === 'supreme'
+      ? { k: ink, a: '#b14b65', g: '#602744', h: butter, w: '#fcdeb2', p: '#fa8171', t: '#ca2151' }
+      : { k: ink, a: '#b95d38', g: '#f39646', h: butter, w: '#ffe6ad', p: '#ea7250', t: '#318b93' };
+  sprite(x, y, [
+    '...kk...........kk...',
+    '...kak.........kak...',
+    '...kaakkkkkkkkkaak...',
+    '...kaagggggggggaak...',
+    '...kagghhgaghhggak...',
+    '..kaggagggggggagggk..',
+    '..kagwwwwgggwwwwgak..',
+    '..kawwkwwwgwwwkwwak..',
+    '..kawwkwwwwwwwkwwak..',
+    '..kawwkwgggggwkwwak..',
+    'kkkaapwwwwkwwwwpaakkk',
+    '..kkaawwwwwwwwwaakk..',
+    '.k..kkktttttttkkk..k.',
+    '...kattthhhtttttak...',
+    '...katttthttttttak...',
+    '...kkwwkktttkkwwkk...'
+  ], colors);
+  if (cat === 'keeper') {
+    for (const side of [-1, 1]) {
+      box(x + side * 4 - 2, y - 2, 5, 4, '#43365c');
+      box(x + side * 4 - 1, y - 2, 3, 3, '#6dd5ed');
+      dot(x + side * 4, y - 2, light);
+    }
+    line(x - 1, y - 1, x + 1, y - 1, butter);
+  } else if (cat === 'supreme') {
+    for (const d of [-4, 0, 4]) {
+      const h = d ? 3 : 5;
+      line(x + d, y - 6, x + d, y - 6 - h, butter);
+      dot(x + d, y - 6 - h, light);
+    }
+    box(x - 4, y - 8, 9, 3, '#ef9c41');
+    line(x - 4, y - 6, x + 4, y - 6, butter);
+    dot(x, y - 7, '#c61849');
+  }
 };

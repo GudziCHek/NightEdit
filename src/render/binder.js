@@ -123,7 +123,8 @@ NightEdit.createBinderArt = function createBinderArt(g) {
 
   function book(foe, t = 0, hot = false, portrait = false) {
     const { x, y, guard, hp } = foe;
-    const angry = hp <= 3;
+    const stage = NightEdit.binder.phase(hp, foe.hard);
+    const angry = stage > 1;
     g.save();
     g.translate(round(x), round(y) + (portrait ? 0 : round(1.4 * sin(t * 1.9))));
     const aura = angry ? '#ff304cb0' : '#ff872d63';
@@ -160,6 +161,24 @@ NightEdit.createBinderArt = function createBinderArt(g) {
         dot(10, -2, light);
       }
     });
+    if (stage === 3) {
+      // Золотая застёжка и багровые ленты остаются различимы в портрете.
+      glow(0, -8, 24, '#ff34296e');
+      mirror(() => {
+        for (let j = 0; j < 3; j++) {
+          const x = 7 + j * 7;
+          line(x, -12, x + 3, -18, gold);
+          line(x + 3, -18, x + 5, -12, butter);
+          line(x + 3, -17, x + 4, -13, red);
+        }
+        line(1, -11, 26, -14, butter);
+        line(1, 15, 20, 10, gold);
+        glint(25, -14, portrait ? 2 : 2 + round(sin(t * 3)), light);
+      });
+      oval(0, -11, 4, 5, gold);
+      oval(0, -11, 2, 4, red);
+      glint(0, -11, 2, light);
+    }
     if (guard) clasp();
     else {
       line(-5, 4, 0, 6, '#f57556');
@@ -177,7 +196,18 @@ NightEdit.createBinderArt = function createBinderArt(g) {
   }
 
   function arena(foe, t) {
-    const angry = foe.hp <= 3;
+    const stage = NightEdit.binder.phase(foe.hp, foe.hard);
+    const angry = stage > 1;
+    if (stage === 3) {
+      glow(160, 94, 72 + 9 * sin(t * 2), '#fd1a3254');
+      for (let i = 0; i < 12; i++) {
+        const a = i * Math.PI / 6 + t * .17;
+        const b = a + Math.PI * 5 / 6;
+        const x = 160 + 51 * cos(a), y = 94 + 51 * sin(a);
+        line(x, y, 160 + 51 * cos(b), 94 + 51 * sin(b), '#ff805b3d');
+        glint(x, y, 2, i % 3 ? '#ff4b668c' : '#ffc45fa8');
+      }
+    }
     glow(160, 94, 92, angry ? '#bd17374a' : '#ff98201c');
     for (const r of [37, 52]) {
       const color = angry ? '#ff445553' : '#ffc66940';
@@ -251,13 +281,12 @@ NightEdit.createBinderArt = function createBinderArt(g) {
     g.restore();
   }
 
-  function flight(foe, shot, aim, travel, progress) {
+  function flight(foe, shot, aim, travel, progress, t) {
     const next = shot.remaining[0];
-    const hit = Math.min(aim.hits[0], aim.wounds[0]);
+    const hit = Math.min(aim.hits[0], aim.wounds[0], aim.unlockAt);
     const delta = travel - hit;
-    const t = travel / 360;
     const x = next ? foe.x + (next.x - foe.x) * progress : foe.x;
-    const y = foe.y - 7 * sin(progress * Math.PI);
+    const y = foe.y - (next && next.x !== foe.x ? 7 * sin(progress * Math.PI) : 0);
     book({ ...(delta >= 0 && next ? next : foe), x, y }, t);
     if (delta >= 0 && delta < 155) {
       const u = delta / 155;
@@ -293,7 +322,7 @@ NightEdit.createBinderArt = function createBinderArt(g) {
   function afterglow(time, strength) {
     g.save();
     g.globalAlpha = strength;
-    const cx = 160, cy = 85;
+    const cx = 160, cy = 94;
     glow(cx, cy, 73, '#f481355e');
     oval(cx, cy, 24, 24, '#ffe396');
     oval(cx + 6, cy - 6, 21, 21, '#302438');
@@ -368,7 +397,9 @@ NightEdit.createBinderArt = function createBinderArt(g) {
     const scale = 1 + (1 - slide) * .32;
     g.translate(round(x), round(y));
     g.scale(scale, scale);
-    book({ x: 0, y: 0, guard: !won && (!intro || t >= .66), hp: reveal ? 3 : 6 }, t * 3);
+    const last = foe.hard && !intro && foe.hp <= 4 && reveal;
+    book({ x: 0, y: 0, guard: !won && (!intro || t >= .66),
+      hard: !!last, hp: last ? 4 : reveal ? 3 : 6 }, t * 3);
     g.restore();
     if (won) {
       const u = part(0, .35);
@@ -402,8 +433,8 @@ NightEdit.createBinderArt = function createBinderArt(g) {
   return { book, arena, flight, marks, vignette };
 };
 
-NightEdit.binderPortrait = function binderPortrait(canvas, hp, guard) {
+NightEdit.binderPortrait = function binderPortrait(canvas, hp, guard, hard = false) {
   const g = canvas.getContext('2d');
   g.clearRect(0, 0, canvas.width, canvas.height);
-  NightEdit.createBinderArt(g).book({ x: 36, y: 25, hp, guard }, 0, false, true);
+  NightEdit.createBinderArt(g).book({ x: 36, y: 25, hp, guard, hard }, 0, false, true);
 };

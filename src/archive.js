@@ -1,6 +1,6 @@
 'use strict';
 
-NightEdit.createArchive = function createArchive(q, records, onDiscovery) {
+NightEdit.createArchive = function createArchive(q, records, onDiscovery, profile) {
   const panel = q('.journal');
   const open = q('.journal-open');
   const list = q('.entries');
@@ -9,7 +9,9 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery) {
   const book = NightEdit.bestiary.createJournal(storage);
   const collection = NightEdit.createCollection(storage);
   const powers = NightEdit.createPowerCollection(storage);
-  const bosses = NightEdit.createBossCollection(storage);
+  const bosses = profile.ordinary;
+  const hardBoss = profile.cursed;
+  let hardStats = profile.hard();
   const tabs = {
     bosses: {
       button: q('.tab-bosses'), ids: bosses.ids, source: bosses,
@@ -17,6 +19,7 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery) {
       counts: ['Встречено', bosses.found, 'Побеждено', bosses.won],
       tip: 'На четвёртом листе тебя ждёт хранитель. Победи его, чтобы открыть подробности боя.',
     },
+    heritage: { button: q('.tab-heritage') },
     stats: { button: q('.tab-stats') },
     foes: {
       button: q('.tab-foes'), ids: NightEdit.bestiary.kinds, source: book,
@@ -42,10 +45,11 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery) {
   NightEdit.icons.stamp(open.querySelector('canvas'));
 
   function badge() {
-    const fresh = book.unread.size || bosses.unread.size;
+    tabs.heritage.button.classList.toggle('unread', !!profile.unread.size);
+    const fresh = profile.unread.size || book.unread.size || bosses.unread.size || hardBoss.unread.size;
     q('.badge').hidden = !fresh;
     open.setAttribute('aria-label', fresh ? 'Архив, новые записи' : 'Архив');
-    tabs.bosses.button.classList.toggle('unread', !!bosses.unread.size);
+    tabs.bosses.button.classList.toggle('unread', !!(bosses.unread.size || hardBoss.unread.size));
     tabs.foes.button.classList.toggle('unread', !!book.unread.size);
   }
 
@@ -58,7 +62,8 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery) {
       icon.width = 72;
       icon.height = 52;
       NightEdit.binderPortrait(icon, bosses.won.size ? 3 : 6, !bosses.won.size);
-    } else if (active === 'items') NightEdit.drawItem(icon, id);
+    } else if (active === 'heritage') NightEdit.icons.gift(icon, id);
+    else if (active === 'items') NightEdit.drawItem(icon, id);
     else if (active === 'powers') NightEdit.icons.reward(icon, id);
     else NightEdit.createSprites(g)[id](13, 13);
     if (hidden) {
@@ -70,13 +75,18 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery) {
   }
 
   function showRecords() {
-    const data = records.read();
-    q('.journal-progress').textContent = 'С версии 0.3.2 · Завершено забегов ' + data.total;
+    const data = records.read(hardStats);
+    q('.stats-normal').setAttribute('aria-pressed', String(!hardStats));
+    q('.stats-hard').setAttribute('aria-pressed', String(hardStats));
+    q('.journal-progress').textContent = (hardStats ? 'Хардкор' : 'Обычный') + ' · Завершено забегов ' + data.total;
     q('.journal-tip').hidden = false;
     q('.journal-tip').textContent = 'Здесь учтены все завершённые забеги, включая повторы по сиду. Прогресс хранится на этом устройстве.';
     const list = q('.totals');
     list.replaceChildren();
-    for (const [label, value] of records.rows(data)) {
+    const boss = (hardStats ? hardBoss : bosses).counts();
+    for (const [label, value] of [...records.rows(data), ['Встречи с боссом', boss.meetings],
+      ['Победы над боссом', boss.wins], ['Лучший бой, ходов', boss.best || '—'],
+      ...(boss.beforeLocks ? [['Лучший бой до v0.4.2, ходов', boss.beforeLocks]] : [])]) {
       const dt = document.createElement('dt');
       dt.textContent = label;
       const dd = document.createElement('dd');
@@ -96,6 +106,52 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery) {
     }
   }
 
+  function showHeritage() {
+    q('.journal-progress').textContent = 'Открыто ' + profile.earned.size + '/' + profile.gifts.length
+      + ' · Побед над боссом ' + profile.wins();
+    q('.journal-tip').hidden = false;
+    q('.journal-tip').textContent = 'Можно сменить кота, след луча и печати слов. Облик не влияет на урон и траекторию.';
+    list.replaceChildren();
+    const controls = [];
+    function refresh() {
+      for (const { button, gift } of controls) {
+        const on = profile.equipped[gift.slot] === gift.id;
+        button.setAttribute('aria-pressed', String(on));
+        button.textContent = on ? 'Снять' : 'Выбрать';
+        button.setAttribute('aria-label', button.textContent + ' · ' + gift.name);
+      }
+    }
+    for (const gift of profile.gifts) {
+      const row = document.createElement('li');
+      const info = document.createElement('div');
+      const title = document.createElement('strong');
+      const status = document.createElement('span');
+      const known = profile.earned.has(gift.id);
+      row.dataset.stage = known ? 'studied' : 'unknown';
+      title.textContent = gift.name;
+      status.textContent = known ? profile.unread.has(gift.id) ? '✦ Новое' : '✦ Открыто'
+        : gift.id === 'keeper' ? profile.wins() + '/5' : 'Закрыто';
+      title.append(status);
+      info.append(title, gift.goal);
+      row.append(portrait(gift.id, !known), info);
+      if (known && gift.slot) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'wear';
+        controls.push({ button, gift });
+        button.addEventListener('click', () => {
+          profile.toggle(gift.id);
+          refresh();
+        });
+        row.append(button);
+      }
+      list.append(row);
+    }
+    refresh();
+    profile.markRead();
+    badge();
+  }
+
   function render(name) {
     active = name;
     for (const [id, tab] of Object.entries(tabs)) {
@@ -107,6 +163,7 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery) {
     q('.lifetime').hidden = !stats;
     panel.scrollTop = 0;
     if (stats) return showRecords();
+    if (name === 'heritage') return showHeritage();
     const { ids, source, counts, labels: [unknown, seen, studied], tip } = tabs[name];
     const labels = { unknown, seen, studied };
     const [first, found, second, completed] = counts;
@@ -142,7 +199,13 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery) {
       if (entry.stats) {
         const tally = document.createElement('dl');
         tally.className = 'stats boss-stats';
-        for (const [label, value] of entry.stats) {
+        const data = hardBoss.counts();
+        const extra = data.meetings ? [
+          ['Хардкор · победы / встречи', data.wins + ' / ' + data.meetings],
+          ['Хардкор · идеальные победы', data.perfect],
+          ['Хардкор · лучший бой, ходов', data.best || '—'],
+        ] : [];
+        for (const [label, value] of [...entry.stats, ...extra]) {
           const term = document.createElement('dt');
           const number = document.createElement('dd');
           term.textContent = label;
@@ -159,7 +222,8 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery) {
         const icon = document.createElement('canvas');
         icon.width = icon.height = 28;
         icon.setAttribute('aria-hidden', 'true');
-        NightEdit.drawAbility(icon, kind);
+        if (kind === 'hard') NightEdit.icons.gift(icon, kind);
+        else NightEdit.drawAbility(icon, kind);
         const description = document.createElement('div');
         const heading = document.createElement('strong');
         heading.textContent = name;
@@ -168,14 +232,17 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery) {
         list.append(ability);
       }
     }
+    if (name === 'bosses') hardBoss.markRead();
     source.markRead?.();
     badge();
     panel.scrollTop = 0;
   }
 
+  q('.stats-normal').addEventListener('click', () => { hardStats = false; render('stats'); });
+  q('.stats-hard').addEventListener('click', () => { hardStats = true; render('stats'); });
   open.addEventListener('click', () => {
     panel.showModal();
-    render(bosses.unread.size ? 'bosses' : book.unread.size ? 'foes' : active);
+    render(profile.unread.size ? 'heritage' : bosses.unread.size || hardBoss.unread.size ? 'bosses' : book.unread.size ? 'foes' : active);
   });
   for (const [name, tab] of Object.entries(tabs)) {
     tab.button.addEventListener('click', () => render(name));
@@ -185,7 +252,8 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery) {
   function update(state, spent) {
     const known = bosses.found.size + bosses.won.size;
     const { fresh, learned } = book.observe(state);
-    bosses.observe(state);
+    profile.observe(state);
+    hardStats = !!state.hard;
     if (fresh.length || learned.length || known < bosses.found.size + bosses.won.size) onDiscovery?.();
     collection.observe(state.inventory, spent);
     powers.observe(state);

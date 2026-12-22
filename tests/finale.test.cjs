@@ -60,7 +60,7 @@ test('Запрет записи не мешает Архиву работать 
   }
 });
 
-test('Контрольный сид 783115662. Старый маршрут до награды, затем шесть выстрелов по боссу', () => {
+test('Контрольный сид 783115662. Старый маршрут до награды, затем два замка и шесть ранений', () => {
   const s = game.replay(game.start(), 783115662);
   const storage = memory();
   const records = createRecords(storage);
@@ -81,7 +81,7 @@ test('Контрольный сид 783115662. Старый маршрут до 
   assert.equal(s.turn, 6);
   assert.equal(powers.mastered.size, 0);
   assert.equal(records.read().total, 1);
-  for (const a of [-62, -60.5, -52, -60.5, -62, -60.5]) {
+  for (const a of [-62, -60.5, -52, -60.5, -61, -62, -61.5, -60.5]) {
     fire(s, a);
     assert.ok(readSave(s));
   }
@@ -90,15 +90,15 @@ test('Контрольный сид 783115662. Старый маршрут до 
   records.finish(s);
   assert.equal(s.phase, 'end');
   assert.equal(s.hp, 3);
-  assert.equal(s.turn, 12);
-  assert.equal(s.round, 6);
-  assert.equal(s.duel.threads, 2);
+  assert.equal(s.turn, 14);
+  assert.equal(s.round, 8);
+  assert.equal(s.duel.threads, 3);
   assert.equal(s.duel.locks, 2);
-  assert.equal(s.duel.slain, 2);
-  assert.equal(s.stats.killed, 42);
+  assert.equal(s.duel.slain, 4);
+  assert.equal(s.stats.killed, 44);
   assert.equal(powers.mastered.size, 2);
   assert.equal(records.read().fastest, 6);
-  assert.equal(records.read().fastestFour, 12);
+  assert.equal(records.read().fastestFour, 14);
   assert.equal(records.read().total, 2);
   assert.equal(records.read().replays, 1);
   const again = game.restart(s, 42);

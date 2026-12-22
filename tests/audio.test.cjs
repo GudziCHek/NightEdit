@@ -18,7 +18,7 @@ test('Для каждого события есть конечный непус�
   const ids = [
     ...Object.keys(N.items.catalog), 'shot', 'bounce', 'pop', 'block', 'break', 'bomb',
     'split', 'swift', 'heal', 'frost', 'loss', 'seal', 'wound', 'summon', 'thread', 'cut',
-    'wall', 'absorbed', 'page', 'tap', 'select', 'reward', 'discovery', 'record', 'archive', 'close',
+    'wall', 'curse', 'transform', 'absorbed', 'page', 'tap', 'select', 'reward', 'discovery', 'record', 'archive', 'close',
   ];
   for (const kind of ['enter', 'opened', 'victory']) ids.push(...cues.scene(kind).map(e => e.id));
   for (const id of new Set(ids)) {

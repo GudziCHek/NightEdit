@@ -74,9 +74,9 @@ function readMidi(file) {
   return result;
 }
 
-test('Все пять MIDI совпадают с партитурой игры, у каждого инструмента своя дорожка', () => {
+test('Все шесть MIDI совпадают с партитурой игры, у каждого инструмента своя дорожка', () => {
   const exportScore = readScore();
-  assert.equal(Object.keys(songs).length, 5);
+  assert.equal(Object.keys(songs).length, 6);
   for (const song of Object.values(songs)) {
     const bytes = midi(exportScore.songs[song.id], exportScore.parts);
     const result = readMidi(bytes);

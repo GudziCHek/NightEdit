@@ -19,7 +19,7 @@ NightEdit.audioSettings = (() => {
   function song(state) {
     if (state.phase === 'end') return state.hp ? 'victory' : 'defeat';
     if (!state.duel) return 'library';
-    return state.foes[0].hp > 3 ? 'binder_phase1' : 'binder_phase2';
+    return 'binder_phase' + NightEdit.binder.phase(state.foes[0].hp, state.hard);
   }
   return { key, read, song };
 })();

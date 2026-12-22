@@ -79,7 +79,7 @@ NightEdit.instruments = (() => {
 
   function create(song, { page = 0, perfect = false } = {}) {
     const beat = rate * 60 / song.bpm;
-    const level = { library: 1.09, binder_phase1: .81, binder_phase2: .78, victory: 1.22, defeat: 1.21 }[song.id];
+    const level = { library: 1.09, binder_phase1: .81, binder_phase2: .78, binder_phase3: .72, victory: 1.22, defeat: 1.21 }[song.id];
     const frames = round(beat * song.beats);
     const a = new Float32Array(round(beat * .75));
     const b = new Float32Array(round(beat * .5));
