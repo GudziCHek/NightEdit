@@ -14,6 +14,7 @@
   let targeting = false;
   let animation = 0;
   let shotId = 0;
+  let cinema = false;
   const ui = NightEdit.createUI(root, {
     slot, cancel, retarget, rewind, choosePower, take, replay, acceptLoss, state: () => state,
   }, records);
@@ -24,7 +25,7 @@
   });
 
   function canAim() {
-    return state.phase === 'aim' && !root.querySelector('dialog[open]');
+    return !cinema && state.phase === 'aim' && !root.querySelector('dialog[open]');
   }
 
   function save() {
@@ -45,6 +46,20 @@
     ui.scene.classList.toggle('choosing', active);
   }
 
+  function floatBook() {
+    if (!state.duel || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    let last = -Infinity;
+    function frame(time) {
+      if (state.phase !== 'aim' || !state.duel) return;
+      if (time - last >= 40 && canAim()) {
+        last = time;
+        scene.drawAim(state, aim, time / 1000);
+      }
+      animation = requestAnimationFrame(frame);
+    }
+    animation = requestAnimationFrame(frame);
+  }
+
   function show(focus = false, shot = null) {
     cancelAnimationFrame(animation);
     shotId++;
@@ -52,12 +67,13 @@
     setTargeting(false);
     const pageKey = [state.run, state.replay, state.seed, state.page].join('/');
     if (pageKey !== currentPage) {
-      if (!state.legacy && !state.replay) pages.remember(state.seed, state.page);
+      if (state.page < 3 && !state.legacy && !state.replay) pages.remember(state.seed, state.page);
       currentPage = pageKey;
     }
     ui.showPage(state, shot);
     if (state.phase === 'aim') {
       aimAt(state.angle);
+      floatBook();
       if (focus) ui.slider.focus({ preventScroll: true });
     } else {
       scene.drawIdle(state);
@@ -73,8 +89,9 @@
 
   function take(id, index) {
     if (!inventory.take(state, id, index)) return;
-    show(true);
+    show(!state.duel);
     save();
+    if (state.duel) vignette('enter', state.foes, () => show(true));
   }
 
   function restart() {
@@ -166,6 +183,7 @@
   }
 
   function animate(frame, finish) {
+    cancelAnimationFrame(animation);
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return finish();
     const id = ++shotId;
     const start = performance.now();
@@ -175,6 +193,36 @@
       else finish();
     }
     animation = requestAnimationFrame(tick);
+  }
+
+  function vignette(kind, foes, done) {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return done();
+    const [title, subtitle, duration] = {
+      enter: ['Переплётчик', 'Хранитель запрещённых исправлений', 2400],
+      opened: ['Вторая фаза', '«Ты уже изменил слишком многое»', 1450],
+      victory: ['Переплётчик повержен', 'Страницы снова свободны', 1800],
+    }[kind];
+    const panel = root.querySelector('.vignette');
+    const skip = root.querySelector('.skip-scene');
+    root.querySelector('.chapter').textContent = title;
+    root.querySelector('.subtitle').textContent = subtitle;
+    cinema = true;
+    ui.showTransition(state, kind);
+    panel.hidden = false;
+    ui.lock();
+    skip.focus({ preventScroll: true });
+    function finish() {
+      if (!cinema) return;
+      cinema = false;
+      skip.removeEventListener('click', finish);
+      panel.hidden = true;
+      done();
+    }
+    skip.addEventListener('click', finish);
+    animate(age => {
+      scene.drawVignette(kind, foes, Math.min(1, age / duration));
+      return age < duration;
+    }, finish);
   }
 
   function rewind(index) {
@@ -212,16 +260,25 @@
       scene.drawShot(state, aim, shot, travel, progress);
       return true;
     }, () => {
+      const before = state.foes;
       game.finishShot(state, shot);
       records.finish(state);
-      show(hadFocus || state.phase === 'chance', shot);
-      save();
+      const conclude = () => {
+        show(hadFocus || state.phase === 'chance' || !!shot.victory, shot);
+        save();
+      };
+      if (shot.victory) {
+        const fading = before.filter((_, i) => i === 0 || !Number.isFinite(aim.hits[i]));
+        vignette('victory', fading, conclude);
+      }
+      else if (shot.opened && state.phase === 'aim') vignette('opened', state.foes, conclude);
+      else conclude();
     });
   }
 
   show();
   widget.subscribe(data => {
-    if (state.phase === 'flow' || input.dragging() || root.querySelector('dialog[open]')) return;
+    if (cinema || state.phase === 'flow' || input.dragging() || root.querySelector('dialog[open]')) return;
     const next = widget.read(data);
     if (next && JSON.stringify(state) !== JSON.stringify(next)) {
       state = next;

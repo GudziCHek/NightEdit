@@ -31,8 +31,8 @@ NightEdit.createPowerCollection = function createPowerCollection(storage) {
   function observe(state) {
     load();
     const before = found.size + mastered.size;
-    if (state.phase === 'loot') found.add(state.reward.power);
-    const won = state.phase === 'end' && state.page === 2 && state.hp > 0 && !state.foes.length;
+    if (state.phase === 'loot' && state.reward.power !== null) found.add(state.reward.power);
+    const won = state.phase === 'end' && state.page >= 2 && state.hp > 0 && !state.foes.length;
     for (const id of state.perks) {
       found.add(id);
       if (won) mastered.add(id);

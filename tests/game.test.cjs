@@ -9,7 +9,7 @@ const vm = require('node:vm');
 // Загружаем тот же код, что и браузер, без DOM и Canvas.
 const context = vm.createContext({});
 for (const name of ['content.js', 'bestiary.js', 'items.js', 'game/pages.js', 'game/enemies.js',
-  'game/history.js', 'game/inventory.js', 'game/items.js', 'game/beam.js', 'game/run.js', 'widget.js']) {
+  'game/history.js', 'game/inventory.js', 'game/items.js', 'game/binder.js', 'game/beam.js', 'game/run.js', 'widget.js']) {
   const script = fs.readFileSync(path.join(__dirname, '../src', name), 'utf8');
   vm.runInContext(script, context, { filename: name });
 }
@@ -244,7 +244,7 @@ test('Встречи, победы и перезагрузка за полный
   assert.deepEqual([...book.observe(state).fresh], ['healer']);
   for (const angle of [36, 53, 47]) shoot(state, angle);
   assert.equal(state.hp, 3);
-  assert.equal(state.phase, 'end');
+  assert.equal(state.phase, 'loot');
   assert.equal(game.pageTurn(state), 3);
   assert.equal(state.turn, 8);
   assert.deepEqual([...book.observe(state).learned], ['healer']);
@@ -398,8 +398,8 @@ for (const [first, second, pageTwo, pageThree] of paths) {
       for (const angle of angles) shoot(state, angle);
     }
     assert.equal(state.page, 2);
-    assert.equal(state.phase, 'end');
+    assert.equal(state.phase, 'loot');
     assert.equal(state.hp, 3);
-    assert.equal(game.restart(state).letter, 1);
+    assert.equal(state.reward.power, null);
   });
 }

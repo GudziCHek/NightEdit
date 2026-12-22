@@ -86,8 +86,9 @@ NightEdit.game = (() => {
         || NightEdit.itemUse.reason(state, item.slot))) return null;
     const freeze = isFrozen(state) || item?.id === 'candle';
     const shot = NightEdit.enemies.planTurn(state.foes, aim.hits, freeze, aim.chilled, aim.wounds);
-    shot.saved = state.seal && shot.drops > 0 ? 1 : 0;
     shot.killed = aim.n;
+    if (state.duel) NightEdit.binder.resolve(state, aim, shot);
+    shot.saved = state.seal && shot.drops > 0 ? 1 : 0;
     shot.explosions = state.foes.filter((foe, i) => foe.kind === 'bomb' && Number.isFinite(aim.hits[i])).length
       + (item?.id === 'ink' ? 1 : 0);
     state.previous = NightEdit.history.capture(state, aim, shot);
@@ -108,6 +109,7 @@ NightEdit.game = (() => {
     // Сохраняем виды до снятия целей с поля, включая последний выстрел.
     state.encounters = NightEdit.bestiary.pageKinds(state);
     state.foes = remaining;
+    if (shot.duel) state.duel = shot.duel;
     state.turn++;
     state.round++;
     if (saved) state.seal = false;
@@ -120,7 +122,11 @@ NightEdit.game = (() => {
     if (shot.used) stats.used.push(shot.used);
     if (state.hp === 0) state.phase = state.previous && state.inventory.includes('clock') ? 'chance' : 'end';
     else if (state.foes.length) state.phase = 'aim';
-    else state.phase = state.page === 2 ? 'end' : 'pick';
+    else if (state.page === 3) state.phase = 'end';
+    else {
+      state.phase = 'pick';
+      if (state.page === 2) NightEdit.inventory.offer(state, null);
+    }
     if (!['aim', 'chance'].includes(state.phase)) state.previous = null;
   }
 

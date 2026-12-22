@@ -64,7 +64,7 @@ NightEdit.enemies = (() => {
         steps[i] = sharedSteps.get(start);
         continue;
       }
-      const speed = killed || chilled[i] ? 0 : foe.kind === 'swift' ? 2 : 1;
+      const speed = foe.kind === 'binder' || killed || chilled[i] ? 0 : foe.kind === 'swift' ? 2 : 1;
       let y = foe.y;
       while (steps[i] < speed && !occupied.has(cell(y + row))) {
         y += row;

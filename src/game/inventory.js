@@ -34,7 +34,8 @@ NightEdit.inventory = (() => {
   }
 
   function offer(state, power, random = NightEdit.pages.random(state.seed, 6 + state.page)) {
-    if (state.phase !== 'pick' || state.page >= 2 || !powers(state.page, state.seed).includes(power)) return false;
+    if (state.phase !== 'pick' || state.page > 2) return false;
+    if (state.page === 2 ? power !== null : !powers(state.page, state.seed).includes(power)) return false;
     const pool = ids.filter(id => {
       if (state.inventory.every(held => held === id)) return false;
       if (id === 'feather') return power !== PIERCE && !state.perks.includes(PIERCE);
@@ -60,7 +61,8 @@ NightEdit.inventory = (() => {
       if (state.inventory[slot] === id || (state.inventory[slot] && state.inventory.includes(null))) return false;
       state.inventory[slot] = id;
     }
-    NightEdit.game.choosePower(state, state.reward.power);
+    if (state.page === 2) NightEdit.binder.enter(state);
+    else NightEdit.game.choosePower(state, state.reward.power);
     return true;
   }
 

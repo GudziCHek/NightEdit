@@ -10,6 +10,18 @@ NightEdit.createSeedMenu = function createSeedMenu(q, actions) {
   const repeat = q('.repeat-seed');
   const status = q('.copy-status');
 
+  let hideCopy;
+  let stamp = 0;
+  let fade;
+
+  function clearCopy() {
+    stamp++;
+    clearTimeout(hideCopy);
+    fade?.cancel();
+    status.hidden = true;
+    status.textContent = '';
+  }
+
   function reset() {
     input.removeAttribute('aria-invalid');
     error.hidden = true;
@@ -49,13 +61,17 @@ NightEdit.createSeedMenu = function createSeedMenu(q, actions) {
 
   copy.addEventListener('click', async () => {
     const state = actions.state();
+    clearCopy();
+    const request = stamp;
     const code = formatSeed(state.seed);
     let message;
+    let copied = false;
     try {
       await navigator.clipboard.writeText(code);
+      copied = true;
       message = 'Сид скопирован';
     } catch {
-      if (actions.state() !== state) return;
+      if (stamp !== request || actions.state() !== state) return;
       // При открытии с диска браузер может запретить доступ к буферу.
       const selection = window.getSelection?.();
       if (selection) {
@@ -66,13 +82,19 @@ NightEdit.createSeedMenu = function createSeedMenu(q, actions) {
       }
       message = 'Скопируй девять цифр вручную';
     }
-    if (actions.state() !== state) return;
+    if (stamp !== request || actions.state() !== state) return;
     status.hidden = false;
     status.textContent = message;
+    if (copied) {
+      if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+        fade = status.animate?.([{ opacity: 1 }, { opacity: 0 }], { delay: 1700, duration: 300, fill: 'forwards' });
+      }
+      hideCopy = setTimeout(clearCopy, 2000);
+    }
   });
 
   function refresh(state) {
-    status.hidden = true;
+    clearCopy();
     open.disabled = !['aim', 'end'].includes(state.phase);
     open.textContent = state.replay ? 'Повтор · ' + formatSeed(state.seed) : 'По сиду';
     open.classList.toggle('is-replay', !!state.replay);

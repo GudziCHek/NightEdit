@@ -54,7 +54,7 @@ NightEdit.bestiary = (() => {
   // Встречи прошлых ходов плюс те, кто сейчас на поле. Раскладка листа
   // не учитывает появление капель и выдачу брони во время боя.
   function pageKinds({ foes, encounters = [] }) {
-    const present = new Set([...encounters, ...foes.map(kindOf)]);
+    const present = new Set([...encounters, ...foes.filter(f => f.kind !== 'binder').map(kindOf)]);
     return kinds.filter(kind => present.has(kind));
   }
 
@@ -102,7 +102,7 @@ NightEdit.bestiary = (() => {
       load(); // Объединяем записи из нескольких вкладок перед изменением.
       const present = pageKinds(state);
       const cleared = state.hp > 0 && !state.foes.length
-        && (state.phase === 'pick' || state.phase === 'end');
+        && (state.phase === 'pick' || state.phase === 'loot' || state.phase === 'end');
       const fresh = present.filter(kind => !seen.has(kind));
       const learned = cleared ? present.filter(kind => !studied.has(kind)) : [];
       for (const kind of fresh) seen.add(kind);
@@ -130,5 +130,5 @@ NightEdit.bestiary = (() => {
     return { seen, studied, observe, entry, unread, markRead };
   }
 
-  return { kinds, kindOf, pageKinds, createJournal };
+  return { kinds, kindOf, pageKinds, createJournal, entries };
 })();

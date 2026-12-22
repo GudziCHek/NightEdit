@@ -116,7 +116,8 @@ test('Маршрут через два экрана добычи без прим
   assert.ok(inventory.take(state, null));
   for (const angle of [36, 53, 47]) shot(state, angle);
   assert.deepEqual(state.inventory, ['clock', 'candle']);
-  assert.equal(state.phase, 'end');
+  assert.equal(state.phase, 'loot');
+  assert.equal(state.reward.power, null);
   assert.equal(state.turn, 8);
   assert.equal(state.hp, 3);
   assert.equal(inventory.offer(state, perk.FREEZE), false);

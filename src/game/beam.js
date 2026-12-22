@@ -4,7 +4,7 @@
 NightEdit.predict = (() => {
   const { MIRROR, WIDE, PIERCE, TRIPLE, COLD } = NightEdit.perk;
 
-  function path(degrees) {
+  function path(degrees, wall) {
     let x = 160;
     let y = 168;
     let vx = Math.sin(degrees * Math.PI / 180);
@@ -22,12 +22,31 @@ NightEdit.predict = (() => {
       y += vy * d;
       len += d;
 
+      if (wall && Math.abs(x - wall.x) < 1e-6 && Math.abs(y - wall.y) <= NightEdit.binder.wallRadius) {
+        return { legs, len, stopped: { x, y } };
+      }
+
       // В углу меняются обе компоненты. На нижней границе луч гаснет.
       if (ty <= tx + 1e-6 && vy > 0) break;
       if (ty <= tx + 1e-6) vy = -vy;
       if (tx <= ty + 1e-6) vx = -vx;
     }
     return { legs, len };
+  }
+
+  function cutTime(needle, rays, wide) {
+    if (!needle) return Infinity;
+    let cut = Infinity;
+    for (const ray of rays) {
+      const reach = ray.thin ? 4 : wide ? 10 : 6;
+      for (const { x, y, vx, vy, d, len } of ray.legs) {
+        const dx = needle.x - x;
+        const dy = needle.y - y;
+        const t = NightEdit.clamp(dx * vx + dy * vy, 0, d);
+        if (Math.hypot(dx - t * vx, dy - t * vy) <= reach) cut = Math.min(cut, len + t);
+      }
+    }
+    return cut;
   }
 
   // Первый разбитый лучом щит даёт ровно один осколок на весь залп.
@@ -59,11 +78,13 @@ NightEdit.predict = (() => {
   return function predict(state, choice = null) {
     const { angle, perks, foes } = state;
     const item = NightEdit.itemUse.preview(state, choice);
-    const rays = [path(angle)];
-    if (perks.includes(MIRROR) && angle !== 0) rays.push(path(-angle));
+    const trace = degrees => path(degrees, state.duel?.wall);
+    const rays = [trace(angle)];
+    if (perks.includes(MIRROR) && angle !== 0) rays.push(trace(-angle));
     if (perks.includes(TRIPLE)) {
-      for (const offset of [-8, 8]) rays.push({ ...path(angle + offset), thin: true });
+      for (const offset of [-8, 8]) rays.push({ ...trace(angle + offset), thin: true });
     }
+    const cutAt = cutTime(state.duel?.thread, rays, perks.includes(WIDE));
     const length = Math.max(...rays.map(ray => ray.len));
     const radius = NightEdit.enemies.blastRadius(perks);
 
@@ -73,7 +94,7 @@ NightEdit.predict = (() => {
     const direct = foes.map((foe, index) => {
       let first = Infinity;
       for (const ray of rays) {
-        const range = ray.thin ? 6 : perks.includes(WIDE) ? 18 : 10;
+        const range = (ray.thin ? 6 : perks.includes(WIDE) ? 18 : 10) + (foe.kind === 'binder' ? 8 : 0);
         ray.legs.forEach(({ x, y, vx, vy, d, len }, i) => {
           const dx = foe.x - x;
           const dy = foe.y - y;
@@ -101,13 +122,14 @@ NightEdit.predict = (() => {
       item.needsShard = true;
     }
     const { hits, wounds } = NightEdit.enemies.damage(foes, contacts);
-    const n = hits.filter(Number.isFinite).length;
+    const bossHit = !!state.duel && Number.isFinite(contacts[0]);
+    const n = hits.filter(Number.isFinite).length + Number(bossHit && Number.isFinite(wounds[0]));
     // Взрыв или второй луч могли уничтожить кляксу до удара по щиту.
     blocked.forEach((at, i) => {
       if (at >= contacts[i]) blocked[i] = Infinity;
     });
     const chilled = perks.includes(COLD) ? foes.map((foe, i) =>
       !foe.coldSpent && Number.isFinite(blocked[i]) && !Number.isFinite(hits[i])) : [];
-    return { rays, hits, wounds, n, direct, blocked, pierced, shard, item, chilled, radius, length };
+    return { rays, hits, wounds, bossHit, cutAt, n, direct, blocked, pierced, shard, item, chilled, radius, length };
   };
 })();

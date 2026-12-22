@@ -6,6 +6,7 @@ NightEdit.createScene = function createScene(canvas) {
   const { brass, butter, light, ice } = NightEdit.palette;
   const { WIDE, PIERCE } = NightEdit.perk;
   const { round } = Math;
+  const binding = NightEdit.createBinderArt(g);
   const sprites = NightEdit.createSprites(g);
   const rules = NightEdit.enemies;
   const effects = NightEdit.createEffects(g);
@@ -21,6 +22,11 @@ NightEdit.createScene = function createScene(canvas) {
     const small = foe.kind === 'small';
     g.save();
     g.globalAlpha = alpha;
+    if (foe.kind === 'binder') {
+      binding.book(foe, 0, hot);
+      g.restore();
+      return;
+    }
     oval(x, y + (small ? 7 : 9), small ? 6 : 10, 2, '#100d2090');
     if (hot) glow(x, y, 19, '#ffbf642e');
     sprites[NightEdit.bestiary.kindOf(foe)](x, y, foe.style);
@@ -92,8 +98,9 @@ NightEdit.createScene = function createScene(canvas) {
     state.foes.forEach(foe => enemy(foe, false));
   }
 
-  function drawAim(state, aim) {
+  function drawAim(state, aim, time = 0) {
     g.drawImage(paper, 0, 0);
+    if (state.duel) binding.arena(state.foes[0], time);
     for (let r = aim.rays.length - 1; r >= 0; r--) {
       const ray = aim.rays[r];
       ray.legs.forEach(({ x, y, vx, vy, d }, j) => {
@@ -126,8 +133,14 @@ NightEdit.createScene = function createScene(canvas) {
         }
       });
     }
+    if (state.duel) binding.marks(state, aim, time);
     const frozen = NightEdit.game.isFrozen(state) || aim.item?.id === 'candle';
     state.foes.forEach((foe, i) => {
+      if (foe.kind === 'binder') {
+        binding.book(foe, time, aim.bossHit);
+        if (Number.isFinite(aim.blocked[i])) glint(foe.x, foe.y + 7, 4, aim.chilled[i] ? ice : butter);
+        return;
+      }
       const hit = Number.isFinite(aim.hits[i]);
       enemy(foe, hit, 1, aim.shard?.target === i ? 'shard' : !Number.isFinite(aim.direct[i]));
       if (aim.pierced.includes(i)) glint(foe.x, foe.y - 9, 3, aim.item?.id === 'feather' ? '#cee6ff' : butter);
@@ -259,8 +272,18 @@ NightEdit.createScene = function createScene(canvas) {
 
   function drawShot(state, aim, shot, travel, progress) {
     g.drawImage(paper, 0, 0);
+    if (state.duel) {
+      binding.arena(state.foes[0], travel / 360);
+      binding.marks(state, aim, travel / 360, travel);
+    }
     const movement = shot.shields.length ? Math.min(1, progress * 2) : progress;
     state.foes.forEach((foe, i) => {
+      if (foe.kind === 'binder') {
+        binding.flight(foe, shot, aim, travel, movement);
+        const age = travel - aim.wounds[0];
+        if (foe.guard && age >= 0) shatter({ x: foe.x, y: foe.y + 8 }, age, shot.used === 'feather');
+        return;
+      }
       const delta = travel - aim.hits[i];
       if (delta >= 0) {
         if (shot.used === 'eraser' && aim.item.target.index === i) effects.erase(foe, delta / 185);
@@ -278,6 +301,13 @@ NightEdit.createScene = function createScene(canvas) {
       if (y < rules.line) enemy({ ...foe, y }, false, y > 157 ? (rules.line - y) / 11 : 1);
       else glow(foe.x, 166, 18, '#ff334d88');
     });
+    if (shot.summoned && progress > 0) {
+      for (const minion of shot.remaining.slice(-shot.summoned)) {
+        const y = minion.y - 12 * (1 - progress);
+        glow(minion.x, y, 18, '#e44a8880');
+        enemy({ ...minion, y }, false, progress);
+      }
+    }
     for (const { child, dx, at } of shot.births) {
       if (travel < at) continue;
       const t = Math.min(1, (travel - at) / 155);
@@ -294,6 +324,7 @@ NightEdit.createScene = function createScene(canvas) {
       if (travel >= aim.hits[i]) return;
       const age = (travel - aim.blocked[i]) / 195;
       if (age >= 0 && age < 1) block(foe, age);
+      if (foe.kind === 'binder') return;
       if (shot.freeze || (shot.chilled[i] && age >= 0)) {
         frost(foe, 0.65 + 0.35 * pulse, pulse);
         if (shot.chilled[i]) glint(foe.x, foe.y - 7, 3, ice);
@@ -307,8 +338,17 @@ NightEdit.createScene = function createScene(canvas) {
 
   function drawRewind(last, t) {
     g.drawImage(paper, 0, 0);
+    if (last.duel) {
+      binding.arena(last.foes[0], t);
+      binding.marks(last, { cutAt: Infinity, rays: [] }, t);
+    }
     effects.rewind(last, t, enemy);
   }
 
-  return { drawIdle, drawAim, drawShot, drawRewind };
+  function drawVignette(kind, foes, t) {
+    g.drawImage(paper, 0, 0);
+    binding.vignette(kind, foes, t, enemy);
+  }
+
+  return { drawIdle, drawAim, drawShot, drawRewind, drawVignette };
 };

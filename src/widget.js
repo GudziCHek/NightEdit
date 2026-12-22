@@ -17,9 +17,14 @@ NightEdit.widget = (() => {
     })?.catch(() => {});
   }
 
-  function validFoes(foes) {
+  function validFoes(foes, page, duel, won = false) {
     const kinds = ['plain', 'bomb', 'split', 'small', 'swift', 'healer'];
-    return Array.isArray(foes) && foes.length <= 21 && foes.every(foe =>
+    if (!Array.isArray(foes) || foes.length > 21) return false;
+    if (page === 3) {
+      kinds.push('binder');
+      if (!NightEdit.binder.valid(duel, foes, won)) return false;
+    } else if (duel) return false;
+    return foes.every(foe =>
       Number.isFinite(foe?.x) && Number.isFinite(foe.y)
       && (foe.hp === undefined || (Number.isSafeInteger(foe.hp) && foe.hp > 0))
       && (foe.coldSpent === undefined || typeof foe.coldSpent === 'boolean')
@@ -33,12 +38,14 @@ NightEdit.widget = (() => {
       || inventory.some(id => id !== null && !ids.includes(id)))) return false;
     if (rewound !== undefined && typeof rewound !== 'boolean') return false;
     if (previous != null && (!NightEdit.history.available(state) || !inventory?.includes('clock')
-      || !validFoes(previous.foes) || !Number.isFinite(previous.angle)
+      || !validFoes(previous.foes, state.page, previous.duel) || !Number.isFinite(previous.angle)
       || ![1, 2, 3].includes(previous.hp) || !Array.isArray(previous.steps)
       || previous.steps.length !== previous.foes.length
       || previous.steps.some(n => ![null, 0, 1, 2].includes(n)))) return false;
     if (state.phase !== 'loot') return reward == null;
-    return state.page < 2 && NightEdit.inventory.group(state.page).includes(reward?.power)
+    const powerOK = state.page === 2 ? reward?.power === null && !state.foes.length && state.hp > 0
+      : state.page < 2 && NightEdit.inventory.group(state.page).includes(reward?.power);
+    return powerOK
       && Array.isArray(reward.choices) && reward.choices.length === 3
       && new Set(reward.choices).size === 3 && reward.choices.every(id => ids.includes(id));
   }
@@ -50,28 +57,30 @@ NightEdit.widget = (() => {
   function read(data) {
     const v = data?.privateContent?.nocturne;
     if (!v || v.version !== 1 || !['aim', 'pick', 'loot', 'chance', 'end'].includes(v.phase)) return null;
-    if (![0, 1, 2].includes(v.page) || ![0, 1, 2].includes(v.letter)) return null;
+    if (![0, 1, 2, 3].includes(v.page) || ![0, 1, 2].includes(v.letter)) return null;
     if (![0, 1, 2, 3].includes(v.hp)) return null;
     if (!Number.isInteger(v.turn) || !Number.isInteger(v.run) || !Number.isInteger(v.round)) return null;
-    if (!Number.isFinite(v.angle) || !validFoes(v.foes) || !validItems(v)) return null;
+    if (!Number.isFinite(v.angle) || !validFoes(v.foes, v.page, v.duel, v.phase === 'end' && v.hp > 0) || !validItems(v)) return null;
     // В сохранениях до 0.2.2 истории встреч на листе нет.
     if (v.encounters !== undefined && (!Array.isArray(v.encounters)
       || v.encounters.length > NightEdit.bestiary.kinds.length
       || v.encounters.some(kind => !NightEdit.bestiary.kinds.includes(kind)))) return null;
-    if (!Array.isArray(v.perks) || v.perks.length !== v.page) return null;
+    if (!Array.isArray(v.perks) || v.perks.length !== Math.min(v.page, 2)) return null;
     if (v.perks.some((n, i) => !NightEdit.inventory.group(i).includes(n))) return null;
     if (v.seed !== undefined && (!Number.isInteger(v.seed) || v.seed < 0 || v.seed >= 1e9)) return null;
     if (v.seal !== undefined && typeof v.seal !== 'boolean') return null;
     if (v.previous?.seal !== undefined && typeof v.previous.seal !== 'boolean') return null;
     if (v.previous?.counters !== undefined && !validCounters(v.previous.counters)) return null;
     if (v.stats !== undefined && (!validCounters(v.stats) || !Array.isArray(v.stats.used)
-      || v.stats.used.length > 3 || v.stats.used.some(id => !NightEdit.items.ids.includes(id)))) return null;
+      || v.stats.used.length > (v.page === 3 ? 4 : 3) || v.stats.used.some(id => !NightEdit.items.ids.includes(id)))) return null;
     if (v.awards !== undefined && (!Array.isArray(v.awards) || v.awards.length > 3
       || v.awards.some(id => !['shot', 'speed', 'streak'].includes(id)))) return null;
     if (v.winStreak !== undefined && (!Number.isSafeInteger(v.winStreak) || v.winStreak < 0)) return null;
     if (v.replay !== undefined && typeof v.replay !== 'boolean') return null;
     if (v.phase === 'chance' && (v.hp !== 0 || !v.previous || !v.inventory?.includes('clock'))) return null;
-    if (v.phase === 'pick' && v.page === 2) return null;
+    if (v.phase === 'pick' && v.page >= 2) return null;
+    if (['metBinder', 'wonBinder'].some(k => v[k] !== undefined && typeof v[k] !== 'boolean')) return null;
+    if (v.page === 3 && (v.seed === undefined || !v.inventory || !v.stats)) return null;
     const state = JSON.parse(JSON.stringify(v));
     // Не выдаём новую случайную вещь при каждом восстановлении старого забега.
     state.inventory ??= [null, null];

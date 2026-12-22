@@ -11,7 +11,7 @@ NightEdit.createRecords = function createRecords(storage) {
   function clean(raw) {
     const number = value => Number.isSafeInteger(value) && value >= 0 ? value : 0;
     const data = {};
-    for (const id of ['total', 'replays', 'wins', 'perfect', 'streak', 'longest', 'killed', 'best', 'fastest']) {
+    for (const id of ['total', 'replays', 'wins', 'perfect', 'streak', 'longest', 'killed', 'best', 'fastest', 'fastestFour']) {
       data[id] = number(raw?.[id]);
     }
     data.offered = powerIds.map(i => number(raw?.offered?.[i]));
@@ -45,8 +45,9 @@ NightEdit.createRecords = function createRecords(storage) {
         d.longest = d.streak;
         if (d.longest > 1) awards.push('streak');
       }
-      if (!d.fastest || state.turn < d.fastest) {
-        d.fastest = state.turn;
+      const speed = state.page === 3 ? 'fastestFour' : 'fastest';
+      if (!d[speed] || state.turn < d[speed]) {
+        d[speed] = state.turn;
         awards.push('speed');
       }
     } else d.streak = 0;
@@ -85,7 +86,8 @@ NightEdit.createRecords = function createRecords(storage) {
       ['Лучшая серия', d.longest],
       ['Клякс уничтожено', d.killed],
       ['Лучший выстрел', d.best || '—'],
-      ['Быстрейшая победа, ходов', d.fastest || '—'],
+      ['Победа за 4 листа, ходов', d.fastestFour || '—'],
+      ['Победа за 3 листа до v0.4, ходов', d.fastest || '—'],
       ['Любимое усиление', favorite(d.picked, powerIds, i => NightEdit.content.powers[i][0])],
       ['Любимый предмет', favorite(d.used, items, id => NightEdit.items.catalog[id].name)],
     ];

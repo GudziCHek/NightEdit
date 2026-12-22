@@ -1,0 +1,89 @@
+'use strict';
+
+// Для каждого рисунка боя и пары усилений ищем реальную последовательность
+// выстрелов с одним словом и пустыми ячейками. Это проверка существования
+// пути, а не модель поведения игрока и не оценка среднего времени боя.
+const assert = require('node:assert/strict');
+const { N, duel, fire, angles } = require('./duel.cjs');
+const { inventory, game } = N;
+const builds = inventory.group(0).flatMap(a => inventory.group(1).map(b => [a, b]));
+
+function options(s) {
+  const paths = new Map();
+  for (const angle of angles) {
+    const a = game.aimAt(s, angle);
+    let value = a.bossHit ? 35 : 0;
+    let key = Number(a.bossHit);
+    if (Number.isFinite(a.cutAt)) {
+      value += 30;
+      key |= 2;
+    }
+    for (let i = 0; i < s.foes.length; i++) {
+      if (Number.isFinite(a.hits[i])) {
+        const foe = s.foes[i];
+        value += foe.y >= 140 || (foe.kind === 'swift' && foe.y >= 112) ? 27 : 6;
+        key |= 4 << i;
+      } else if (a.chilled[i]) {
+        value += 4;
+        key |= 128 << i;
+      }
+    }
+    if (!paths.has(key)) paths.set(key, { angle, value });
+  }
+  return [...paths.values()].sort((a, b) => b.value - a.value);
+}
+
+function route(s, limit = 10) {
+  const visited = new Set();
+  function search(state, left) {
+    if (!state.hp || state.hp !== s.hp) return null;
+    if (state.phase === 'end') return [];
+    if (state.foes[0].hp > left) return null;
+    const token = JSON.stringify([left, state.seal, state.duel, state.foes]);
+    if (visited.has(token)) return null;
+    visited.add(token);
+    for (const { angle } of options(state)) {
+      const next = { ...state, stats: { ...state.stats } };
+      fire(next, angle);
+      const tail = search(next, left - 1);
+      if (tail) return [angle, ...tail];
+    }
+    return null;
+  }
+  return search(s, limit);
+}
+
+if (require.main === module) {
+  const lengths = {};
+  const failures = [];
+  for (let seed = 0; seed < 100; seed++) {
+    for (const perks of builds) {
+      const s = duel(seed, perks);
+      s.hp = 1;
+      const path = route(s);
+      if (!path) {
+        failures.push([seed, ...perks]);
+        continue;
+      }
+      lengths[path.length] = (lengths[path.length] ?? 0) + 1;
+      for (const hp of [1, 3]) {
+        const run = duel(seed, perks);
+        run.hp = hp;
+        for (const angle of path) {
+          fire(run, angle);
+          assert.equal(run.hp, hp);
+          assert.ok(run.foes.length <= 5);
+        }
+        assert.equal(run.phase, 'end');
+        assert.equal(run.foes.length, 0);
+        assert.equal(run.duel.locks, 2);
+      }
+    }
+  }
+  console.log('Длина найденных путей', lengths);
+  console.log('Без решения', failures.length, failures.slice(0, 15));
+  assert.equal(failures.length, 0);
+  console.log('Переплётчик · 100 вариантов × 16 пар × 2 запаса слов, без предметов');
+}
+
+module.exports = { route };

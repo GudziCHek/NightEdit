@@ -9,7 +9,14 @@ NightEdit.createArchive = function createArchive(q, records) {
   const book = NightEdit.bestiary.createJournal(storage);
   const collection = NightEdit.createCollection(storage);
   const powers = NightEdit.createPowerCollection(storage);
+  const bosses = NightEdit.createBossCollection(storage);
   const tabs = {
+    bosses: {
+      button: q('.tab-bosses'), ids: bosses.ids, source: bosses,
+      labels: ['Неизвестен', 'Встречен', '✦ Побеждён'],
+      counts: ['Встречено', bosses.found, 'Побеждено', bosses.won],
+      tip: 'На четвёртом листе тебя ждёт хранитель. Победи его, чтобы открыть подробности боя.',
+    },
     stats: { button: q('.tab-stats') },
     foes: {
       button: q('.tab-foes'), ids: NightEdit.bestiary.kinds, source: book,
@@ -35,8 +42,11 @@ NightEdit.createArchive = function createArchive(q, records) {
   NightEdit.icons.stamp(open.querySelector('canvas'));
 
   function badge() {
-    q('.badge').hidden = !book.unread.size;
-    open.setAttribute('aria-label', book.unread.size ? 'Архив, новые записи в бестиарии' : 'Архив');
+    const fresh = book.unread.size || bosses.unread.size;
+    q('.badge').hidden = !fresh;
+    open.setAttribute('aria-label', fresh ? 'Архив, новые записи' : 'Архив');
+    tabs.bosses.button.classList.toggle('unread', !!bosses.unread.size);
+    tabs.foes.button.classList.toggle('unread', !!book.unread.size);
   }
 
   function portrait(id, hidden) {
@@ -44,7 +54,11 @@ NightEdit.createArchive = function createArchive(q, records) {
     icon.width = icon.height = active === 'powers' ? 24 : 26;
     icon.setAttribute('aria-hidden', 'true');
     const g = icon.getContext('2d');
-    if (active === 'items') NightEdit.drawItem(icon, id);
+    if (active === 'bosses') {
+      icon.width = 72;
+      icon.height = 52;
+      NightEdit.binderPortrait(icon, bosses.won.size ? 3 : 6, !bosses.won.size);
+    } else if (active === 'items') NightEdit.drawItem(icon, id);
     else if (active === 'powers') NightEdit.icons.reward(icon, id);
     else NightEdit.createSprites(g)[id](13, 13);
     if (hidden) {
@@ -89,6 +103,7 @@ NightEdit.createArchive = function createArchive(q, records) {
     }
     const stats = name === 'stats';
     list.hidden = stats;
+    list.classList.toggle('boss-entry', name === 'bosses');
     q('.lifetime').hidden = !stats;
     panel.scrollTop = 0;
     if (stats) return showRecords();
@@ -109,7 +124,7 @@ NightEdit.createArchive = function createArchive(q, records) {
       row.dataset.stage = entry.stage;
       title.textContent = entry.name;
       status.textContent = labels[entry.stage];
-      if (active === 'foes' && book.unread.has(id)) status.textContent = 'Новое · ' + status.textContent;
+      if (source.unread?.has(id)) status.textContent = 'Новое · ' + status.textContent;
       title.append(status);
       info.append(title);
       if (entry.tier) {
@@ -124,17 +139,34 @@ NightEdit.createArchive = function createArchive(q, records) {
         quote.textContent = '«' + entry.quote + '»';
         info.append(quote);
       }
+      if (entry.stats) {
+        const tally = document.createElement('dl');
+        tally.className = 'stats boss-stats';
+        for (const [label, value] of entry.stats) {
+          const term = document.createElement('dt');
+          const number = document.createElement('dd');
+          term.textContent = label;
+          number.textContent = value;
+          tally.append(term, number);
+        }
+        info.append(tally);
+      }
+      for (const [name, detail] of entry.tips || []) {
+        const heading = document.createElement('strong');
+        heading.textContent = name;
+        info.append(heading, detail);
+      }
       row.append(portrait(id, entry.stage === 'unknown'), info);
       list.append(row);
     }
-    if (active === 'foes') book.markRead();
+    source.markRead?.();
     badge();
     panel.scrollTop = 0;
   }
 
   open.addEventListener('click', () => {
     panel.showModal();
-    render(book.unread.size ? 'foes' : active);
+    render(bosses.unread.size ? 'bosses' : book.unread.size ? 'foes' : active);
   });
   for (const [name, tab] of Object.entries(tabs)) {
     tab.button.addEventListener('click', () => render(name));
@@ -143,6 +175,7 @@ NightEdit.createArchive = function createArchive(q, records) {
 
   function update(state, spent) {
     book.observe(state);
+    bosses.observe(state);
     collection.observe(state.inventory, spent);
     powers.observe(state);
     badge();

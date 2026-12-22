@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { route, builds } = require('./balance.cjs');
+const { route: duelRoute } = require('./boss-balance.cjs');
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const context = vm.createContext({});
@@ -260,6 +261,13 @@ test('Все 16 сочетаний доступны в настоящих заб
       assert.ok(inventory.offer(state, page ? b : a));
       assert.ok(inventory.take(state, null));
     }
+    assert.equal(state.phase, 'loot');
+    assert.equal(state.reward.power, null);
+    assert.ok(inventory.take(state, null));
+    const path = duelRoute(state);
+    assert.ok(path);
+    for (const angle of path) fire(state, angle);
+    assert.equal(state.page, 3);
     assert.equal(state.phase, 'end');
     assert.equal(state.hp, 3);
     assert.equal(state.stats.used.length, 0);
@@ -290,7 +298,7 @@ test('Сид читается строго, сохраняет нули, пов�
   assert.ok(!game.restart(repeat).replay);
 });
 
-test('Сиды v0.3.1 сохраняют геометрию, награды и прохождение за шесть выстрелов', () => {
+test('Сиды v0.3.1 сохраняют геометрию, награды и первые три листа за шесть выстрелов', () => {
   const s = game.replay(game.start(), 783115662);
   for (const angle of [-50, -45]) fire(s, angle);
   assert.ok(inventory.offer(s, perk.TRIPLE));
@@ -312,7 +320,7 @@ test('Сиды v0.3.1 сохраняют геометрию, награды и �
   fire(s, -56.5);
   assert.equal(s.hp, 3);
   assert.equal(s.turn, 6);
-  assert.equal(s.phase, 'end');
+  assert.equal(s.phase, 'loot');
 });
 
 test('Серебряное перо добавляет одну цель у первого пробитого щита, даже с несколькими лучами', () => {
