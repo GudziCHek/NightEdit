@@ -59,6 +59,7 @@ NightEdit.createPack = function createPack(q, actions) {
     const { id, target } = item;
     let text = catalog[id].action;
     if (id === 'eraser') text = 'Выбери обычную кляксу без брони, чтобы стереть её.';
+    if (item.needsShard) text = 'Измени угол, чтобы осколок достал соседнюю кляксу, или отмени предмет.';
     if (id === 'ink') text = 'Укажи центр взрыва. Потяни по полю для точного выбора.';
     if (target) text = item.ready ? 'Цель выбрана. Направь луч и нажми «Выстрел».' : 'В круге нет целей. Выбери другую точку.';
     if (targeting && item.ready) text = 'Отпусти или нажми Enter для выбора цели.';

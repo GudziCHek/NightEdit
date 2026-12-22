@@ -266,3 +266,291 @@ test('Все 16 сочетаний доступны в настоящих заб
     assert.ok(state.stats.best > 0 && state.stats.killed >= 34);
   }
 });
+
+test('Сид читается строго, сохраняет нули, повтор начинает чистый забег на том же письме', () => {
+  for (const text of ['123', '1234567890', '+12345678', '1e0000002', '1 2345678', '00000000a', 123456789]) {
+    assert.equal(pages.parseSeed(text), null);
+  }
+  for (const text of ['000000000', '000001234', '999999999']) {
+    assert.equal(pages.formatSeed(pages.parseSeed(text)), text);
+  }
+  const state = game.start(7, 2, 783115662);
+  const old = structuredClone(state);
+  fire(state, -50);
+  const repeat = game.replay(state, state.seed);
+  assert.equal(repeat.replay, true);
+  assert.equal(repeat.letter, 2);
+  assert.equal(repeat.turn, 0);
+  assert.equal(repeat.hp, 3);
+  assert.deepEqual(structuredClone(repeat.foes), old.foes);
+  assert.deepEqual(structuredClone(repeat.inventory), old.inventory);
+  assert.equal(game.replay(state, -1), null);
+  assert.equal(game.replay(state, 1e9), null);
+  assert.equal(game.replay(state, 1.5), null);
+  assert.ok(!game.restart(repeat).replay);
+});
+
+test('Сиды v0.3.1 сохраняют геометрию, награды и прохождение за шесть выстрелов', () => {
+  const s = game.replay(game.start(), 783115662);
+  for (const angle of [-50, -45]) fire(s, angle);
+  assert.ok(inventory.offer(s, perk.TRIPLE));
+  assert.ok(inventory.take(s, 'feather'));
+  for (const angle of [-57, -62]) fire(s, angle);
+  assert.ok(inventory.offer(s, perk.PIERCE));
+  assert.ok(inventory.take(s, null));
+  const choice = { id: 'feather', slot: 1 };
+  const enhanced = game.aimAt(s, 48, choice);
+  assert.ok(enhanced.shard && enhanced.item.ready);
+  assert.equal(enhanced.n, game.aimAt(s, 48).n + 1);
+  const full = game.aimAt(s, 57.5, choice);
+  assert.equal(full.n, 17);
+  assert.ok(full.item.needsShard);
+  assert.equal(game.beginShot(s, full), null);
+  assert.equal(s.inventory[1], 'feather');
+  fire(s, 57.5);
+  assert.equal(s.foes.length, 2);
+  fire(s, -56.5);
+  assert.equal(s.hp, 3);
+  assert.equal(s.turn, 6);
+  assert.equal(s.phase, 'end');
+});
+
+test('Серебряное перо добавляет одну цель у первого пробитого щита, даже с несколькими лучами', () => {
+  const state = stateFor(perk.MIRROR, perk.PIERCE);
+  state.inventory = ['feather', null];
+  state.foes = [blot('plain', 64, 90, true), blot('plain', 256, 90, true),
+    blot('plain', 64, 62), blot('plain', 96, 90), blot('plain', 256, 62)];
+  const choice = { id: 'feather', slot: 0 };
+  const aim = game.aimAt(state, -51, choice);
+  assert.equal(aim.pierced.length, 2);
+  assert.equal(aim.shard.source, 0);
+  assert.equal(aim.shard.target, 2);
+  assert.equal(aim.n, game.aimAt(state, -51).n + 1);
+  const shot = fire(state, -51, choice);
+  assert.equal(shot.killed, aim.n);
+  assert.equal(state.inventory[0], null);
+  assert.equal(state.stats.killed, aim.n);
+});
+
+test('Осколок не задевает особые цели, броню и клякс за пределами соседних клеток', () => {
+  const state = stateFor(perk.SEAL);
+  state.inventory = ['feather', null];
+  state.foes = [blot('plain', 160, 90, true), blot('bomb', 128, 90), blot('split', 192, 90),
+    blot('plain', 192, 62, true), blot('small', 128, 62), blot('plain', 224, 90)];
+  const aim = game.aimAt(state, 0, { id: 'feather', slot: 0 });
+  assert.equal(aim.pierced.length, 1);
+  assert.equal(aim.shard, null);
+  assert.equal(aim.n, 1);
+});
+
+test('Взрыв раньше луча не считается пробитием и не создаёт осколок', () => {
+  const state = stateFor(perk.SEAL);
+  state.foes = [blot('bomb', 160, 118), blot('bomb', 160, 90), blot('plain', 160, 62, true)];
+  state.perks.push(perk.PIERCE);
+  state.inventory = ['ink', null];
+  const aim = game.aimAt(state, 0, { id: 'ink', slot: 0, point: { x: 160, y: 62 } });
+  assert.equal(aim.pierced.length, 0);
+  assert.equal(aim.hits[2], 0);
+  assert.ok(aim.direct[2] > 0);
+  assert.equal(aim.shard, null);
+});
+
+test('Последний шанс с сида 586578712 переносится между сохранениями и возвращает погибшее письмо', () => {
+  const state = game.start(0, 0, 586578712);
+  const read = s => widget.read({ privateContent: { nocturne: s } });
+  for (let i = 0; i < 3; i++) fire(state, 0);
+  const before = structuredClone(state);
+  fire(state, 0);
+  assert.equal(state.phase, 'chance');
+  assert.equal(state.hp, 0);
+  assert.ok(!game.beginShot(state, game.aimAt(state, 0)));
+  assert.equal(read({ ...state, hp: 1 }), null);
+  assert.equal(read({ ...state, inventory: [null, null] }), null);
+  assert.equal(read({ ...state, previous: null }), null);
+  const resumed = read(state);
+  assert.ok(history.rewind(resumed, 0));
+  assert.equal(resumed.phase, 'aim');
+  for (const key of ['turn', 'round', 'hp', 'angle', 'foes']) {
+    assert.deepEqual(structuredClone(resumed[key]), before[key]);
+  }
+  assert.equal(resumed.stats.killed, before.stats.killed);
+  assert.deepEqual([...resumed.stats.used], ['clock']);
+  assert.ok(!game.acceptLoss(resumed));
+  fire(resumed, 0);
+  assert.equal(resumed.phase, 'end');
+  assert.equal(resumed.hp, 0);
+  assert.equal(resumed.previous, null);
+});
+
+test('Последний шанс возвращает Печать и бой, но сохраняет расход Рукописи и Часов', () => {
+  const state = stateFor(perk.SEAL);
+  state.inventory = ['clock', 'scroll'];
+  state.hp = 1;
+  state.foes = [64, 96, 128].map(x => blot('plain', x, 146));
+  fire(state, 0, { id: 'scroll', slot: 1 });
+  assert.equal(state.phase, 'chance');
+  assert.equal(state.seal, false);
+  assert.ok(history.rewind(state, 0));
+  assert.deepEqual([...state.inventory], [null, null]);
+  assert.deepEqual([...state.stats.used], ['scroll', 'clock']);
+  assert.equal(state.seal, true);
+  assert.equal(state.hp, 1);
+  assert.equal(state.turn, 0);
+});
+
+test('Две пары Часов расходуются по одной. На повторный выстрел нельзя взять предмет', () => {
+  const state = stateFor(perk.WIDE);
+  state.inventory = ['clock', 'clock'];
+  state.hp = 1;
+  state.foes = [blot('plain', 64, 146)];
+  fire(state, 0);
+  assert.ok(history.rewind(state, 1));
+  assert.ok(N.itemUse.reason(state, 0));
+  assert.ok(!history.rewind(state, 0));
+  fire(state, 0);
+  assert.equal(state.phase, 'chance');
+  assert.ok(history.rewind(state, 0));
+  assert.deepEqual([...state.stats.used], ['clock', 'clock']);
+  fire(state, 0);
+  assert.equal(state.phase, 'end');
+  assert.ok(!history.rewind(state, 0));
+});
+
+test('Поражение считается только после отказа от Часов и ровно один раз', () => {
+  const storage = memory();
+  const records = N.createRecords(storage);
+  const s = game.start(0, 0, 586578712);
+  for (let i = 0; i < 4; i++) fire(s, 0);
+  records.finish(s);
+  assert.equal(records.read().total, 0);
+  assert.ok(game.acceptLoss(s));
+  assert.equal(s.previous, null);
+  assert.ok(!game.acceptLoss(s));
+  assert.ok(!history.rewind(s, 0));
+  records.finish(s);
+  records.finish(widget.read({ privateContent: { nocturne: s } }));
+  assert.equal(N.createRecords(storage).read().total, 1);
+  assert.equal(records.read().wins, 0);
+  assert.equal(records.read().used.clock, 0);
+});
+
+test('Архив считает серии, рекорды, повторы, повторные траты и предложенные карточки', () => {
+  const storage = memory();
+  const records = N.createRecords(storage);
+  function result(hp, turn, replay) {
+    const s = game.start(0, 0, 783115662);
+    s.perks = [perk.TRIPLE, perk.PIERCE];
+    s.page = 2;
+    Object.assign(s, { hp, turn, replay, phase: 'end', foes: [] });
+    s.stats = { ...s.stats, killed: 36, best: 12, used: ['scroll', 'scroll', 'feather'] };
+    records.finish(s);
+    return s;
+  }
+  const first = result(3, 10, false);
+  assert.ok(first.awards.includes('shot'));
+  const faster = result(2, 8, true);
+  assert.ok(faster.awards.includes('speed') && faster.awards.includes('streak'));
+  const loss = result(0, 4, false);
+  assert.equal(loss.awards.length, 0);
+  const d = N.createRecords(storage).read();
+  assert.equal(d.total, 3);
+  assert.equal(d.wins, 2);
+  assert.equal(d.perfect, 1);
+  assert.equal(d.longest, 2);
+  assert.equal(d.streak, 0);
+  assert.equal(d.replays, 1);
+  assert.equal(d.used.scroll, 6);
+  assert.equal(d.killed, 108);
+  assert.equal(d.fastest, 8);
+  assert.equal(d.picked[perk.TRIPLE], 3);
+  assert.equal(d.offered[perk.PIERCE], 3);
+  assert.equal(d.offered[perk.COLD], 0);
+  assert.equal(d.offered.reduce((a, b) => a + b), 18);
+  assert.equal(records.rows(d).at(-1)[1], 'Старая рукопись');
+});
+
+test('Статистика работает без хранилища и не заменяет данные других разделов', () => {
+  const writable = memory();
+  writable.setItem('night-edit.stats.v1', '{');
+  writable.setItem('night-edit.bestiary.v2', 'old');
+  for (const store of [writable, { getItem() { throw Error(); }, setItem() { throw Error(); } }]) {
+    const records = N.createRecords(store);
+    for (let i = 1; i <= 2; i++) {
+      const state = game.start();
+      state.phase = 'end';
+      state.hp = 0;
+      records.finish(state);
+      assert.equal(records.read().total, i);
+    }
+    if (store !== writable) continue;
+    assert.equal(store.getItem('night-edit.bestiary.v2'), 'old');
+  }
+});
+
+test('Несколько лучей снимают одну единицу здоровья за ход. Часы возвращают здоровье цели', () => {
+  const state = stateFor(perk.TRIPLE);
+  state.inventory = ['clock', null];
+  state.foes = [{ ...blot('plain', 160, 90), hp: 2 }];
+  const aim = game.aimAt(state, 0);
+  assert.equal(aim.n, 0);
+  assert.ok(Number.isFinite(aim.wounds[0]));
+  fire(state, 0);
+  assert.equal(state.foes[0].hp, 1);
+  assert.equal(state.stats.killed, 0);
+  assert.ok(history.rewind(state, 0));
+  assert.equal(state.foes[0].hp, 2);
+  fire(state, 0);
+  fire(state, 0);
+  assert.equal(state.stats.killed, 1);
+});
+
+test('Все шесть предметов совместимы со всеми 16 парами усилений', () => {
+  for (const [first, second] of builds[2]) {
+    for (const id of N.items.ids) {
+      const state = stateFor(first, second);
+      state.hp = 2;
+      state.inventory = [id, null];
+      if (id === 'clock') {
+        const before = structuredClone(state.foes);
+        fire(state, 0);
+        assert.ok(history.rewind(state, 0));
+        assert.deepEqual(structuredClone(state.foes), before);
+      } else {
+        const point = state.foes.find(N.itemUse.erasable);
+        const choice = { id, slot: 0, point };
+        const predictions = Array.from({ length: 249 }, (_, i) => {
+          const angle = i / 2 - 62;
+          return { angle, aim: game.aimAt(state, angle, choice) };
+        });
+        const valid = predictions.filter(p => p.aim.item.ready);
+        assert.ok(valid.length, [first, second, id].join('/'));
+        const { angle, aim } = valid.find(p => p.aim.shard) || valid[0];
+        const start = state.foes.length;
+        const shot = fire(state, angle, choice);
+        assert.equal(shot.killed, aim.n);
+        assert.equal(state.foes.length, start - aim.n + shot.births.length - shot.drops);
+        if (id === 'scroll') assert.equal(state.hp, 3);
+        if (id === 'candle') assert.ok(shot.steps.every(n => n === 0));
+        if (id === 'feather') assert.ok(aim.shard);
+      }
+      assert.equal(state.inventory[0], null);
+      assert.deepEqual([...state.stats.used], [id]);
+    }
+  }
+});
+
+test('Отбор новых сидов иногда предпочитает броню вне взрыва, не меняя расшифровку', () => {
+  const log = pages.createHistory();
+  const ids = Array.from({ length: 100 }, (_, i) => i);
+  const score = i => pages.isolated(pages.layout(i, 2));
+  ids.sort((a, b) => score(a) - score(b));
+  const low = ids[0], high = ids.at(-1);
+  assert.ok(score(high) > score(low));
+  const next = ticket => {
+    const choices = [.25, .75, .9, (low + .5) / 1000, ticket, (high + .5) / 1000];
+    return log.next(() => choices.shift());
+  };
+  assert.equal(next(.9) % 1000, low);
+  assert.equal(next(.1) % 1000, high);
+  assert.deepEqual(pages.layout(next(.1), 2), pages.layout(high, 2));
+});

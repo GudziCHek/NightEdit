@@ -18,7 +18,7 @@ NightEdit.history = (() => {
 
   function available(state) {
     const last = state.previous;
-    return state.phase === 'aim' && !state.rewound && last?.page === state.page
+    return (state.phase === 'aim' || state.phase === 'chance') && !state.rewound && last?.page === state.page
       && last.turn + 1 === state.turn && last.round + 1 === state.round;
   }
 
@@ -30,7 +30,7 @@ NightEdit.history = (() => {
     state.stats.used.push('clock');
     state.inventory[slot] = null;
     state.encounters = NightEdit.bestiary.pageKinds(state);
-    Object.assign(state, { foes, hp, turn, round, angle, previous: null, rewound: true });
+    Object.assign(state, { foes, hp, turn, round, angle, phase: 'aim', previous: null, rewound: true });
     return true;
   }
 

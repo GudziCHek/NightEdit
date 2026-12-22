@@ -20,7 +20,7 @@ NightEdit.enemies = (() => {
       let next = -1;
       let earliest = Infinity;
       foes.forEach((foe, i) => {
-        if (foe.kind === 'bomb' && !spent.has(i) && hits[i] < earliest) {
+        if (foe.kind === 'bomb' && (foe.hp ?? 1) === 1 && !spent.has(i) && hits[i] < earliest) {
           next = i;
           earliest = hits[i];
         }
@@ -31,6 +31,18 @@ NightEdit.enemies = (() => {
         if (distance(foes[next], foe) <= reach) hits[i] = Math.min(hits[i], earliest + delay);
       });
     }
+  }
+
+  // Урон от всех совпавших источников за залп засчитывается единожды.
+  // В hits остаются только смертельные попадания, в wounds — время ранения.
+  function damage(foes, contacts) {
+    const wounds = foes.map(() => Infinity);
+    const hits = contacts.map((at, i) => {
+      if ((foes[i].hp ?? 1) <= 1) return at;
+      wounds[i] = at;
+      return Infinity;
+    });
+    return { hits, wounds };
   }
 
   // Обрабатываем ряды от красной черты к верхнему краю поля.
@@ -89,7 +101,7 @@ NightEdit.enemies = (() => {
 
   // Все изменения собираем на копиях. Рендер использует исходные позиции
   // до окончания выстрела, а затем игра принимает уже рассчитанный результат.
-  function planTurn(foes, hits, freeze, chilled = []) {
+  function planTurn(foes, hits, freeze, chilled = [], wounds = []) {
     const steps = movement(foes, hits, freeze, chilled);
     const remaining = [];
     const births = [];
@@ -113,6 +125,7 @@ NightEdit.enemies = (() => {
       if (y >= line) drops++;
       else {
         const next = { ...foe, y };
+        if (Number.isFinite(wounds[i])) next.hp--;
         if (chilled[i]) next.coldSpent = true;
         remaining.push(next);
       }
@@ -125,5 +138,5 @@ NightEdit.enemies = (() => {
     return perks.includes(NightEdit.perk.FIRE) ? radius * 1.5 : radius;
   }
 
-  return { detonate, planTurn, radius, blastRadius, delay, row, line };
+  return { detonate, damage, planTurn, radius, blastRadius, delay, row, line };
 })();

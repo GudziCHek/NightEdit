@@ -30,6 +30,32 @@ NightEdit.predict = (() => {
     return { legs, len };
   }
 
+  // Первый разбитый лучом щит даёт ровно один осколок на весь залп.
+  // При равном расстоянии используем стабильный порядок целей на поле.
+  function fragment(foes, hits, pierced) {
+    let source = -1;
+    let at = Infinity;
+    for (const i of pierced) {
+      if (hits[i] < at) { source = i; at = hits[i]; }
+    }
+    if (source < 0) return null;
+    const shield = foes[source];
+    let target = -1;
+    let nearest = Infinity;
+    foes.forEach((f, i) => {
+      if (Number.isFinite(hits[i]) || !NightEdit.itemUse.erasable(f)) return;
+      const d = Math.hypot(f.x - shield.x, f.y - shield.y);
+      if (d <= NightEdit.enemies.radius && d < nearest) {
+        target = i;
+        nearest = d;
+      }
+    });
+    if (target < 0) return null;
+    const end = at + NightEdit.enemies.delay;
+    hits[target] = end;
+    return { source, target, at, end };
+  }
+
   return function predict(state, choice = null) {
     const { angle, perks, foes } = state;
     const item = NightEdit.itemUse.preview(state, choice);
@@ -64,14 +90,24 @@ NightEdit.predict = (() => {
     // Смешиваем времена до запуска цепочек. Даже при совпадении трёх
     // источников у Двойника остаётся одна гибель и ровно две капли.
     const impact = item?.hits ? direct.map((at, i) => Math.min(at, item.hits[i])) : direct;
-    const hits = NightEdit.enemies.detonate(foes, impact, radius);
+    const contacts = NightEdit.enemies.detonate(foes, impact, radius);
+    const pierced = [];
+    if (pierce) foes.forEach((foe, i) => {
+      if (foe.guard && Number.isFinite(direct[i]) && direct[i] === contacts[i]) pierced.push(i);
+    });
+    const shard = item?.id === 'feather' ? fragment(foes, contacts, pierced) : null;
+    if (item?.id === 'feather' && perks.includes(PIERCE) && !shard) {
+      item.ready = false;
+      item.needsShard = true;
+    }
+    const { hits, wounds } = NightEdit.enemies.damage(foes, contacts);
     const n = hits.filter(Number.isFinite).length;
     // Взрыв или второй луч могли уничтожить кляксу до удара по щиту.
     blocked.forEach((at, i) => {
-      if (at >= hits[i]) blocked[i] = Infinity;
+      if (at >= contacts[i]) blocked[i] = Infinity;
     });
     const chilled = perks.includes(COLD) ? foes.map((foe, i) =>
       !foe.coldSpent && Number.isFinite(blocked[i]) && !Number.isFinite(hits[i])) : [];
-    return { rays, hits, n, direct, blocked, item, chilled, radius, length };
+    return { rays, hits, wounds, n, direct, blocked, pierced, shard, item, chilled, radius, length };
   };
 })();

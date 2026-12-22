@@ -44,6 +44,20 @@ NightEdit.game = (() => {
     return start(state.run + 1, letter, seed);
   }
 
+  function replay(state, seed) {
+    if (!Number.isInteger(seed) || seed < 0 || seed >= 1e9) return null;
+    const fresh = start(state.run + 1, state.letter, seed);
+    fresh.replay = true;
+    return fresh;
+  }
+
+  function acceptLoss(state) {
+    if (state.phase !== 'chance') return false;
+    state.previous = null;
+    state.phase = 'end';
+    return true;
+  }
+
   function choosePower(state, index) {
     state.perks.push(index);
     state.page++;
@@ -71,7 +85,7 @@ NightEdit.game = (() => {
     if (item && (!item.ready || state.inventory[item.slot] !== item.id
         || NightEdit.itemUse.reason(state, item.slot))) return null;
     const freeze = isFrozen(state) || item?.id === 'candle';
-    const shot = NightEdit.enemies.planTurn(state.foes, aim.hits, freeze, aim.chilled);
+    const shot = NightEdit.enemies.planTurn(state.foes, aim.hits, freeze, aim.chilled, aim.wounds);
     shot.saved = state.seal && shot.drops > 0 ? 1 : 0;
     shot.killed = aim.n;
     shot.explosions = state.foes.filter((foe, i) => foe.kind === 'bomb' && Number.isFinite(aim.hits[i])).length
@@ -104,11 +118,11 @@ NightEdit.game = (() => {
     stats.blocks += shot.blocks;
     stats.explosions += shot.explosions;
     if (shot.used) stats.used.push(shot.used);
-    if (state.hp === 0) state.phase = 'end';
+    if (state.hp === 0) state.phase = state.previous && state.inventory.includes('clock') ? 'chance' : 'end';
     else if (state.foes.length) state.phase = 'aim';
     else state.phase = state.page === 2 ? 'end' : 'pick';
-    if (state.phase !== 'aim') state.previous = null;
+    if (!['aim', 'chance'].includes(state.phase)) state.previous = null;
   }
 
-  return { start, restart, choosePower, aimAt, beginShot, finishShot, pageTurn, isFrozen, newStats };
+  return { start, restart, replay, acceptLoss, choosePower, aimAt, beginShot, finishShot, pageTurn, isFrozen, newStats };
 })();

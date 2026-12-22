@@ -3,7 +3,7 @@
 NightEdit.itemUse = (() => {
   const { catalog } = NightEdit.items;
   const { delay } = NightEdit.enemies;
-  const erasable = foe => !foe.guard && (!foe.kind || foe.kind === 'plain');
+  const erasable = foe => (foe.hp ?? 1) === 1 && !foe.guard && (!foe.kind || foe.kind === 'plain');
 
   function reason(state, slot) {
     const id = state.inventory[slot];
@@ -13,7 +13,6 @@ NightEdit.itemUse = (() => {
     if (id === 'clock' && !NightEdit.history.available(state)) return 'На этом листе ещё нечего отменять.';
     if (id === 'scroll' && state.hp === 3) return 'Все три слова целы.';
     if (id === 'candle' && NightEdit.game.isFrozen(state)) return '«Закладка» уже остановила клякс.';
-    if (id === 'feather' && state.perks.includes(NightEdit.perk.PIERCE)) return 'Уже действует «Золотое перо».';
     if (id === 'feather' && !state.foes.some(foe => foe.guard)) return 'На поле нет брони.';
     if (id === 'eraser' && !state.foes.some(erasable)) return 'Нет обычных клякс без брони.';
     return '';

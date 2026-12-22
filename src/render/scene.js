@@ -26,7 +26,7 @@ NightEdit.createScene = function createScene(canvas) {
     sprites[NightEdit.bestiary.kindOf(foe)](x, y, foe.style);
 
     if (hot) {
-      const color = splash ? '#ff8b38' : light;
+      const color = splash === 'shard' ? '#b5d8ff' : splash ? '#ff8b38' : light;
       const w = small ? 7 : 11;
       const hgt = small ? 8 : 10;
       for (const h of [-1, 1]) {
@@ -94,9 +94,12 @@ NightEdit.createScene = function createScene(canvas) {
 
   function drawAim(state, aim) {
     g.drawImage(paper, 0, 0);
-    for (const ray of aim.rays) {
+    for (let r = aim.rays.length - 1; r >= 0; r--) {
+      const ray = aim.rays[r];
       ray.legs.forEach(({ x, y, vx, vy, d }, j) => {
-        const color = aim.item?.id === 'feather' ? '#e2efff' : j || state.perks.includes(PIERCE) ? butter : ice;
+        const reflected = j || state.perks.includes(PIERCE);
+        const color = aim.item?.id === 'feather' ? '#e2efff'
+          : r ? (reflected ? '#ffb573' : '#c5acff') : reflected ? butter : ice;
         if (!ray.thin && state.perks.includes(WIDE)) {
           g.save();
           g.globalAlpha = 0.085;
@@ -108,7 +111,8 @@ NightEdit.createScene = function createScene(canvas) {
           g.stroke();
           g.restore();
         }
-        for (let z = 1; z < d; z += 5) {
+        for (let z = 1 + r; z < d; z += ray.thin ? 4 : 5) {
+          if (r) box(x + vx * z - 1, y + vy * z - 1, 3, 3, '#170f2bbf');
           if (ray.thin) {
             dot(x + vx * z, y + vy * z, color);
             continue;
@@ -125,7 +129,16 @@ NightEdit.createScene = function createScene(canvas) {
     const frozen = NightEdit.game.isFrozen(state) || aim.item?.id === 'candle';
     state.foes.forEach((foe, i) => {
       const hit = Number.isFinite(aim.hits[i]);
-      enemy(foe, hit, 1, !Number.isFinite(aim.direct[i]));
+      enemy(foe, hit, 1, aim.shard?.target === i ? 'shard' : !Number.isFinite(aim.direct[i]));
+      if (aim.pierced.includes(i)) glint(foe.x, foe.y - 9, 3, aim.item?.id === 'feather' ? '#cee6ff' : butter);
+      if (aim.shard?.target === i) {
+        const { x, y } = foe;
+        glow(x, y, 18, '#b1ccff55');
+        for (const d of [-1, 1]) {
+          line(x - 4, y + d * 13, x, y + d * 10, '#b5d8ff');
+          line(x + 4, y + d * 13, x, y + d * 10, '#ffffff');
+        }
+      }
       if ((frozen || aim.chilled[i]) && !hit) frost(foe, 0.9);
       if (Number.isFinite(aim.blocked[i])) glint(foe.x, foe.y + 6, 3, butter);
     });
@@ -147,6 +160,40 @@ NightEdit.createScene = function createScene(canvas) {
         t < 0.5 ? 3 : 2, t < 0.5 ? 3 : 2, colors[j % 4]);
     }
     if (t < 0.55) glint(foe.x, foe.y, round(8 * (1 - t)), light);
+  }
+
+  function shatter({ x, y }, delta, silver) {
+    if (delta > 170) return;
+    const t = delta / 170;
+    const edge = silver ? '#a4ceff' : '#ffae36';
+    const flash = silver ? '#f2fbff' : light;
+    g.save();
+    g.globalAlpha = 1 - t * t;
+    glow(x, y, 23 + 6 * t, silver ? '#87baffbd' : '#ffc248cf');
+    for (const dir of [-1, 1]) {
+      const px = x + dir * (2 + 13 * t);
+      const py = y - 10 * t + 16 * t * t;
+      line(px, py - 7, px + dir * 7, py - 5, edge);
+      line(px + dir * 7, py - 5, px + dir * 5, py + 3, flash);
+      line(px + dir * 5, py + 3, px + dir, py + 7, edge);
+      line(px, py - 5, px + dir * 2, py, flash);
+      glint(px + dir * 5, py - 10 * t, 3, flash);
+      glint(px - dir, py + 9 * t, 2, edge);
+    }
+    g.restore();
+  }
+
+  function splinter(foes, shard, travel) {
+    const { source, target, at, end } = shard;
+    const from = foes[source];
+    const to = foes[target];
+    if (travel < at || travel > end) return;
+    const t = (travel - at) / (end - at);
+    const x = from.x + t * (to.x - from.x);
+    const y = from.y + t * (to.y - from.y);
+    line(from.x, from.y, x, y, '#a7c7ff');
+    glow(x, y, 12, '#aacdffdf');
+    glint(x, y, 4, '#ffffff');
   }
 
   function blast(foe, delta, reach) {
@@ -218,6 +265,7 @@ NightEdit.createScene = function createScene(canvas) {
       if (delta >= 0) {
         if (shot.used === 'eraser' && aim.item.target.index === i) effects.erase(foe, delta / 185);
         else if (foe.kind === 'bomb') blast(foe, delta, aim.radius);
+        else if (foe.guard) shatter(foe, delta, shot.used === 'feather' && aim.pierced.includes(i));
         else burst(foe, delta / 170);
         return;
       }
@@ -239,6 +287,7 @@ NightEdit.createScene = function createScene(canvas) {
       for (const shield of shot.shields) shieldPulse(shield, progress * 2 - 1);
     }
     effects.apply(aim.item, travel);
+    if (aim.shard) splinter(state.foes, aim.shard, travel);
     aim.rays.forEach(ray => bolt(ray, travel, state.perks, shot.used === 'feather'));
     const pulse = Math.sin(progress * Math.PI);
     state.foes.forEach((foe, i) => {

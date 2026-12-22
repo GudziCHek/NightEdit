@@ -21,6 +21,7 @@ NightEdit.widget = (() => {
     const kinds = ['plain', 'bomb', 'split', 'small', 'swift', 'healer'];
     return Array.isArray(foes) && foes.length <= 21 && foes.every(foe =>
       Number.isFinite(foe?.x) && Number.isFinite(foe.y)
+      && (foe.hp === undefined || (Number.isSafeInteger(foe.hp) && foe.hp > 0))
       && (foe.coldSpent === undefined || typeof foe.coldSpent === 'boolean')
       && (foe.kind === undefined || kinds.includes(foe.kind)));
   }
@@ -48,7 +49,7 @@ NightEdit.widget = (() => {
 
   function read(data) {
     const v = data?.privateContent?.nocturne;
-    if (!v || v.version !== 1 || !['aim', 'pick', 'loot', 'end'].includes(v.phase)) return null;
+    if (!v || v.version !== 1 || !['aim', 'pick', 'loot', 'chance', 'end'].includes(v.phase)) return null;
     if (![0, 1, 2].includes(v.page) || ![0, 1, 2].includes(v.letter)) return null;
     if (![0, 1, 2, 3].includes(v.hp)) return null;
     if (!Number.isInteger(v.turn) || !Number.isInteger(v.run) || !Number.isInteger(v.round)) return null;
@@ -65,6 +66,11 @@ NightEdit.widget = (() => {
     if (v.previous?.counters !== undefined && !validCounters(v.previous.counters)) return null;
     if (v.stats !== undefined && (!validCounters(v.stats) || !Array.isArray(v.stats.used)
       || v.stats.used.length > 3 || v.stats.used.some(id => !NightEdit.items.ids.includes(id)))) return null;
+    if (v.awards !== undefined && (!Array.isArray(v.awards) || v.awards.length > 3
+      || v.awards.some(id => !['shot', 'speed', 'streak'].includes(id)))) return null;
+    if (v.winStreak !== undefined && (!Number.isSafeInteger(v.winStreak) || v.winStreak < 0)) return null;
+    if (v.replay !== undefined && typeof v.replay !== 'boolean') return null;
+    if (v.phase === 'chance' && (v.hp !== 0 || !v.previous || !v.inventory?.includes('clock'))) return null;
     if (v.phase === 'pick' && v.page === 2) return null;
     const state = JSON.parse(JSON.stringify(v));
     // Не выдаём новую случайную вещь при каждом восстановлении старого забега.

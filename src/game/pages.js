@@ -89,6 +89,22 @@ NightEdit.pages = (() => {
     return changed;
   }
 
+  // Включая 000000000. Не обрезаем лишние цифры и не принимаем дроби.
+  function parseSeed(text) {
+    return typeof text === 'string' && /^[0-9]{9}$/.test(text.trim()) ? Number(text) : null;
+  }
+
+  function formatSeed(seed) {
+    return String(seed).padStart(9, '0');
+  }
+
+  // Декодирование сида остаётся прежним. Выбор из двух проверенных
+  // кандидатов иногда отдаёт предпочтение броне вне обычного взрыва.
+  function isolated(foes) {
+    return foes.filter(f => f.guard && !foes.some(b => b.kind === 'bomb'
+      && Math.hypot(f.x - b.x, f.y - b.y) <= NightEdit.enemies.radius)).length;
+  }
+
   function createHistory(storage) {
     const recent = [[], [], []];
     try {
@@ -118,8 +134,16 @@ NightEdit.pages = (() => {
       return best;
     }
 
+    function draw(page, roll) {
+      const first = choose(page, roll);
+      if (page === 0 || roll() >= .5) return first;
+      const second = choose(page, roll);
+      const outside = id => isolated(generate(NightEdit.verified[page][id], page));
+      return outside(second) > outside(first) ? second : first;
+    }
+
     function next(roll = Math.random) {
-      return (choose(0, roll) * size + choose(1, roll)) * size + choose(2, roll);
+      return (draw(0, roll) * size + draw(1, roll)) * size + draw(2, roll);
     }
 
     function remember(seed, page) {
@@ -134,8 +158,8 @@ NightEdit.pages = (() => {
   }
 
   function next() {
-    return Math.floor(Math.random() * size ** 3);
+    return createHistory().next();
   }
 
-  return { random, generate, layout, signature, difference, createHistory, next };
+  return { random, generate, layout, signature, difference, createHistory, next, parseSeed, formatSeed, isolated };
 })();

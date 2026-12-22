@@ -6,6 +6,7 @@
   let storage;
   try { storage = window.localStorage; } catch { /* Вкладка без хранилища. */ }
   const pages = NightEdit.pages.createHistory(storage);
+  const records = NightEdit.createRecords(storage);
   let state = widget.initial() || game.start(0, 0, pages.next());
   let currentPage;
   let aim;
@@ -14,8 +15,8 @@
   let animation = 0;
   let shotId = 0;
   const ui = NightEdit.createUI(root, {
-    slot, cancel, retarget, rewind, choosePower, take, state: () => state,
-  });
+    slot, cancel, retarget, rewind, choosePower, take, replay, acceptLoss, state: () => state,
+  }, records);
   const scene = NightEdit.createScene(ui.scene);
   const input = NightEdit.bindInput(ui, {
     canAim, aimAt, shoot, restart, save, slot, cancel, retarget, target, targetKey,
@@ -33,6 +34,7 @@
   function aimAt(angle) {
     aim = game.aimAt(state, angle, choice);
     ui.showAim(state, aim);
+    if (choice?.id === 'feather') ui.pack.select(aim.item);
     if (targeting) ui.fire.disabled = true;
     scene.drawAim(state, aim);
   }
@@ -48,9 +50,9 @@
     shotId++;
     choice = null;
     setTargeting(false);
-    const pageKey = state.seed + '/' + state.page;
+    const pageKey = [state.run, state.replay, state.seed, state.page].join('/');
     if (pageKey !== currentPage) {
-      if (!state.legacy) pages.remember(state.seed, state.page);
+      if (!state.legacy && !state.replay) pages.remember(state.seed, state.page);
       currentPage = pageKey;
     }
     ui.showPage(state, shot);
@@ -78,6 +80,23 @@
   function restart() {
     if (state.phase !== 'end') return;
     state = game.restart(state, pages.next());
+    show(true);
+    save();
+  }
+
+  function replay(seed) {
+    if (!['aim', 'end'].includes(state.phase) || input.dragging()) return;
+    const fresh = game.replay(state, seed);
+    if (!fresh) return;
+    input.reset();
+    state = fresh;
+    show(true);
+    save();
+  }
+
+  function acceptLoss() {
+    if (!game.acceptLoss(state)) return;
+    records.finish(state);
     show(true);
     save();
   }
@@ -160,7 +179,9 @@
 
   function rewind(index) {
     const last = state.previous;
+    const rescue = state.phase === 'chance';
     if (!history.rewind(state, index)) return;
+    if (rescue) root.querySelector('.cover').hidden = true;
     state.phase = 'flow';
     ui.lock(index);
     animate(age => {
@@ -192,7 +213,8 @@
       return true;
     }, () => {
       game.finishShot(state, shot);
-      show(hadFocus, shot);
+      records.finish(state);
+      show(hadFocus || state.phase === 'chance', shot);
       save();
     });
   }

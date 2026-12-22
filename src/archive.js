@@ -1,6 +1,6 @@
 'use strict';
 
-NightEdit.createArchive = function createArchive(q) {
+NightEdit.createArchive = function createArchive(q, records) {
   const panel = q('.journal');
   const open = q('.journal-open');
   const list = q('.entries');
@@ -10,6 +10,7 @@ NightEdit.createArchive = function createArchive(q) {
   const collection = NightEdit.createCollection(storage);
   const powers = NightEdit.createPowerCollection(storage);
   const tabs = {
+    stats: { button: q('.tab-stats') },
     foes: {
       button: q('.tab-foes'), ids: NightEdit.bestiary.kinds, source: book,
       labels: ['Неизвестный вид', 'Вид встречен', '✦ Вид изучен'],
@@ -54,11 +55,43 @@ NightEdit.createArchive = function createArchive(q) {
     return icon;
   }
 
+  function showRecords() {
+    const data = records.read();
+    q('.journal-progress').textContent = 'С версии 0.3.2 · Завершено забегов ' + data.total;
+    q('.journal-tip').hidden = false;
+    q('.journal-tip').textContent = 'Здесь учтены все завершённые забеги, включая повторы по сиду. Прогресс хранится на этом устройстве.';
+    const list = q('.totals');
+    list.replaceChildren();
+    for (const [label, value] of records.rows(data)) {
+      const dt = document.createElement('dt');
+      dt.textContent = label;
+      const dd = document.createElement('dd');
+      dd.textContent = value;
+      list.append(dt, dd);
+    }
+    const choices = q('.choices');
+    choices.replaceChildren();
+    for (const id of powers.ids) {
+      const row = document.createElement('tr');
+      for (const value of [powers.entry(id).name, data.offered[id], data.picked[id]]) {
+        const cell = document.createElement('td');
+        cell.textContent = value;
+        row.append(cell);
+      }
+      choices.append(row);
+    }
+  }
+
   function render(name) {
     active = name;
     for (const [id, tab] of Object.entries(tabs)) {
       tab.button.setAttribute('aria-pressed', String(id === name));
     }
+    const stats = name === 'stats';
+    list.hidden = stats;
+    q('.lifetime').hidden = !stats;
+    panel.scrollTop = 0;
+    if (stats) return showRecords();
     const { ids, source, counts, labels: [unknown, seen, studied], tip } = tabs[name];
     const labels = { unknown, seen, studied };
     const [first, found, second, completed] = counts;

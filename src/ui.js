@@ -1,18 +1,19 @@
 'use strict';
 
-NightEdit.createUI = function createUI(root, actions) {
+NightEdit.createUI = function createUI(root, actions, records) {
   const { powers, mail } = NightEdit.content;
   const { PIERCE, FREEZE, COLD, FIRE } = NightEdit.perk;
   const q = selector => root.querySelector(selector);
   const scene = q('.scene');
-  const slider = q('input');
+  const slider = q('.angle-slider');
   const fire = q('.fire');
   const cover = q('.cover');
   const again = q('.again');
   const options = q('.relics');
   const count = q('.count');
   const hint = q('.power');
-  const archive = NightEdit.createArchive(q);
+  const archive = NightEdit.createArchive(q, records);
+  const seeds = NightEdit.createSeedMenu(q, actions);
   const pack = NightEdit.createPack(q, actions);
   const slip = q('.slip');
   const lootBack = q('.loot-back');
@@ -20,12 +21,19 @@ NightEdit.createUI = function createUI(root, actions) {
 
   NightEdit.icons.stamp(q('.stamp'));
   NightEdit.icons.wax(q('.wax'));
+  NightEdit.drawItem(q('.sand'), 'clock');
+  const rescue = q('.rescue');
+  rescue.addEventListener('click', () => {
+    const state = actions.state();
+    if (state.phase === 'chance') actions.rewind(state.inventory.indexOf('clock'));
+  });
+  q('.surrender').addEventListener('click', actions.acceptLoss);
   const details = q('.results');
   q('.details-open').addEventListener('click', () => {
     details.showModal();
     details.scrollTop = 0;
   });
-  q('.details-close').addEventListener('click', () => details.close());
+  q('.results-close').addEventListener('click', () => details.close());
   q('.loot-skip').addEventListener('click', () => actions.take(null));
   lootBack.addEventListener('click', () => {
     pending = null;
@@ -51,20 +59,26 @@ NightEdit.createUI = function createUI(root, actions) {
     slider.value = state.angle;
     count.textContent = state.angle + '° · В прицеле ' + aim.n + ' из ' + state.foes.length;
     fire.disabled = !!aim.item && !aim.item.ready;
-    if (aim.item) {
+    if (aim.item?.id === 'feather' || state.perks.includes(PIERCE)) {
+      const shields = 'Пробито щитов · ' + aim.pierced.length;
+      hint.textContent = aim.item?.needsShard ? 'Нет цели для осколка'
+        : aim.item && aim.item.id !== 'feather'
+          ? (aim.item.ready ? NightEdit.items.catalog[aim.item.id].name : 'Выбери цель') + ' · ' + shields
+          : shields + (aim.shard ? ' · Осколок +1' : '');
+    } else if (aim.item) {
       hint.textContent = aim.item.ready ? NightEdit.items.catalog[aim.item.id].name : 'Выбери цель';
     } else if (state.perks.includes(FREEZE)) {
       hint.textContent = NightEdit.game.isFrozen(state) ? '❄ Кляксы замрут' : 'Заморозка на ' + (NightEdit.game.pageTurn(state) + 1) + '-м ходу';
-    } else if (state.perks.includes(PIERCE)) hint.textContent = 'Луч пробивает броню';
-    else if (state.perks.includes(COLD) && aim.chilled.some(Boolean)) hint.textContent = '❄ Первый блок остановит кляксу';
+    } else if (state.perks.includes(COLD) && aim.chilled.some(Boolean)) hint.textContent = '❄ Первый блок остановит кляксу';
     else if (state.perks.includes(FIRE)) hint.textContent = 'Радиус взрыва +50%';
     else if (archive.studied.has('guard') && state.page) hint.textContent = 'По броне рикошетом';
     else hint.textContent = '';
-    slider.setAttribute('aria-valuetext', state.angle + '°. Под ударом ' + aim.n + ' из ' + state.foes.length);
+    slider.setAttribute('aria-valuetext', state.angle + '°. Под ударом ' + aim.n + ' из ' + state.foes.length + '. ' + hint.textContent);
   }
 
   function lock(index) {
     slider.disabled = fire.disabled = archive.open.disabled = true;
+    seeds.lock();
     pack.lock(index);
   }
 
@@ -72,7 +86,7 @@ NightEdit.createUI = function createUI(root, actions) {
     lock(aim.item?.slot);
     const blocked = aim.blocked.some(Number.isFinite);
     count.textContent = aim.n ? 'Попаданий · ' + aim.n : blocked ? 'Броня выдержала' : 'Мимо';
-    const extra = aim.n - aim.direct.filter(Number.isFinite).length;
+    const extra = aim.hits.filter((at, i) => Number.isFinite(at) && !Number.isFinite(aim.direct[i])).length;
     if (aim.item) hint.textContent = NightEdit.items.catalog[aim.item.id].name;
     else if (extra) hint.textContent = 'От взрыва · ' + extra;
     if (aim.item?.id === 'scroll') {
@@ -92,6 +106,7 @@ NightEdit.createUI = function createUI(root, actions) {
     q('.turn').classList.toggle('frozen', frozen);
     NightEdit.icons.seals(q('.letters'), state.hp);
     q('.wax').hidden = !state.seal;
+    seeds.refresh(state);
     archive.open.disabled = false;
     archive.update(state, shot?.used);
     pack.refresh(state);
@@ -172,7 +187,7 @@ NightEdit.createUI = function createUI(root, actions) {
   function showEnding({ letter, hp, turn }) {
     const note = mail[letter];
     const line = note[0].slice(3 - hp).join(' ');
-    const result = hp === 0 ? 'Письмо стёрто' : hp < 3 ? 'Уцелел обрывок' : 'Письмо спасено';
+    const result = hp === 0 ? 'Письмо стёрто' : hp < 3 ? 'Уцелел обрывок' : '✦ Идеальная победа';
     q('.overline').textContent = result + ' · ' + turn + ' ' + plural(turn);
     q('.line').textContent = hp
       ? '«' + (hp < 3 ? '… ' : '') + line[0].toUpperCase() + line.slice(1) + '»'
@@ -185,10 +200,16 @@ NightEdit.createUI = function createUI(root, actions) {
 
   function showStats(state) {
     const { stats, hp, page, turn, perks } = state;
-    const code = state.legacy ? 'Забег из 0.3.0' : 'Сид · ' + String(state.seed).padStart(9, '0');
-    q('.seed').textContent = code;
-    q('.result-code').textContent = code;
-    const list = q('.stats');
+    const names = {
+      shot: 'клякс за выстрел · ' + stats.best,
+      speed: 'победа за ' + turn + ' ' + plural(turn),
+      streak: 'побед подряд · ' + state.winStreak,
+    };
+    const medals = Array.isArray(state.awards) ? state.awards.map(id => names[id]).filter(Boolean) : [];
+    q('.honors').hidden = !medals.length;
+    const header = medals.length === 1 ? 'Новый рекорд' : 'Новые рекорды';
+    q('.honors').textContent = medals.length ? '✦ ' + header + ' — ' + medals.join(' / ') : '';
+    const list = q('.run-stats');
     list.replaceChildren();
     for (const [label, value] of [
       ['Пройдено листов', (page + (hp ? 1 : 0)) + ' / 3'],
@@ -229,22 +250,35 @@ NightEdit.createUI = function createUI(root, actions) {
     if (state.legacy) record.append('Часть статистики доступна только с момента обновления.');
   }
 
+  function showChance() {
+    q('.overline').textContent = 'Песочные часы';
+    q('.line').textContent = 'Последний шанс';
+    q('.note').textContent = 'Последнее слово исчезает. Но песок ещё не закончился… Часы вернут ход. Потраченные вещи не вернутся. Повторный выстрел пройдёт без предметов.';
+  }
+
   function showCover(state, focus) {
     const loot = state.phase === 'loot';
     const end = state.phase === 'end';
     pending = null;
     options.replaceChildren();
-    options.hidden = end;
+    const chance = state.phase === 'chance';
+    const perfect = end && state.hp === 3;
+    slip.classList.toggle('perfect', perfect);
+    slip.classList.toggle('rescue-card', chance);
+    q('.last-chance').hidden = q('.sand').hidden = !chance;
+    q('.honors').hidden = true;
+    options.hidden = end || chance;
     options.classList.remove('three');
     again.hidden = !end;
     q('.loot-actions').hidden = !loot;
     q('.summary').hidden = !end;
     if (end) showStats(state);
-    slip.classList.toggle('wide-slip', !end);
-    if (loot) showLoot(state);
+    slip.classList.toggle('wide-slip', !end && !chance);
+    if (chance) showChance();
+    else if (loot) showLoot(state);
     else if (end) showEnding(state);
     else showPowers(state);
-    if (focus) (end ? again : options.firstElementChild).focus({ preventScroll: true });
+    if (focus) (chance ? rescue : end ? again : options.firstElementChild).focus({ preventScroll: true });
   }
 
   return { scene, slider, fire, again, pack, lock, showAim, showShot, showPage, showCover };
