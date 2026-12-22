@@ -8,7 +8,8 @@ const vm = require('node:vm');
 
 // Загружаем тот же код, что и браузер, без DOM и Canvas.
 const context = vm.createContext({});
-for (const name of ['content.js', 'bestiary.js', 'game/enemies.js', 'game/beam.js', 'game/run.js', 'widget.js']) {
+for (const name of ['content.js', 'bestiary.js', 'items.js', 'game/enemies.js',
+  'game/history.js', 'game/inventory.js', 'game/items.js', 'game/beam.js', 'game/run.js', 'widget.js']) {
   const script = fs.readFileSync(path.join(__dirname, '../src', name), 'utf8');
   vm.runInContext(script, context, { filename: name });
 }
@@ -204,49 +205,176 @@ test('После блока рикошет снимает ту же цель р�
   assert.equal(enemies.planTurn(foes, aim.hits, false).remaining.length, 0);
 });
 
-test('Встречи учитываются один раз, Капля появляется только после попадания', () => {
-  let saved = null;
-  const storage = {
-    getItem: () => saved,
-    setItem(key, value) { saved = value; },
+function memoryStorage() {
+  const values = new Map();
+  return {
+    getItem: key => values.get(key) ?? null,
+    setItem(key, value) { values.set(key, value); },
   };
+}
+
+test('Встречи, победы и перезагрузка за полный забег, включая отложенное появление Капли', () => {
+  const storage = memoryStorage();
   const book = bestiary.createJournal(storage);
   const state = game.start();
-  assert.deepEqual([...book.observe(state.foes)], ['plain', 'bomb']);
-  assert.equal(book.observe(state.foes).length, 0);
+  assert.deepEqual([...book.observe(state).fresh], ['plain', 'bomb']);
+  assert.equal(book.observe(state).fresh.length, 0);
+  assert.equal(book.studied.size, 0);
   shoot(state, 52);
+  assert.equal(book.observe(state).learned.length, 0);
   shoot(state, -62);
+  assert.deepEqual([...book.observe(state).learned], ['plain', 'bomb']);
+  assert.equal(book.observe(state).learned.length, 0);
+
   game.choosePower(state, perk.WIDE);
-  assert.deepEqual([...book.observe(state.foes)], ['guard', 'swift', 'split']);
+  assert.deepEqual([...book.observe(state).fresh], ['guard', 'swift', 'split']);
   const aim = game.aimAt(state, -20);
   assert.ok(aim.blocked.some(Number.isFinite));
-  assert.equal(book.seen.has('small'), false);
+  assert.equal(book.entry('small').stage, 'unknown');
   shoot(state, -20);
-  assert.deepEqual([...book.observe(state.foes)], ['small']);
+  assert.deepEqual([...book.observe(state).fresh], ['small']);
+  assert.equal(book.entry('small').stage, 'seen');
   shoot(state, 62);
   shoot(state, 62);
+  assert.deepEqual([...book.observe(state).learned], ['guard', 'swift', 'split', 'small']);
+  assert.equal(book.studied.size, 6);
+
   game.choosePower(state, perk.FREEZE);
-  assert.deepEqual([...book.observe(state.foes)], ['healer']);
+  assert.deepEqual([...book.observe(state).fresh], ['healer']);
   for (const angle of [36, 53, 47]) shoot(state, angle);
   assert.equal(state.hp, 3);
   assert.equal(state.phase, 'end');
   assert.equal(game.pageTurn(state), 3);
   assert.equal(state.turn, 8);
-  assert.equal(book.observe(game.restart(state).foes).length, 0);
+  assert.deepEqual([...book.observe(state).learned], ['healer']);
+  assert.equal(book.observe(game.restart(state)).fresh.length, 0);
   const reloaded = bestiary.createJournal(storage);
   assert.equal(reloaded.seen.size, 7);
-  assert.equal(reloaded.observe(game.start().foes).length, 0);
+  assert.equal(reloaded.studied.size, 7);
+  assert.equal(reloaded.observe(game.start()).fresh.length, 0);
+  assert.equal(reloaded.observe(state).learned.length, 0);
+});
+
+test('До встречи нет имени и описания, до победы доступны только намёки', () => {
+  const book = bestiary.createJournal();
+  const clues = new Set();
+  for (const kind of bestiary.kinds) {
+    const hidden = book.entry(kind);
+    assert.equal(hidden.stage, 'unknown');
+    assert.equal(hidden.name, '???');
+    assert.equal(hidden.description, '???');
+    assert.equal(hidden.hint, undefined);
+  }
+  assert.equal(book.seen.size, 0);
+  const state = game.start();
+  state.foes = bestiary.kinds.map(kind => kind === 'guard'
+    ? blot('plain', 160, 90, true) : blot(kind, 160, 90));
+  book.observe(state);
+  for (const kind of bestiary.kinds) {
+    const first = book.entry(kind);
+    assert.equal(first.stage, 'seen');
+    assert.notEqual(first.name, '???');
+    if (first.hint) assert.equal(first.hint, first.description);
+    clues.add(first.description);
+  }
+  assert.equal(clues.size, 7);
+  assert.doesNotMatch(book.entry('healer').description, /ближайш|броню/);
+  book.observe({ phase: 'pick', hp: 1, encounters: bestiary.kinds, foes: [] });
+  for (const kind of bestiary.kinds) {
+    assert.equal(book.entry(kind).stage, 'studied');
+    assert.ok(!clues.has(book.entry(kind).description));
+  }
+  assert.match(book.entry('healer').hint, /Даёт броню/);
+  assert.match(book.entry('healer').description, /заморозк/);
+});
+
+test('Поражение сохраняет встречу, победа на другом листе не изучает чужие виды', () => {
+  const storage = memoryStorage();
+  const state = game.start();
+  state.hp = 1;
+  state.foes = [blot('healer', 64, 146)];
+  const first = bestiary.createJournal(storage);
+  first.observe(state);
+  shoot(state, 0);
+  assert.equal(state.hp, 0);
+  assert.equal(state.foes.length, 0);
+  assert.equal(first.observe(state).learned.length, 0);
+  const next = bestiary.createJournal(storage);
+  assert.equal(next.entry('healer').stage, 'seen');
+  const retry = game.restart(state);
+  retry.hp = 1;
+  retry.foes = [blot('plain', 160, 90)];
+  next.observe(retry);
+  shoot(retry, 0);
+  assert.equal(retry.phase, 'pick');
+  assert.deepEqual([...next.observe(retry).learned], ['plain']);
+  assert.equal(next.entry('healer').stage, 'seen');
+});
+
+test('Ушедший за черту Двойник не открывает Каплю, смена листа сбрасывает список', () => {
+  const book = bestiary.createJournal();
+  const state = game.start();
+  state.foes = [blot('split', 64, 146)];
+  book.observe(state);
+  shoot(state, 0);
+  assert.equal(state.hp, 2);
+  assert.deepEqual([...book.observe(state).learned], ['split']);
+  assert.equal(book.entry('small').stage, 'unknown');
+  game.choosePower(state, perk.MIRROR);
+  assert.equal(state.encounters.length, 0);
+});
+
+test('Прогресс 0.2.1 мигрирует без повторных встреч и без выдачи побед', () => {
+  const storage = memoryStorage();
+  const legacy = JSON.stringify([...bestiary.kinds, 'other', 'bomb']);
+  storage.setItem('night-edit.bestiary.v1', legacy);
+  const book = bestiary.createJournal(storage);
+  const state = game.start();
+  assert.equal(book.seen.size, 7);
+  assert.equal(book.studied.size, 0);
+  assert.equal(book.observe(state).fresh.length, 0);
+  assert.equal(JSON.parse(storage.getItem('night-edit.bestiary.v2')).seen.length, 7);
+  shoot(state, 52);
+  shoot(state, -62);
+  assert.deepEqual([...book.observe(state).learned], ['plain', 'bomb']);
+  const reopened = bestiary.createJournal(storage);
+  assert.equal(reopened.studied.size, 2);
+  assert.equal(reopened.entry('healer').stage, 'seen');
+  assert.equal(storage.getItem('night-edit.bestiary.v1'), legacy);
+});
+
+test('Виджет помнит исчезнувшие цели и принимает старые записи без истории', () => {
+  const state = game.start();
+  const data = { privateContent: { nocturne: state } };
+  delete state.encounters;
+  const old = widget.read(data);
+  assert.ok(old);
+  shoot(old, 52);
+  const resumed = widget.read({ privateContent: { nocturne: old } });
+  assert.ok(resumed.encounters.includes('bomb'));
+  assert.ok(!resumed.foes.some(foe => foe.kind === 'bomb'));
+  shoot(resumed, -62);
+  assert.deepEqual([...bestiary.createJournal().observe(resumed).learned], ['plain', 'bomb']);
+  for (const invalid of ['bomb', ['bad'], Array(8).fill('plain')]) {
+    state.encounters = invalid;
+    assert.equal(widget.read(data), null);
+  }
 });
 
 test('Бестиарий работает при ошибке чтения, записи или повреждении сохранения', () => {
-  for (const value of ['{', '{}', '["other","__proto__"]', null]) {
+  for (const value of ['{', '{}', '["other","__proto__"]', '{"studied":["bad"],"seen":123}', null]) {
     const book = bestiary.createJournal({
       getItem() { if (value === null) throw Error(); return value; },
       setItem() { throw Error(); },
     });
     assert.equal(book.seen.size, 0);
-    assert.deepEqual([...book.observe([{}, { guard: true }])], ['plain', 'guard']);
-    assert.equal(book.observe([{}, { guard: true }]).length, 0);
+    const state = game.start();
+    assert.deepEqual([...book.observe(state).fresh], ['plain', 'bomb']);
+    assert.equal(book.observe(state).fresh.length, 0);
+    shoot(state, 52);
+    shoot(state, -62);
+    assert.equal(book.observe(state).learned.length, 2);
+    assert.equal(book.observe(state).learned.length, 0);
   }
 });
 

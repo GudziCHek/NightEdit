@@ -1,0 +1,58 @@
+'use strict';
+
+NightEdit.inventory = (() => {
+  const { catalog, tiers, ids } = NightEdit.items;
+  const { MIRROR, WIDE, PIERCE, FREEZE } = NightEdit.perk;
+
+  // Сначала выбираем редкость, затем один из доступных предметов этой редкости.
+  function draw(pool, random, owned = []) {
+    const groups = Object.keys(tiers).filter(tier => pool.some(id => catalog[id].tier === tier));
+    let ticket = random() * groups.reduce((sum, tier) => sum + tiers[tier].weight, 0);
+    const tier = groups.find(name => (ticket -= tiers[name].weight) < 0);
+    const group = pool.filter(id => catalog[id].tier === tier);
+    const missing = group.filter(id => !owned.includes(id));
+    const candidates = missing.length ? missing : group;
+    return candidates[Math.floor(random() * candidates.length)];
+  }
+
+  function start(random = Math.random) {
+    return [draw(['candle', 'eraser', 'ink', 'clock'], random), null];
+  }
+
+  function powers(page) {
+    return page === 0 ? [MIRROR, WIDE] : [PIERCE, FREEZE];
+  }
+
+  function offer(state, power, random = Math.random) {
+    if (state.phase !== 'pick' || state.page >= 2 || !powers(state.page).includes(power)) return false;
+    const pool = ids.filter(id => {
+      if (state.inventory.every(held => held === id)) return false;
+      if (id === 'feather') return power !== PIERCE && !state.perks.includes(PIERCE);
+      if (id === 'scroll') return state.hp < 3;
+      return true;
+    });
+    const choices = [];
+    while (choices.length < 3) {
+      const id = draw(pool, random, state.inventory);
+      choices.push(id);
+      pool.splice(pool.indexOf(id), 1);
+    }
+    state.reward = { power, choices };
+    state.phase = 'loot';
+    return true;
+  }
+
+  // Полная сумка требует явного выбора ячейки. Отказ не меняет инвентарь.
+  function take(state, id, slot = state.inventory.indexOf(null)) {
+    if (state.phase !== 'loot' || !state.reward) return false;
+    if (id !== null) {
+      if (!state.reward.choices.includes(id) || ![0, 1].includes(slot)) return false;
+      if (state.inventory[slot] === id || (state.inventory[slot] && state.inventory.includes(null))) return false;
+      state.inventory[slot] = id;
+    }
+    NightEdit.game.choosePower(state, state.reward.power);
+    return true;
+  }
+
+  return { start, powers, offer, take };
+})();

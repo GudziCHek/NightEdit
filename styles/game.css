@@ -225,8 +225,140 @@ p {
   transform: translateY(1px);
 }
 
-/* Открытия и справочник */
-#nocturne-letters .journal-bar,
+/* Инвентарь */
+#nocturne-letters [data-tier="common"] { --tier: #c8d1df; }
+#nocturne-letters [data-tier="uncommon"] { --tier: #79e1ad; }
+#nocturne-letters [data-tier="rare"] { --tier: #cf9aff; }
+
+#nocturne-letters .pack-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 14px;
+  padding: 12px 16px;
+  background: #1d1929;
+  border-top: 1px solid var(--hair);
+}
+
+#nocturne-letters .pack {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+#nocturne-letters .slot {
+  display: grid;
+  grid-template-columns: auto 42px minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  align-items: center;
+  text-align: left;
+  column-gap: 8px;
+  padding: 8px 10px;
+  background: #282335;
+  border: 1px solid var(--tier);
+  border-radius: 9px;
+  line-height: 1.2;
+  min-height: 60px;
+}
+
+#nocturne-letters .slot[data-tier=""] {
+  display: flex;
+  gap: 12px;
+  background: transparent;
+  border: 1px dashed #71647b;
+  color: #bfb4cc;
+  font-size: 13px;
+}
+#nocturne-letters .slot kbd {
+  grid-row: 1/3;
+  color: #d7cbdb;
+  font: 12px/18px system-ui, sans-serif;
+  text-align: center;
+  width: 18px;
+  border-radius: 5px;
+  background: #191523;
+  box-shadow: 0 1px 0 #64576b;
+}
+
+#nocturne-letters .slot canvas {
+  width: 42px;
+  grid-row: 1/3;
+}
+
+#nocturne-letters .slot strong {
+  align-self: end;
+  font: bold 15px/1.15 Georgia, serif;
+}
+
+#nocturne-letters .slot small,
+#nocturne-letters .relic small,
+#nocturne-letters .entries small {
+  color: var(--tier);
+  font: 12px/1.4 system-ui, sans-serif;
+}
+
+#nocturne-letters .slot.unavailable:not(:disabled) {
+  filter: saturate(.4);
+  opacity: .73;
+}
+
+#nocturne-letters .slot:not(:disabled):hover,
+#nocturne-letters .slot[aria-pressed="true"] {
+  background: #43303b;
+  border-color: var(--glint);
+}
+
+#nocturne-letters .slot[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--glint), 0 0 10px #ffc8752b;
+}
+
+#nocturne-letters .scene.choosing {
+  outline: 2px solid #e8abff;
+  outline-offset: -3px;
+}
+
+#nocturne-letters .pack-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13px;
+  background: #1d1929;
+  color: #f0d7b3;
+  padding: 0 16px 10px;
+}
+
+#nocturne-letters .feedback {
+  flex: 1 1 210px;
+}
+
+#nocturne-letters .pack-info button,
+#nocturne-letters .loot-actions button,
+#nocturne-letters .tabs button,
+#nocturne-letters .back-clock {
+  background: transparent;
+  border: 1px solid #72617b;
+  border-radius: 7px;
+  color: var(--glint);
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+#nocturne-letters .pack-info button:hover,
+#nocturne-letters .tabs button:hover,
+#nocturne-letters .loot-actions button:hover,
+#nocturne-letters .back-clock:hover {
+  background: #4a3547;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #nocturne-letters .spent canvas { animation: spend .34s ease-in forwards; }
+  @keyframes spend {
+    40% { filter: brightness(2.2); }
+    to { transform: translateY(-10px) scale(.5); opacity: 0; }
+  }
+}
+
+/* Архив */
 #nocturne-letters .journal-head,
 #nocturne-letters .entries li,
 #nocturne-letters .entries strong {
@@ -234,12 +366,6 @@ p {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-}
-
-#nocturne-letters .journal-bar {
-  padding: 8px 16px;
-  border-top: 1px solid var(--hair);
-  font-size: 13px;
 }
 
 #nocturne-letters .journal-open,
@@ -256,29 +382,59 @@ p {
 }
 
 #nocturne-letters .journal-open {
-  padding: 6px 12px;
+  position: relative;
+  padding: 6px 16px;
+  font: bold 16px/1.2 Georgia, serif;
+  background: #2e2332;
+  border-color: #765242;
+}
+
+#nocturne-letters .journal-open canvas { width: 24px; }
+
+#nocturne-letters .badge {
+  position: absolute;
+  top: -8px;
+  right: -7px;
+  width: 21px;
+  height: 21px;
+  font: 800 14px/19px system-ui, sans-serif;
+  border: 1px solid #ff9481;
+  background: #cf2944;
+  color: #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #1d1929;
+}
+
+#nocturne-letters .tabs,
+#nocturne-letters .loot-actions,
+#nocturne-letters .rewind div {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+#nocturne-letters .tabs {
+  margin: 8px 0;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+#nocturne-letters .tabs button[aria-pressed="true"] {
+  color: var(--on-glint);
+  background: var(--glint);
+  border-color: var(--glint);
   font-weight: 600;
 }
 
-#nocturne-letters .journal-open canvas {
-  width: 20px;
+#nocturne-letters .entries small,
+#nocturne-letters .entries em { display: block; }
+#nocturne-letters .entries em {
+  color: #cab8cf;
+  margin-top: 5px;
+  font: italic 14px/1.35 Georgia, serif;
 }
 
-#nocturne-letters .tally {
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-
-#nocturne-letters .news {
-  color: #cbbfce;
-  text-align: right;
-  text-wrap: pretty;
-}
-
-#nocturne-letters .discovery {
-  color: var(--glint);
-}
-
+#nocturne-letters .rewind,
 #nocturne-letters .journal {
   padding: 0;
   width: min(94vw, 560px);
@@ -291,6 +447,7 @@ p {
   border-radius: 14px;
 }
 
+#nocturne-letters .rewind::backdrop,
 #nocturne-letters .journal::backdrop {
   background: #0c0817cf;
 }
@@ -310,7 +467,18 @@ p {
 
 #nocturne-letters .journal-progress {
   font-size: 13px;
+  font-variant-numeric: tabular-nums;
   color: var(--glint);
+}
+
+#nocturne-letters .journal-tip {
+  margin: 14px 20px 2px;
+  padding: 8px 12px;
+  color: #e8d8c6;
+  background: #352b39;
+  border-left: 2px solid var(--brass);
+  font-size: 13px;
+  text-wrap: pretty;
 }
 
 #nocturne-letters .journal-close {
@@ -364,25 +532,72 @@ p {
   font: 12px/1.4 system-ui, sans-serif;
 }
 
-#nocturne-letters .met span {
+#nocturne-letters [data-stage="unknown"] canvas {
+  background: #887b96;
+  box-shadow: inset 0 0 0 2px #625570;
+}
+
+#nocturne-letters [data-stage="unknown"] strong {
+  color: #b7abbc;
+}
+
+#nocturne-letters [data-stage="seen"] span {
   color: #96e5c4;
 }
 
+#nocturne-letters [data-stage="studied"] canvas {
+  box-shadow: 0 0 0 2px #efbf68, 0 0 12px #efa53c30;
+  background: #302333;
+}
+
+#nocturne-letters [data-stage="studied"] span {
+  color: #ffdb83;
+}
+
 @container (max-width: 510px) {
-  #nocturne-letters .journal-bar {
+  #nocturne-letters .pack-bar {
     gap: 8px;
-    padding: 8px 10px;
+    padding: 12px 10px 10px;
+  }
+  #nocturne-letters .pack { gap: 6px; }
+  #nocturne-letters .slot,
+  #nocturne-letters .slot[data-tier=""] {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    text-align: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 4px 3px;
+  }
+  #nocturne-letters .slot kbd {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    font-size: 10px;
+    width: 14px;
+    line-height: 15px;
+  }
+  #nocturne-letters .slot canvas { width: 32px; }
+  #nocturne-letters .slot strong {
+    align-self: center;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  #nocturne-letters .slot small { font-size: 11px; }
+  #nocturne-letters .journal-open {
+    flex-direction: column;
+    padding: 4px 8px;
+    font-size: 14px;
+  }
+  #nocturne-letters .pack-info {
+    padding: 0 10px 8px;
     font-size: 12px;
   }
+  #nocturne-letters .tabs button { padding: 5px 8px; }
 
-  #nocturne-letters .journal-open {
-    flex: none;
-    padding: 5px 8px;
-    min-height: 44px;
-  }
-
-  #nocturne-letters .journal-open canvas {
-    display: none;
+  #nocturne-letters .journal-tip {
+    margin: 12px 12px 0;
   }
 
   #nocturne-letters .journal-head {
@@ -398,64 +613,13 @@ p {
   }
 }
 
-/* На каждом листе показываем только встречающиеся в нём виды. */
-#nocturne-letters .guide {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 12px;
-  padding: 12px 16px;
-  border-top: 1px solid var(--hair);
-  background: light-dark(#ece2cf, #1d1929);
+#nocturne-letters .rewind {
+  width: min(94vw, 385px);
+  text-align: center;
+  padding: 22px;
 }
-
-#nocturne-letters .guide div {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  font-size: 12px;
-  line-height: 1.35;
-  text-wrap: pretty;
-}
-
-#nocturne-letters .guide canvas {
-  width: 36px;
-  height: 36px;
-  flex: none;
-}
-
-#nocturne-letters .guide strong {
-  display: block;
-  font: bold 15px/1.35 Georgia, serif;
-  color: var(--glint);
-}
-
-@container (max-width: 710px) {
-  #nocturne-letters .guide[data-page="2"] {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@container (max-width: 550px) {
-  #nocturne-letters .guide {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 10px;
-    padding: 10px;
-  }
-
-  #nocturne-letters .guide div {
-    gap: 5px;
-  }
-
-  #nocturne-letters .guide canvas {
-    width: 27px;
-    height: 27px;
-  }
-
-  #nocturne-letters .guide div:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-    align-items: center;
-  }
-}
+#nocturne-letters .rewind h2 { font: bold 23px/1.2 Georgia, serif; margin: 0; }
+#nocturne-letters .rewind p { margin: 12px 0 18px; }
 
 /* Выбор усиления и финал */
 #nocturne-letters .cover {
@@ -538,6 +702,49 @@ p {
 
 #nocturne-letters .note {
   max-width: 37ch;
+}
+
+#nocturne-letters .wide-slip {
+  width: min(625px, 100%);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+#nocturne-letters .three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+#nocturne-letters .relic[data-tier] {
+  border-color: var(--tier);
+  min-width: 0;
+}
+
+#nocturne-letters .relic[data-tier]:hover {
+  background: #473042;
+  border-color: var(--glint);
+}
+
+@container (min-width: 511px) and (max-width: 660px) {
+  #nocturne-letters .slot { padding: 6px; column-gap: 5px; }
+  #nocturne-letters .slot strong { font-size: 14px; }
+  #nocturne-letters .journal-open { padding: 6px 10px; flex-direction: column; }
+}
+
+@container (max-width: 560px) {
+  #nocturne-letters .wide-slip .relics { grid-template-columns: minmax(0,1fr); gap: 6px; }
+  #nocturne-letters .wide-slip .relic {
+    display: grid;
+    grid-template-columns: 38px 1fr;
+    column-gap: 8px;
+    row-gap: 1px;
+    text-align: left;
+    padding: 6px 8px;
+  }
+  #nocturne-letters .wide-slip .relic canvas {
+    width: 36px;
+    grid-row: 1/4;
+    margin: 0;
+  }
+  #nocturne-letters .wide-slip .relic span { text-wrap: pretty; }
 }
 
 /* Узкий экран и сенсорное управление */

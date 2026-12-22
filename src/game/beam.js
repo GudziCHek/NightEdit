@@ -30,14 +30,16 @@ NightEdit.predict = (() => {
     return { legs, len };
   }
 
-  return function predict({ angle, perks, foes }) {
+  return function predict(state, choice = null) {
+    const { angle, perks, foes } = state;
+    const item = NightEdit.itemUse.preview(state, choice);
     const rays = [path(angle)];
     if (perks.includes(MIRROR) && angle !== 0) rays.push(path(-angle));
     const range = perks.includes(WIDE) ? 18 : 10;
 
     // Удар по броне не останавливает луч. Позже та же цель может погибнуть.
     const blocked = foes.map(() => Infinity);
-    const pierce = perks.includes(PIERCE);
+    const pierce = perks.includes(PIERCE) || item?.id === 'feather';
     const direct = foes.map((foe, index) => {
       let first = Infinity;
       for (const ray of rays) {
@@ -54,12 +56,15 @@ NightEdit.predict = (() => {
       return first;
     });
 
-    const hits = NightEdit.enemies.detonate(foes, direct);
+    // Смешиваем времена до запуска цепочек. Даже при совпадении трёх
+    // источников у Двойника остаётся одна гибель и ровно две капли.
+    const impact = item?.hits ? direct.map((at, i) => Math.min(at, item.hits[i])) : direct;
+    const hits = NightEdit.enemies.detonate(foes, impact);
     const n = hits.filter(Number.isFinite).length;
     // Взрыв или второй луч могли уничтожить кляксу до удара по щиту.
     blocked.forEach((at, i) => {
       if (at >= hits[i]) blocked[i] = Infinity;
     });
-    return { rays, hits, n, direct, blocked };
+    return { rays, hits, n, direct, blocked, item };
   };
 })();

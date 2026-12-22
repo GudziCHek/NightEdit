@@ -1,8 +1,8 @@
 'use strict';
 
-NightEdit.createUI = function createUI(root, choosePower) {
+NightEdit.createUI = function createUI(root, actions) {
   const { powers, mail } = NightEdit.content;
-  const { MIRROR, WIDE, PIERCE, FREEZE } = NightEdit.perk;
+  const { PIERCE, FREEZE } = NightEdit.perk;
   const q = selector => root.querySelector(selector);
   const scene = q('.scene');
   const slider = q('input');
@@ -12,65 +12,25 @@ NightEdit.createUI = function createUI(root, choosePower) {
   const options = q('.relics');
   const count = q('.count');
   const hint = q('.power');
-  const guide = q('.guide');
-
-  const journal = q('.journal');
-  const open = q('.journal-open');
-  const news = q('.news');
-  const { entries, kinds, createJournal } = NightEdit.bestiary;
-  let storage;
-  try { storage = window.localStorage; } catch { /* Закрытый контекст браузера. */ }
-  const { seen, observe } = createJournal(storage);
-  let fresh = [];
+  const archive = NightEdit.createArchive(q);
+  const pack = NightEdit.createPack(q, actions);
+  const slip = q('.slip');
+  const lootBack = q('.loot-back');
+  let pending = null;
 
   NightEdit.icons.stamp(q('.stamp'));
-  NightEdit.icons.stamp(open.querySelector('canvas'));
-
-  function portrait(kind) {
-    const icon = document.createElement('canvas');
-    icon.width = icon.height = 26;
-    icon.setAttribute('aria-hidden', 'true');
-    NightEdit.createSprites(icon.getContext('2d'))[kind](13, 13);
-    return icon;
-  }
-
-  function showJournal() {
-    q('.journal-progress').textContent = 'Встречено видов · ' + seen.size + ' из ' + kinds.length;
-    const list = q('.entries');
-    list.replaceChildren();
-    for (const kind of kinds) {
-      const row = document.createElement('li');
-      const info = document.createElement('div');
-      const title = document.createElement('strong');
-      const status = document.createElement('span');
-      row.classList.toggle('met', seen.has(kind));
-      title.textContent = entries[kind].name;
-      status.textContent = fresh.includes(kind) ? 'Впервые' : seen.has(kind) ? '✓ Знакомый вид' : 'Ещё не встречался';
-      title.append(status);
-      info.append(title, entries[kind].detail);
-      row.append(portrait(kind), info);
-      list.append(row);
-    }
-  }
-
-  open.addEventListener('click', () => {
-    showJournal();
-    journal.showModal();
-    journal.scrollTop = 0;
+  q('.loot-skip').addEventListener('click', () => actions.take(null));
+  lootBack.addEventListener('click', () => {
+    pending = null;
+    showLoot(actions.state());
+    options.firstElementChild.focus({ preventScroll: true });
   });
-  q('.journal-close').addEventListener('click', () => journal.close());
-
-  function showNews(result = '') {
-    news.classList.toggle('discovery', fresh.length > 0);
-    const names = fresh.map(kind => entries[kind].name);
-    const discovery = names.length ? 'Впервые · ' + names.join(', ') : '';
-    news.textContent = [discovery, result].filter(Boolean).join(' · ')
-      || 'Белые уголки — луч, оранжевые — взрыв';
-  }
 
   function resultText(state, shot) {
     if (!shot) return '';
     const events = [];
+    if (shot.used === 'clock') return 'Ход возвращён. Повторный выстрел без предметов.';
+    if (shot.used === 'scroll') events.push('Восстановлено слово');
     if (shot.freeze) events.push('Заморозка');
     const { blocks } = shot;
     if (blocks) events.push(blocks === 1 ? 'Броня выдержала удар' : 'Ударов по броне · ' + blocks);
@@ -81,19 +41,36 @@ NightEdit.createUI = function createUI(root, choosePower) {
   function showAim(state, aim) {
     slider.value = state.angle;
     count.textContent = state.angle + '° · В прицеле ' + aim.n + ' из ' + state.foes.length;
-    if (state.perks.includes(FREEZE)) {
+    fire.disabled = !!aim.item && !aim.item.ready;
+    if (aim.item) {
+      hint.textContent = aim.item.ready ? NightEdit.items.catalog[aim.item.id].name : 'Выбери цель';
+    } else if (state.perks.includes(FREEZE)) {
       hint.textContent = NightEdit.game.isFrozen(state) ? '❄ Кляксы замрут' : 'Заморозка на ' + (NightEdit.game.pageTurn(state) + 1) + '-м ходу';
     } else if (state.perks.includes(PIERCE)) hint.textContent = 'Луч пробивает броню';
-    else hint.textContent = state.page ? 'По броне рикошетом' : '';
+    else if (archive.studied.has('guard') && state.page) hint.textContent = 'По броне рикошетом';
+    else hint.textContent = '';
     slider.setAttribute('aria-valuetext', state.angle + '°. Под ударом ' + aim.n + ' из ' + state.foes.length);
   }
 
-  function showShot(aim) {
-    slider.disabled = fire.disabled = open.disabled = true;
+  function lock(index) {
+    slider.disabled = fire.disabled = archive.open.disabled = true;
+    pack.lock(index);
+  }
+
+  function showShot(aim, state) {
+    lock(aim.item?.slot);
     const blocked = aim.blocked.some(Number.isFinite);
     count.textContent = aim.n ? 'Попаданий · ' + aim.n : blocked ? 'Броня выдержала' : 'Мимо';
     const extra = aim.n - aim.direct.filter(Number.isFinite).length;
-    if (extra) hint.textContent = 'От взрыва · ' + extra;
+    if (aim.item) hint.textContent = NightEdit.items.catalog[aim.item.id].name;
+    else if (extra) hint.textContent = 'От взрыва · ' + extra;
+    if (aim.item?.id === 'scroll') {
+      const seals = q('.letters');
+      NightEdit.icons.seals(seals, state.hp);
+      if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+        seals.animate?.([{ filter: 'brightness(3)' }, { filter: 'none' }], 620);
+      }
+    }
   }
 
   function showPage(state, shot) {
@@ -103,44 +80,58 @@ NightEdit.createUI = function createUI(root, choosePower) {
     q('.turn').textContent = (frozen ? '❄ ' : '') + 'Ход ' + NightEdit.game.pageTurn(state);
     q('.turn').classList.toggle('frozen', frozen);
     NightEdit.icons.seals(q('.letters'), state.hp);
-    open.disabled = false;
-    fresh = observe(state.foes);
-    q('.tally').textContent = seen.size + '/' + kinds.length;
-    showNews(resultText(state, shot));
-    if (journal.open) showJournal();
+    archive.open.disabled = false;
+    archive.update(state, shot?.used);
+    pack.refresh(state);
+    pack.message(resultText(state, shot));
     cover.hidden = playing;
     q('.stage').inert = !playing;
     slider.disabled = fire.disabled = !playing;
-    if (guide.dataset.page !== String(state.page)) showGuide(state.page);
   }
 
-  function showGuide(page) {
-    const onPage = new Set(Object.values(NightEdit.content.layouts[page].types));
-    guide.dataset.page = page;
-    guide.replaceChildren();
-    for (const [kind, { name, hint }] of Object.entries(entries)) {
-      if (!onPage.has(kind)) continue;
-      const item = document.createElement('div');
-      const icon = portrait(kind);
-      const text = document.createElement('span');
-      const label = document.createElement('strong');
-      label.textContent = name;
-      text.append(label, page === 0 && kind === 'bomb'
-        ? 'Взрывает соседей и другие бомбы. Оранжевые уголки отмечают цели взрыва.'
-        : hint);
-      item.append(icon, text);
-      guide.appendChild(item);
-    }
+  function showLoot(state) {
+    const replacing = pending !== null;
+    const full = !state.inventory.includes(null);
+    options.replaceChildren();
+    lootBack.hidden = !replacing;
+    options.classList.toggle('three', !replacing);
+    q('.overline').textContent = 'Лист ' + (state.page + 1) + ' · ' + powers[state.reward.power][0];
+    q('.line').textContent = replacing ? 'Что заменить?' : 'Выбери предмет';
+    q('.note').textContent = replacing
+      ? '«' + NightEdit.items.catalog[pending].name + '» займёт выбранную ячейку. Прежний предмет исчезнет.'
+      : full ? 'Обе ячейки заняты. После выбора укажи, что заменить.' : 'Предмет останется с тобой до применения или конца забега.';
+    const ids = replacing ? state.inventory : state.reward.choices;
+    ids.forEach((id, i) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'relic';
+      pack.decorate(button, id);
+      const detail = document.createElement('span');
+      button.disabled = replacing && pending === id;
+      if (button.disabled) detail.textContent = 'Уже в этой ячейке';
+      else detail.textContent = replacing ? 'Заменить в ячейке ' + (i + 1) : NightEdit.items.catalog[id].action;
+      button.append(detail);
+      button.addEventListener('click', () => {
+        if (replacing) actions.take(pending, i);
+        else if (!full) actions.take(id);
+        else {
+          pending = id;
+          showLoot(state);
+          lootBack.focus({ preventScroll: true });
+        }
+      });
+      options.appendChild(button);
+    });
   }
 
   function showPowers(state) {
     q('.overline').textContent = 'Лист ' + (state.page + 1) + ' очищен';
     q('.line').textContent = 'Выбери усиление';
     q('.note').textContent = state.page === 0
-      ? 'На следующем листе появится золотая броня. Её пробивает луч после отскока.'
+      ? 'За следующей страницей слышен тихий звон металла.'
       : 'Впереди последний лист. Оба усиления работают вместе.';
 
-    const choices = state.page === 0 ? [MIRROR, WIDE] : [PIERCE, FREEZE];
+    const choices = NightEdit.inventory.powers(state.page);
     for (const index of choices) {
       const button = document.createElement('button');
       button.type = 'button';
@@ -154,7 +145,7 @@ NightEdit.createUI = function createUI(root, choosePower) {
       title.textContent = powers[index][0];
       detail.textContent = powers[index][1];
       button.append(icon, title, detail);
-      button.addEventListener('click', () => choosePower(index));
+      button.addEventListener('click', () => actions.choosePower(index));
       options.appendChild(button);
     }
   }
@@ -180,14 +171,20 @@ NightEdit.createUI = function createUI(root, choosePower) {
   }
 
   function showCover(state, focus) {
-    const pick = state.phase === 'pick';
+    const loot = state.phase === 'loot';
+    const end = state.phase === 'end';
+    pending = null;
     options.replaceChildren();
-    options.hidden = !pick;
-    again.hidden = pick;
-    if (pick) showPowers(state);
-    else showEnding(state);
-    if (focus) (pick ? options.firstElementChild : again).focus({ preventScroll: true });
+    options.hidden = end;
+    options.classList.remove('three');
+    again.hidden = !end;
+    q('.loot-actions').hidden = !loot;
+    slip.classList.toggle('wide-slip', loot);
+    if (loot) showLoot(state);
+    else if (end) showEnding(state);
+    else showPowers(state);
+    if (focus) (end ? again : options.firstElementChild).focus({ preventScroll: true });
   }
 
-  return { scene, slider, fire, again, showAim, showShot, showPage, showCover };
+  return { scene, slider, fire, again, pack, lock, showAim, showShot, showPage, showCover };
 };

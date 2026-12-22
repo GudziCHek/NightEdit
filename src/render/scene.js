@@ -8,6 +8,7 @@ NightEdit.createScene = function createScene(canvas) {
   const { round } = Math;
   const sprites = NightEdit.createSprites(g);
   const rules = NightEdit.enemies;
+  const effects = NightEdit.createEffects(g);
 
   const paper = document.createElement('canvas');
   paper.width = 320;
@@ -95,7 +96,7 @@ NightEdit.createScene = function createScene(canvas) {
     g.drawImage(paper, 0, 0);
     for (const ray of aim.rays) {
       ray.legs.forEach(({ x, y, vx, vy, d }, j) => {
-        const color = j || state.perks.includes(PIERCE) ? butter : ice;
+        const color = aim.item?.id === 'feather' ? '#e2efff' : j || state.perks.includes(PIERCE) ? butter : ice;
         if (state.perks.includes(WIDE)) {
           g.save();
           g.globalAlpha = 0.085;
@@ -117,13 +118,14 @@ NightEdit.createScene = function createScene(canvas) {
         }
       });
     }
-    const frozen = NightEdit.game.isFrozen(state);
+    const frozen = NightEdit.game.isFrozen(state) || aim.item?.id === 'candle';
     state.foes.forEach((foe, i) => {
       const hit = Number.isFinite(aim.hits[i]);
       enemy(foe, hit, 1, !Number.isFinite(aim.direct[i]));
       if (frozen && !hit) frost(foe, 0.9);
       if (Number.isFinite(aim.blocked[i])) glint(foe.x, foe.y + 6, 3, butter);
     });
+    effects.preview(state.foes, aim.item);
     glow(160, 168, 12, '#50e5ff86');
     oval(160, 168, 4, 4, '#23627e');
     oval(160, 168, 3, 3, ice);
@@ -179,11 +181,11 @@ NightEdit.createScene = function createScene(canvas) {
     g.restore();
   }
 
-  function bolt(ray, distance, perks) {
+  function bolt(ray, distance, perks, silver) {
     for (let i = 0; i < ray.legs.length; i++) {
       const { x, y, vx, vy, d, len } = ray.legs[i];
       const z = distance - len;
-      const color = i || perks.includes(PIERCE) ? butter : ice;
+      const color = silver ? '#d3e2ff' : i || perks.includes(PIERCE) ? butter : ice;
       if (z < 0) break;
       if (i > 0 && z < 56) glint(x, y, Math.ceil(5 * (1 - z / 56)), light);
       for (let t = Math.max(0, z - 48); t <= Math.min(d, z); t++) {
@@ -197,7 +199,8 @@ NightEdit.createScene = function createScene(canvas) {
         const h = x + vx * z;
         const k = y + vy * z;
         const radius = perks.includes(WIDE) ? 5 : 3;
-        glow(h, k, 14, '#ffc78070');
+        glow(h, k, 14, silver ? '#b5cfff99' : '#ffc78070');
+        if (silver) glint(h - 5 * vx + 4, k - 5 * vy, 3, '#fff');
         oval(h, k, radius, radius, light);
       }
     }
@@ -209,7 +212,8 @@ NightEdit.createScene = function createScene(canvas) {
     state.foes.forEach((foe, i) => {
       const delta = travel - aim.hits[i];
       if (delta >= 0) {
-        if (foe.kind === 'bomb') blast(foe, delta);
+        if (shot.used === 'eraser' && aim.item.target.index === i) effects.erase(foe, delta / 185);
+        else if (foe.kind === 'bomb') blast(foe, delta);
         else burst(foe, delta / 170);
         return;
       }
@@ -230,7 +234,8 @@ NightEdit.createScene = function createScene(canvas) {
     if (progress > 0.5) {
       for (const shield of shot.shields) shieldPulse(shield, progress * 2 - 1);
     }
-    aim.rays.forEach(ray => bolt(ray, travel, state.perks));
+    effects.apply(aim.item, travel);
+    aim.rays.forEach(ray => bolt(ray, travel, state.perks, shot.used === 'feather'));
     const pulse = Math.sin(progress * Math.PI);
     state.foes.forEach((foe, i) => {
       if (travel >= aim.hits[i]) return;
@@ -241,5 +246,10 @@ NightEdit.createScene = function createScene(canvas) {
     if (shot.drops && progress > 0.7) box(34, 166, 253, 2, '#ff726d');
   }
 
-  return { drawIdle, drawAim, drawShot };
+  function drawRewind(last, t) {
+    g.drawImage(paper, 0, 0);
+    effects.rewind(last, t, enemy);
+  }
+
+  return { drawIdle, drawAim, drawShot, drawRewind };
 };

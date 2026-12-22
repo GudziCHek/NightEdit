@@ -1,32 +1,49 @@
 'use strict';
 
 (() => {
-  const { game, widget, clamp } = NightEdit;
-  const ui = NightEdit.createUI(document.getElementById('nocturne-letters'), choosePower);
-  const scene = NightEdit.createScene(ui.scene);
+  const { game, widget, clamp, itemUse, inventory, items, history } = NightEdit;
+  const root = document.getElementById('nocturne-letters');
   let state = widget.initial() || game.start();
   let aim;
+  let choice = null;
+  let targeting = false;
   let animation = 0;
   let shotId = 0;
-
-  const input = NightEdit.bindInput(ui, {
-    canAim: () => state.phase === 'aim',
-    aimAt, shoot, restart, save,
+  const ui = NightEdit.createUI(root, {
+    slot, cancel, retarget, rewind, choosePower, take, state: () => state,
   });
+  const scene = NightEdit.createScene(ui.scene);
+  const input = NightEdit.bindInput(ui, {
+    canAim, aimAt, shoot, restart, save, slot, cancel, retarget, target, targetKey,
+    targeting: () => targeting,
+  });
+
+  function canAim() {
+    return state.phase === 'aim' && !root.querySelector('dialog[open]');
+  }
 
   function save() {
     widget.save(state);
   }
 
   function aimAt(angle) {
-    aim = game.aimAt(state, angle);
+    aim = game.aimAt(state, angle, choice);
     ui.showAim(state, aim);
+    if (targeting) ui.fire.disabled = true;
     scene.drawAim(state, aim);
+  }
+
+  function setTargeting(active) {
+    targeting = active;
+    ui.scene.tabIndex = active ? 0 : -1;
+    ui.scene.classList.toggle('choosing', active);
   }
 
   function show(focus = false, shot = null) {
     cancelAnimationFrame(animation);
     shotId++;
+    choice = null;
+    setTargeting(false);
     ui.showPage(state, shot);
     if (state.phase === 'aim') {
       aimAt(state.angle);
@@ -38,8 +55,13 @@
   }
 
   function choosePower(index) {
-    if (state.phase !== 'pick') return;
-    game.choosePower(state, index);
+    if (!inventory.offer(state, index)) return;
+    show(true);
+    save();
+  }
+
+  function take(id, index) {
+    if (!inventory.take(state, id, index)) return;
     show(true);
     save();
   }
@@ -51,45 +73,124 @@
     save();
   }
 
+  function cancel() {
+    if (!canAim() || input.dragging()) return;
+    choice = null;
+    setTargeting(false);
+    ui.pack.select(null);
+    aimAt(state.angle);
+    ui.slider.focus({ preventScroll: true });
+  }
+
+  function slot(index) {
+    if (!canAim() || input.dragging()) return;
+    if (choice?.slot === index) return cancel();
+    const id = state.inventory[index];
+    const reason = itemUse.reason(state, index);
+    if (choice) cancel();
+    if (reason) return ui.pack.message(id ? items.catalog[id].action + ' ' + reason : reason);
+    if (id === 'clock') return ui.pack.askClock(index);
+    choice = { id, slot: index };
+    if (items.catalog[id].target) return retarget();
+    aimAt(state.angle);
+    ui.pack.select(aim.item);
+    ui.slider.focus({ preventScroll: true });
+  }
+
+  function retarget() {
+    if (!choice || !canAim() || !items.catalog[choice.id].target) return;
+    setTargeting(true);
+    choice.point = null;
+    aimAt(state.angle);
+    ui.pack.select(aim.item);
+    ui.scene.focus({ preventScroll: true });
+  }
+
+  function target(x, y, confirm) {
+    if (!targeting || !canAim()) return;
+    choice.point = itemUse.targetAt(state, choice.id, x, y);
+    aimAt(state.angle);
+    if (confirm && aim.item.ready) {
+      setTargeting(false);
+      ui.fire.disabled = false;
+      ui.slider.focus({ preventScroll: true });
+    }
+    ui.pack.select(aim.item, targeting);
+  }
+
+  function targetKey(key, fine) {
+    if (key === 'Enter' || key === ' ') {
+      if (choice.point) target(choice.point.x, choice.point.y, true);
+      return;
+    }
+    const last = choice.point;
+    if (choice.id === 'eraser') {
+      const foes = state.foes.filter(itemUse.erasable);
+      const current = foes.findIndex(foe => foe.x === last?.x && foe.y === last?.y);
+      const step = key === 'ArrowLeft' || key === 'ArrowUp' ? -1 : 1;
+      const next = foes[current < 0 ? 0 : (current + step + foes.length) % foes.length];
+      target(next.x, next.y, false);
+    } else {
+      const [dx, dy] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[key];
+      const step = fine ? 1 : 4;
+      target(clamp((last?.x ?? 160) + step * dx, 36, 284), clamp((last?.y ?? 90) + step * dy, 18, 168), false);
+    }
+  }
+
+  function animate(frame, finish) {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return finish();
+    const id = ++shotId;
+    const start = performance.now();
+    function tick(time) {
+      if (id !== shotId) return;
+      if (frame(Math.max(0, time - start))) animation = requestAnimationFrame(tick);
+      else finish();
+    }
+    animation = requestAnimationFrame(tick);
+  }
+
+  function rewind(index) {
+    const last = state.previous;
+    if (!history.rewind(state, index)) return;
+    state.phase = 'flow';
+    ui.lock(index);
+    animate(age => {
+      scene.drawRewind(last, Math.min(1, age / 540));
+      return age < 540;
+    }, () => {
+      state.phase = 'aim';
+      show(true, { used: 'clock' });
+      save();
+    });
+  }
+
   function shoot() {
-    if (state.phase !== 'aim' || input.dragging()) return;
+    if (!canAim() || input.dragging() || targeting) return;
     const hadFocus = document.activeElement === ui.slider || document.activeElement === ui.fire;
-    const thisShot = ++shotId;
     const shot = game.beginShot(state, aim);
-    const startTime = performance.now();
+    if (!shot) return;
     const length = aim.rays[0].len;
     const duration = clamp(length * 1.25, 340, 715);
     const moveAt = duration * Math.max(1, shot.lastEffect / length);
     const wait = shot.shields.length ? 520 : shot.freeze ? 420 : shot.steps.includes(2) ? 340 : 260;
-    ui.showShot(aim);
-
-    function finish() {
-      game.finishShot(state, shot);
-      show(hadFocus, shot);
-      save();
-    }
-
-    function frame(time) {
-      if (shotId !== thisShot) return;
-      const age = time - startTime;
-      if (age >= moveAt + wait) {
-        finish();
-        return;
-      }
+    ui.showShot(aim, state);
+    animate(age => {
+      if (age >= moveAt + wait) return false;
       const travel = age / duration * length;
       const step = clamp((age - moveAt) / wait, 0, 1);
       const progress = step * step * (3 - 2 * step);
       scene.drawShot(state, aim, shot, travel, progress);
-      animation = requestAnimationFrame(frame);
-    }
-
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) finish();
-    else animation = requestAnimationFrame(frame);
+      return true;
+    }, () => {
+      game.finishShot(state, shot);
+      show(hadFocus, shot);
+      save();
+    });
   }
 
   show();
   widget.subscribe(data => {
-    if (state.phase === 'flow' || input.dragging()) return;
+    if (state.phase === 'flow' || input.dragging() || root.querySelector('dialog[open]')) return;
     const next = widget.read(data);
     if (next && JSON.stringify(state) !== JSON.stringify(next)) {
       state = next;

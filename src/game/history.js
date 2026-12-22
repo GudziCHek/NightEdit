@@ -1,0 +1,31 @@
+'use strict';
+
+NightEdit.history = (() => {
+  // Один снимок без инвентаря, самого снимка и локальных записей Архива.
+  function capture(state, aim, shot) {
+    if (!state.inventory.includes('clock')) return null;
+    const { page, turn, round, hp, angle, foes } = state;
+    return {
+      page, turn, round, hp, angle,
+      foes: foes.map(foe => ({ ...foe })),
+      steps: shot.steps.map((n, i) => Number.isFinite(aim.hits[i]) ? null : n),
+    };
+  }
+
+  function available(state) {
+    const last = state.previous;
+    return state.phase === 'aim' && !state.rewound && last?.page === state.page
+      && last.turn + 1 === state.turn && last.round + 1 === state.round;
+  }
+
+  function rewind(state, slot) {
+    if (!available(state) || ![0, 1].includes(slot) || state.inventory[slot] !== 'clock') return false;
+    const { foes, hp, turn, round, angle } = state.previous;
+    state.inventory[slot] = null;
+    state.encounters = NightEdit.bestiary.pageKinds(state);
+    Object.assign(state, { foes, hp, turn, round, angle, previous: null, rewound: true });
+    return true;
+  }
+
+  return { capture, available, rewind };
+})();

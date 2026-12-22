@@ -3,18 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ночная правка · v0.2.1</title>
+  <title>Ночная правка · v0.3.0</title>
   <link rel="stylesheet" href="styles/game.css">
   <script defer src="src/content.js"></script>
   <script defer src="src/bestiary.js"></script>
+  <script defer src="src/items.js"></script>
+  <script defer src="src/item-collection.js"></script>
   <script defer src="src/game/enemies.js"></script>
+  <script defer src="src/game/history.js"></script>
+  <script defer src="src/game/inventory.js"></script>
+  <script defer src="src/game/items.js"></script>
   <script defer src="src/game/beam.js"></script>
   <script defer src="src/game/run.js"></script>
   <script defer src="src/render/pixels.js"></script>
   <script defer src="src/render/library.js"></script>
   <script defer src="src/render/icons.js"></script>
   <script defer src="src/render/enemies.js"></script>
+  <script defer src="src/render/items.js"></script>
+  <script defer src="src/render/effects.js"></script>
   <script defer src="src/render/scene.js"></script>
+  <script defer src="src/archive.js"></script>
+  <script defer src="src/pack.js"></script>
   <script defer src="src/ui.js"></script>
   <script defer src="src/input.js"></script>
   <script defer src="src/widget.js"></script>
@@ -47,31 +56,56 @@
               <div class="line" aria-live="polite"></div>
               <div class="relics"></div>
               <div class="note"></div>
+              <div class="loot-actions" hidden>
+                <button class="loot-back" type="button" hidden>Назад</button>
+                <button class="loot-skip" type="button">Пропустить</button>
+              </div>
               <button class="send again" type="button">Ещё забег</button>
             </div>
           </div>
         </div>
-        <div class="journal-bar">
+        <div class="pack-bar">
+          <div class="pack" role="group" aria-label="Инвентарь">
+            <button type="button" class="slot slot-one" aria-keyshortcuts="1"></button>
+            <button type="button" class="slot slot-two" aria-keyshortcuts="2"></button>
+          </div>
           <button type="button" class="journal-open" aria-haspopup="dialog">
             <canvas width="16" height="14" aria-hidden="true"></canvas>
-            Бестиарий <span class="tally"></span>
+            Архив
+            <span class="badge" aria-hidden="true" hidden>!</span>
           </button>
-          <div class="news" role="status" aria-atomic="true"></div>
         </div>
-        <aside class="guide" aria-label="Особые кляксы этого листа"></aside>
+        <div class="pack-info" hidden>
+          <span class="feedback" role="status" aria-atomic="true"></span>
+          <button type="button" class="retarget" hidden>Сменить цель</button>
+          <button type="button" class="cancel-item" hidden>Отмена</button>
+        </div>
       </div>
       <dialog class="journal" aria-labelledby="journal-title">
         <div class="journal-head">
           <div>
-            <h2 id="journal-title">Бестиарий</h2>
+            <h2 id="journal-title">Архив</h2>
+            <div class="tabs" role="group" aria-label="Раздел архива">
+              <button type="button" class="tab-foes">Бестиарий</button>
+              <button type="button" class="tab-items">Предметы</button>
+            </div>
             <span class="journal-progress"></span>
           </div>
-          <button type="button" class="journal-close" autofocus aria-label="Закрыть бестиарий">×</button>
+          <button type="button" class="journal-close" autofocus aria-label="Закрыть архив">×</button>
         </div>
+        <div class="journal-tip"></div>
         <ul class="entries"></ul>
       </dialog>
+      <dialog class="rewind" aria-labelledby="rewind-title">
+        <h2 id="rewind-title">Вернуть ход?</h2>
+        <p>Песочные часы исчезнут. Потраченные предметы не вернутся. Повторный выстрел пройдёт без предметов.</p>
+        <div>
+          <button type="button" class="back-clock" autofocus>Отмена</button>
+          <button type="button" class="send use-clock">Вернуть ход</button>
+        </div>
+      </dialog>
     </section>
-    <p>Направь луч щелчком по полю или ползунком и нажми «Выстрел». Каждая клякса за красной чертой стирает одно из трёх слов письма.</p>
+    <p>Направь луч по полю или ползунком. Каждая клякса за чертой стирает слово. Предметы — 1 и 2, отмена — Esc.</p>
   </main>
 </body>
 </html>

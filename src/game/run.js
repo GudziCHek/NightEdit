@@ -25,11 +25,16 @@ NightEdit.game = (() => {
     }));
     state.angle = [52, -24, 36][state.page];
     state.round = 0;
+    state.encounters = [];
+    state.previous = null;
+    state.reward = null;
+    state.rewound = false;
     state.phase = 'aim';
   }
 
   function start(run = 0, letter = 0) {
     const state = { version: 1, run, letter, page: 0, hp: 3, turn: 0, round: 0, perks: [] };
+    state.inventory = NightEdit.inventory.start();
     fillPage(state);
     return state;
   }
@@ -45,9 +50,9 @@ NightEdit.game = (() => {
     fillPage(state);
   }
 
-  function aimAt(state, angle) {
+  function aimAt(state, angle, choice = null) {
     state.angle = NightEdit.clamp(Math.round(angle * 2) / 2, -62, 62);
-    return NightEdit.predict(state);
+    return NightEdit.predict(state, choice);
   }
 
   // round — число завершённых ходов на листе, turn — за весь забег.
@@ -61,14 +66,28 @@ NightEdit.game = (() => {
 
   // До конца анимации оставляем все кляксы на исходных местах.
   function beginShot(state, aim) {
-    const freeze = isFrozen(state);
-    state.phase = 'flow';
+    if (state.phase !== 'aim') return null;
+    const { item } = aim;
+    if (item && (!item.ready || state.inventory[item.slot] !== item.id
+        || NightEdit.itemUse.reason(state, item.slot))) return null;
+    const freeze = isFrozen(state) || item?.id === 'candle';
     const shot = NightEdit.enemies.planTurn(state.foes, aim.hits, freeze);
+    state.previous = NightEdit.history.capture(state, aim, shot);
+    state.phase = 'flow';
+    if (item) {
+      state.inventory[item.slot] = null;
+      if (item.id === 'scroll') state.hp = Math.min(3, state.hp + 1);
+      shot.used = item.id;
+    }
     shot.blocks = aim.blocked.filter(Number.isFinite).length;
     return shot;
   }
 
   function finishShot(state, { remaining, drops }) {
+    if (state.phase !== 'flow') return;
+    state.rewound = false;
+    // Сохраняем виды до снятия целей с поля, включая последний выстрел.
+    state.encounters = NightEdit.bestiary.pageKinds(state);
     state.foes = remaining;
     state.turn++;
     state.round++;
@@ -76,6 +95,7 @@ NightEdit.game = (() => {
     if (state.hp === 0) state.phase = 'end';
     else if (state.foes.length) state.phase = 'aim';
     else state.phase = state.page === 2 ? 'end' : 'pick';
+    if (state.phase !== 'aim') state.previous = null;
   }
 
   return { start, restart, choosePower, aimAt, beginShot, finishShot, pageTurn, isFrozen };
