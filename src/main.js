@@ -3,7 +3,11 @@
 (() => {
   const { game, widget, clamp, itemUse, inventory, items, history } = NightEdit;
   const root = document.getElementById('nocturne-letters');
-  let state = widget.initial() || game.start();
+  let storage;
+  try { storage = window.localStorage; } catch { /* Вкладка без хранилища. */ }
+  const pages = NightEdit.pages.createHistory(storage);
+  let state = widget.initial() || game.start(0, 0, pages.next());
+  let currentPage;
   let aim;
   let choice = null;
   let targeting = false;
@@ -44,6 +48,11 @@
     shotId++;
     choice = null;
     setTargeting(false);
+    const pageKey = state.seed + '/' + state.page;
+    if (pageKey !== currentPage) {
+      if (!state.legacy) pages.remember(state.seed, state.page);
+      currentPage = pageKey;
+    }
     ui.showPage(state, shot);
     if (state.phase === 'aim') {
       aimAt(state.angle);
@@ -68,7 +77,7 @@
 
   function restart() {
     if (state.phase !== 'end') return;
-    state = game.restart(state);
+    state = game.restart(state, pages.next());
     show(true);
     save();
   }
@@ -169,7 +178,7 @@
     const hadFocus = document.activeElement === ui.slider || document.activeElement === ui.fire;
     const shot = game.beginShot(state, aim);
     if (!shot) return;
-    const length = aim.rays[0].len;
+    const length = aim.length;
     const duration = clamp(length * 1.25, 340, 715);
     const moveAt = duration * Math.max(1, shot.lastEffect / length);
     const wait = shot.shields.length ? 520 : shot.freeze ? 420 : shot.steps.includes(2) ? 340 : 260;

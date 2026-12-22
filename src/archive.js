@@ -3,14 +3,33 @@
 NightEdit.createArchive = function createArchive(q) {
   const panel = q('.journal');
   const open = q('.journal-open');
-  const enemies = q('.tab-foes');
-  const items = q('.tab-items');
   const list = q('.entries');
   let storage;
   try { storage = window.localStorage; } catch { /* Изолированная вкладка. */ }
   const book = NightEdit.bestiary.createJournal(storage);
   const collection = NightEdit.createCollection(storage);
-  let onItems = false;
+  const powers = NightEdit.createPowerCollection(storage);
+  const tabs = {
+    foes: {
+      button: q('.tab-foes'), ids: NightEdit.bestiary.kinds, source: book,
+      labels: ['Неизвестный вид', 'Вид встречен', '✦ Вид изучен'],
+      counts: ['Встречено', book.seen, 'Изучено', book.studied],
+      tip: 'Чтобы изучить встреченные виды, очисти лист, сохранив хотя бы одно слово.',
+    },
+    items: {
+      button: q('.tab-items'), ids: NightEdit.items.ids, source: collection,
+      labels: ['Не найден', 'Найден', '✦ Использован'],
+      counts: ['Найдено', collection.found, 'Использовано', collection.used],
+      tip: 'Возьми предмет, чтобы узнать его назначение. Примени его, чтобы открыть подробности.',
+    },
+    powers: {
+      button: q('.tab-powers'), ids: powers.ids, source: powers,
+      labels: ['Неизвестно', 'Обнаружено', '✦ Освоено'],
+      counts: ['Обнаружено', powers.found, 'Освоено', powers.mastered],
+      tip: 'Выбери усиление, чтобы открыть его. Спаси хотя бы одно слово в финале, чтобы освоить выбранные усиления.',
+    },
+  };
+  let active = 'foes';
 
   NightEdit.icons.stamp(open.querySelector('canvas'));
 
@@ -21,10 +40,11 @@ NightEdit.createArchive = function createArchive(q) {
 
   function portrait(id, hidden) {
     const icon = document.createElement('canvas');
-    icon.width = icon.height = 26;
+    icon.width = icon.height = active === 'powers' ? 24 : 26;
     icon.setAttribute('aria-hidden', 'true');
     const g = icon.getContext('2d');
-    if (onItems) NightEdit.drawItem(icon, id);
+    if (active === 'items') NightEdit.drawItem(icon, id);
+    else if (active === 'powers') NightEdit.icons.reward(icon, id);
     else NightEdit.createSprites(g)[id](13, 13);
     if (hidden) {
       g.globalCompositeOperation = 'source-in';
@@ -34,25 +54,18 @@ NightEdit.createArchive = function createArchive(q) {
     return icon;
   }
 
-  function render(showItems) {
-    onItems = showItems;
-    enemies.setAttribute('aria-pressed', String(!onItems));
-    items.setAttribute('aria-pressed', String(onItems));
-    const ids = onItems ? NightEdit.items.ids : NightEdit.bestiary.kinds;
-    const source = onItems ? collection : book;
-    const labels = onItems
-      ? { unknown: 'Не найден', seen: 'Найден', studied: '✦ Использован' }
-      : { unknown: 'Неизвестный вид', seen: 'Вид встречен', studied: '✦ Вид изучен' };
+  function render(name) {
+    active = name;
+    for (const [id, tab] of Object.entries(tabs)) {
+      tab.button.setAttribute('aria-pressed', String(id === name));
+    }
+    const { ids, source, counts, labels: [unknown, seen, studied], tip } = tabs[name];
+    const labels = { unknown, seen, studied };
+    const [first, found, second, completed] = counts;
     const total = '/' + ids.length;
-    q('.journal-progress').textContent = onItems
-      ? 'Найдено ' + collection.found.size + total + ' · Использовано ' + collection.used.size + total
-      : 'Встречено ' + book.seen.size + total + ' · Изучено ' + book.studied.size + total;
-    const tip = q('.journal-tip');
-    tip.hidden = (onItems ? collection.used : book.studied).size === ids.length;
-    tip.textContent = onItems
-      ? 'Возьми предмет, чтобы узнать его назначение. Примени его, чтобы открыть подробности.'
-      : 'Чтобы изучить встреченные виды, очисти лист, сохранив хотя бы одно слово.';
-
+    q('.journal-progress').textContent = first + ' ' + found.size + total + ' · ' + second + ' ' + completed.size + total;
+    q('.journal-tip').hidden = completed.size === ids.length;
+    q('.journal-tip').textContent = tip;
     list.replaceChildren();
     for (const id of ids) {
       const row = document.createElement('li');
@@ -63,7 +76,7 @@ NightEdit.createArchive = function createArchive(q) {
       row.dataset.stage = entry.stage;
       title.textContent = entry.name;
       status.textContent = labels[entry.stage];
-      if (!onItems && book.unread.has(id)) status.textContent = 'Новое · ' + status.textContent;
+      if (active === 'foes' && book.unread.has(id)) status.textContent = 'Новое · ' + status.textContent;
       title.append(status);
       info.append(title);
       if (entry.tier) {
@@ -81,24 +94,26 @@ NightEdit.createArchive = function createArchive(q) {
       row.append(portrait(id, entry.stage === 'unknown'), info);
       list.append(row);
     }
-    if (!onItems) book.markRead();
+    if (active === 'foes') book.markRead();
     badge();
     panel.scrollTop = 0;
   }
 
   open.addEventListener('click', () => {
     panel.showModal();
-    render(book.unread.size ? false : onItems);
+    render(book.unread.size ? 'foes' : active);
   });
-  enemies.addEventListener('click', () => render(false));
-  items.addEventListener('click', () => render(true));
+  for (const [name, tab] of Object.entries(tabs)) {
+    tab.button.addEventListener('click', () => render(name));
+  }
   q('.journal-close').addEventListener('click', () => panel.close());
 
   function update(state, spent) {
     book.observe(state);
     collection.observe(state.inventory, spent);
+    powers.observe(state);
     badge();
-    if (panel.open) render(onItems);
+    if (panel.open) render(active);
   }
 
   return { update, open, studied: book.studied };

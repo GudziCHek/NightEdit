@@ -2,7 +2,7 @@
 
 NightEdit.itemUse = (() => {
   const { catalog } = NightEdit.items;
-  const { radius, delay } = NightEdit.enemies;
+  const { delay } = NightEdit.enemies;
   const erasable = foe => !foe.guard && (!foe.kind || foe.kind === 'plain');
 
   function reason(state, slot) {
@@ -43,12 +43,13 @@ NightEdit.itemUse = (() => {
     if (!catalog[id].target) return item;
     const target = point && targetAt(state, id, point.x, point.y);
     if (!target) return { ...item, ready: false };
+    const radius = NightEdit.enemies.blastRadius(state.perks);
     const hits = state.foes.map((foe, i) => {
       if (id === 'eraser') return i === target.index ? 0 : Infinity;
       const d = Math.hypot(foe.x - target.x, foe.y - target.y);
       return d <= radius ? delay * d / radius : Infinity;
     });
-    return { ...item, target, hits, ready: hits.some(Number.isFinite) };
+    return { ...item, target, radius, hits, ready: hits.some(Number.isFinite) };
   }
 
   return { erasable, reason, targetAt, preview };

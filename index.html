@@ -3,12 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ночная правка · v0.3.0</title>
+  <title>Ночная правка · v0.3.1</title>
   <link rel="stylesheet" href="styles/game.css">
   <script defer src="src/content.js"></script>
   <script defer src="src/bestiary.js"></script>
   <script defer src="src/items.js"></script>
   <script defer src="src/item-collection.js"></script>
+  <script defer src="src/power-collection.js"></script>
+  <script defer src="src/game/verified.js"></script>
+  <script defer src="src/game/pages.js"></script>
   <script defer src="src/game/enemies.js"></script>
   <script defer src="src/game/history.js"></script>
   <script defer src="src/game/inventory.js"></script>
@@ -37,7 +40,7 @@
           <div class="identity"><canvas class="stamp" width="16" height="14" aria-hidden="true"></canvas>Ночная правка</div>
           <span class="level">Лист 1 / 3</span>
           <span class="turn" aria-live="polite">Ход 1</span>
-          <div class="charges"><span class="wordlabel">Слова</span><canvas class="letters" width="33" height="10" role="img" aria-label="Целы 3 слова из 3"></canvas></div>
+          <div class="charges"><span class="wordlabel">Слова</span><canvas class="wax" width="14" height="14" role="img" aria-label="Восковая печать защитит одно слово" title="Восковая печать защитит одно слово" hidden></canvas><canvas class="letters" width="33" height="10" role="img" aria-label="Целы 3 слова из 3"></canvas></div>
         </div>
         <div class="playarea">
           <div class="stage">
@@ -59,6 +62,10 @@
               <div class="loot-actions" hidden>
                 <button class="loot-back" type="button" hidden>Назад</button>
                 <button class="loot-skip" type="button">Пропустить</button>
+              </div>
+              <div class="summary" hidden>
+                <span class="seed"></span>
+                <button type="button" class="details-open" aria-haspopup="dialog">Итоги забега</button>
               </div>
               <button class="send again" type="button">Ещё забег</button>
             </div>
@@ -88,6 +95,7 @@
             <div class="tabs" role="group" aria-label="Раздел архива">
               <button type="button" class="tab-foes">Бестиарий</button>
               <button type="button" class="tab-items">Предметы</button>
+              <button type="button" class="tab-powers">Усиления</button>
             </div>
             <span class="journal-progress"></span>
           </div>
@@ -95,6 +103,17 @@
         </div>
         <div class="journal-tip"></div>
         <ul class="entries"></ul>
+      </dialog>
+      <dialog class="journal results" aria-labelledby="results-title">
+        <div class="journal-head">
+          <div>
+            <h2 id="results-title">Итоги забега</h2>
+            <span class="result-code"></span>
+          </div>
+          <button type="button" class="details-close" aria-label="Закрыть итоги" autofocus>×</button>
+        </div>
+        <dl class="stats"></dl>
+        <div class="record"></div>
       </dialog>
       <dialog class="rewind" aria-labelledby="rewind-title">
         <h2 id="rewind-title">Вернуть ход?</h2>

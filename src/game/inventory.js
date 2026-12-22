@@ -2,7 +2,7 @@
 
 NightEdit.inventory = (() => {
   const { catalog, tiers, ids } = NightEdit.items;
-  const { MIRROR, WIDE, PIERCE, FREEZE } = NightEdit.perk;
+  const { MIRROR, WIDE, PIERCE, FREEZE, TRIPLE, SEAL, FIRE, COLD } = NightEdit.perk;
 
   // Сначала выбираем редкость, затем один из доступных предметов этой редкости.
   function draw(pool, random, owned = []) {
@@ -19,12 +19,22 @@ NightEdit.inventory = (() => {
     return [draw(['candle', 'eraser', 'ink', 'clock'], random), null];
   }
 
-  function powers(page) {
-    return page === 0 ? [MIRROR, WIDE] : [PIERCE, FREEZE];
+  function group(page) {
+    return page === 0 ? [MIRROR, WIDE, TRIPLE, SEAL] : [PIERCE, FREEZE, FIRE, COLD];
   }
 
-  function offer(state, power, random = Math.random) {
-    if (state.phase !== 'pick' || state.page >= 2 || !powers(state.page).includes(power)) return false;
+  function powers(page, seed) {
+    const pool = group(page);
+    const roll = NightEdit.pages.random(seed, 4 + page);
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(roll() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    return pool.slice(0, 3);
+  }
+
+  function offer(state, power, random = NightEdit.pages.random(state.seed, 6 + state.page)) {
+    if (state.phase !== 'pick' || state.page >= 2 || !powers(state.page, state.seed).includes(power)) return false;
     const pool = ids.filter(id => {
       if (state.inventory.every(held => held === id)) return false;
       if (id === 'feather') return power !== PIERCE && !state.perks.includes(PIERCE);
@@ -54,5 +64,5 @@ NightEdit.inventory = (() => {
     return true;
   }
 
-  return { start, powers, offer, take };
+  return { start, group, powers, offer, take };
 })();

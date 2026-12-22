@@ -12,6 +12,7 @@ const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 for (const [, file] of html.matchAll(/<script defer src="([^"]+)"/g)) {
   if (file !== 'src/main.js') vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, { filename: file });
 }
+require('./classic.cjs')(vm.runInContext('NightEdit', context));
 const { game, inventory, itemUse, history, items, perk, createCollection, bestiary, widget } =
   vm.runInContext('NightEdit', context);
 

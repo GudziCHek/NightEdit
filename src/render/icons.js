@@ -2,7 +2,7 @@
 
 NightEdit.icons = (() => {
   const { ink, brass, butter, light, ice, garnet } = NightEdit.palette;
-  const { MIRROR, WIDE, PIERCE, FREEZE } = NightEdit.perk;
+  const { MIRROR, WIDE, PIERCE, FREEZE, TRIPLE, SEAL, FIRE, COLD } = NightEdit.perk;
 
   function stamp(canvas) {
     const { sprite } = NightEdit.createPixels(canvas.getContext('2d'));
@@ -47,6 +47,24 @@ NightEdit.icons = (() => {
     }
   }
 
+  function wax(canvas) {
+    const { sprite } = NightEdit.createPixels(canvas.getContext('2d'));
+    sprite(7, 7, [
+      '......y......',
+      '..yyyyhyyyy..',
+      'yyhrrrrrrrhyy',
+      'brrrwwwwrrrrb',
+      'brrwryyrwrrrb',
+      '.brwryyrwrrb.',
+      '.brrwyywrrrb.',
+      '..brrwwrrrb..',
+      '...brrrrrb...',
+      '....brrrb....',
+      '.....byb.....',
+      '......b......',
+    ], { y: butter, b: brass, r: garnet, h: light, w: '#ffb296' });
+  }
+
   function reward(canvas, id) {
     const g = canvas.getContext('2d');
     const { box, line, oval, glint } = NightEdit.createPixels(g);
@@ -73,6 +91,44 @@ NightEdit.icons = (() => {
       line(6, 18, 12, 12, light);
       glint(6, 7, 2, ice);
     }
+    if (id === TRIPLE) {
+      for (const dir of [-1, 0, 1]) {
+        const x = 12 + dir * 6;
+        const y = dir ? 9 : 6;
+        line(12, 19, x, y, dir ? ice : butter);
+        glint(x, y, 2, light);
+      }
+      box(11, 16, 3, 3, butter);
+    }
+    if (id === SEAL) {
+      oval(12, 12, 7, 7, brass);
+      oval(12, 12, 6, 6, garnet);
+      for (const d of [-1, 1]) {
+        line(12, 8, 12 + d * 4, 9, light);
+        line(12 + d * 4, 9, 12 + d * 3, 13, butter);
+        line(12 + d * 3, 13, 12, 16, butter);
+      }
+      glint(12, 11, 1, light);
+    }
+    if (id === FIRE) {
+      oval(12, 14, 6, 5, garnet);
+      for (let x = 8; x <= 16; x++) {
+        const h = [6, 5, 6, 8, 10, 7, 5, 4, 6][x - 8];
+        box(x, 15 - h, 1, h, '#ff7142');
+      }
+      oval(12, 15, 3, 3, butter);
+      glint(12, 14, 2, light);
+      glint(16, 7, 1, butter);
+    }
+    if (id === COLD) {
+      for (const d of [-1, 1]) {
+        line(12, 5, 12 + d * 7, 8, ice);
+        line(12 + d * 7, 8, 12 + d * 5, 15, '#568bc4');
+        line(12 + d * 5, 15, 12, 19, ice);
+        line(9, 12 + d * 3, 15, 12 - d * 3, light);
+      }
+      glint(12, 12, 4, ice);
+    }
     if (id === FREEZE) {
       box(8, 5, 9, 10, garnet);
       box(8, 5, 9, 2, butter);
@@ -84,5 +140,5 @@ NightEdit.icons = (() => {
     }
   }
 
-  return { stamp, seals, reward };
+  return { stamp, seals, wax, reward };
 })();

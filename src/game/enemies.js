@@ -13,7 +13,7 @@ NightEdit.enemies = (() => {
 
   // У каждой цели одно время гибели, даже если в неё попали два луча
   // и несколько взрывов. Сначала обрабатываем ближайший по времени взрыв.
-  function detonate(foes, direct) {
+  function detonate(foes, direct, reach = radius) {
     const hits = direct.slice();
     const spent = new Set();
     while (true) {
@@ -28,14 +28,14 @@ NightEdit.enemies = (() => {
       if (next === -1) return hits;
       spent.add(next);
       foes.forEach((foe, i) => {
-        if (distance(foes[next], foe) <= radius) hits[i] = Math.min(hits[i], earliest + delay);
+        if (distance(foes[next], foe) <= reach) hits[i] = Math.min(hits[i], earliest + delay);
       });
     }
   }
 
   // Обрабатываем ряды от красной черты к верхнему краю поля.
   // Две капли могут делить клетку, но не пропускают через себя другие кляксы.
-  function movement(foes, hits, freeze) {
+  function movement(foes, hits, freeze, chilled) {
     const steps = foes.map(() => 0);
     if (freeze) return steps;
     const occupied = new Set();
@@ -52,7 +52,7 @@ NightEdit.enemies = (() => {
         steps[i] = sharedSteps.get(start);
         continue;
       }
-      const speed = killed ? 0 : foe.kind === 'swift' ? 2 : 1;
+      const speed = killed || chilled[i] ? 0 : foe.kind === 'swift' ? 2 : 1;
       let y = foe.y;
       while (steps[i] < speed && !occupied.has(cell(y + row))) {
         y += row;
@@ -89,8 +89,8 @@ NightEdit.enemies = (() => {
 
   // Все изменения собираем на копиях. Рендер использует исходные позиции
   // до окончания выстрела, а затем игра принимает уже рассчитанный результат.
-  function planTurn(foes, hits, freeze) {
-    const steps = movement(foes, hits, freeze);
+  function planTurn(foes, hits, freeze, chilled = []) {
+    const steps = movement(foes, hits, freeze, chilled);
     const remaining = [];
     const births = [];
     let drops = 0;
@@ -111,11 +111,19 @@ NightEdit.enemies = (() => {
       }
       const y = foe.y + row * steps[i];
       if (y >= line) drops++;
-      else remaining.push({ ...foe, y });
+      else {
+        const next = { ...foe, y };
+        if (chilled[i]) next.coldSpent = true;
+        remaining.push(next);
+      }
     });
     const shields = protect(remaining);
-    return { steps, remaining, births, shields, drops, lastEffect, freeze };
+    return { steps, remaining, births, shields, drops, lastEffect, freeze, chilled };
   }
 
-  return { detonate, planTurn, radius, delay, row, line };
+  function blastRadius(perks) {
+    return perks.includes(NightEdit.perk.FIRE) ? radius * 1.5 : radius;
+  }
+
+  return { detonate, planTurn, radius, blastRadius, delay, row, line };
 })();

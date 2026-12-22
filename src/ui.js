@@ -2,7 +2,7 @@
 
 NightEdit.createUI = function createUI(root, actions) {
   const { powers, mail } = NightEdit.content;
-  const { PIERCE, FREEZE } = NightEdit.perk;
+  const { PIERCE, FREEZE, COLD, FIRE } = NightEdit.perk;
   const q = selector => root.querySelector(selector);
   const scene = q('.scene');
   const slider = q('input');
@@ -19,6 +19,13 @@ NightEdit.createUI = function createUI(root, actions) {
   let pending = null;
 
   NightEdit.icons.stamp(q('.stamp'));
+  NightEdit.icons.wax(q('.wax'));
+  const details = q('.results');
+  q('.details-open').addEventListener('click', () => {
+    details.showModal();
+    details.scrollTop = 0;
+  });
+  q('.details-close').addEventListener('click', () => details.close());
   q('.loot-skip').addEventListener('click', () => actions.take(null));
   lootBack.addEventListener('click', () => {
     pending = null;
@@ -34,7 +41,9 @@ NightEdit.createUI = function createUI(root, actions) {
     if (shot.freeze) events.push('Заморозка');
     const { blocks } = shot;
     if (blocks) events.push(blocks === 1 ? 'Броня выдержала удар' : 'Ударов по броне · ' + blocks);
-    if (shot.drops) events.push('Потеряно слов · ' + shot.drops);
+    if (shot.chilled.some(Boolean)) events.push('Лёд сковал броню');
+    if (shot.saved) events.push('Печать спасла слово');
+    if (shot.drops > shot.saved) events.push('Потеряно слов · ' + (shot.drops - shot.saved));
     return events.length ? 'Итог хода ' + state.round + ' · ' + events.join(' · ') : '';
   }
 
@@ -47,6 +56,8 @@ NightEdit.createUI = function createUI(root, actions) {
     } else if (state.perks.includes(FREEZE)) {
       hint.textContent = NightEdit.game.isFrozen(state) ? '❄ Кляксы замрут' : 'Заморозка на ' + (NightEdit.game.pageTurn(state) + 1) + '-м ходу';
     } else if (state.perks.includes(PIERCE)) hint.textContent = 'Луч пробивает броню';
+    else if (state.perks.includes(COLD) && aim.chilled.some(Boolean)) hint.textContent = '❄ Первый блок остановит кляксу';
+    else if (state.perks.includes(FIRE)) hint.textContent = 'Радиус взрыва +50%';
     else if (archive.studied.has('guard') && state.page) hint.textContent = 'По броне рикошетом';
     else hint.textContent = '';
     slider.setAttribute('aria-valuetext', state.angle + '°. Под ударом ' + aim.n + ' из ' + state.foes.length);
@@ -80,6 +91,7 @@ NightEdit.createUI = function createUI(root, actions) {
     q('.turn').textContent = (frozen ? '❄ ' : '') + 'Ход ' + NightEdit.game.pageTurn(state);
     q('.turn').classList.toggle('frozen', frozen);
     NightEdit.icons.seals(q('.letters'), state.hp);
+    q('.wax').hidden = !state.seal;
     archive.open.disabled = false;
     archive.update(state, shot?.used);
     pack.refresh(state);
@@ -131,7 +143,8 @@ NightEdit.createUI = function createUI(root, actions) {
       ? 'За следующей страницей слышен тихий звон металла.'
       : 'Впереди последний лист. Оба усиления работают вместе.';
 
-    const choices = NightEdit.inventory.powers(state.page);
+    options.classList.add('three');
+    const choices = NightEdit.inventory.powers(state.page, state.seed);
     for (const index of choices) {
       const button = document.createElement('button');
       button.type = 'button';
@@ -170,6 +183,52 @@ NightEdit.createUI = function createUI(root, actions) {
     again.textContent = hp === 3 ? 'Следующее письмо' : 'Спасти все слова';
   }
 
+  function showStats(state) {
+    const { stats, hp, page, turn, perks } = state;
+    const code = state.legacy ? 'Забег из 0.3.0' : 'Сид · ' + String(state.seed).padStart(9, '0');
+    q('.seed').textContent = code;
+    q('.result-code').textContent = code;
+    const list = q('.stats');
+    list.replaceChildren();
+    for (const [label, value] of [
+      ['Пройдено листов', (page + (hp ? 1 : 0)) + ' / 3'],
+      ['Сохранено слов', hp + ' / 3'],
+      ['Выстрелов', turn],
+      ['Клякс уничтожено', stats.killed],
+      ['Рекорд за выстрел', stats.best],
+      ['Взрывов', stats.explosions],
+      ['Предметов использовано', stats.used.length],
+      ['Ударов по броне', stats.blocks],
+    ]) {
+      const term = document.createElement('dt');
+      const number = document.createElement('dd');
+      term.textContent = label;
+      number.textContent = value;
+      list.append(term, number);
+    }
+    const record = q('.record');
+    record.replaceChildren();
+    for (const [title, ids, draw, name] of [
+      ['Усиления', perks, NightEdit.icons.reward, id => powers[id][0]],
+      ['Предметы', stats.used, NightEdit.drawItem, id => NightEdit.items.catalog[id].name],
+    ]) {
+      const header = document.createElement('strong');
+      header.textContent = title;
+      record.append(header);
+      if (!ids.length) record.append('—');
+      for (const id of ids) {
+        const tag = document.createElement('span');
+        const icon = document.createElement('canvas');
+        icon.width = icon.height = draw === NightEdit.drawItem ? 26 : 24;
+        icon.setAttribute('aria-hidden', 'true');
+        draw(icon, id);
+        tag.append(icon, name(id));
+        record.append(tag);
+      }
+    }
+    if (state.legacy) record.append('Часть статистики доступна только с момента обновления.');
+  }
+
   function showCover(state, focus) {
     const loot = state.phase === 'loot';
     const end = state.phase === 'end';
@@ -179,7 +238,9 @@ NightEdit.createUI = function createUI(root, actions) {
     options.classList.remove('three');
     again.hidden = !end;
     q('.loot-actions').hidden = !loot;
-    slip.classList.toggle('wide-slip', loot);
+    q('.summary').hidden = !end;
+    if (end) showStats(state);
+    slip.classList.toggle('wide-slip', !end);
     if (loot) showLoot(state);
     else if (end) showEnding(state);
     else showPowers(state);

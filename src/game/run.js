@@ -1,28 +1,16 @@
 'use strict';
 
 NightEdit.game = (() => {
-  const { layouts, mail } = NightEdit.content;
-  const { FREEZE } = NightEdit.perk;
+  const { mail } = NightEdit.content;
+  const { FREEZE, SEAL } = NightEdit.perk;
+
+  function newStats() {
+    return { killed: 0, best: 0, explosions: 0, blocks: 0, used: [] };
+  }
 
   function fillPage(state) {
-    const { slots: base, guards, types } = layouts[state.page];
-    const slots = base.slice();
-    if (state.run > 0) {
-      for (let i = 0; i < 5; i++) {
-        const a = Math.floor(Math.random() * slots.length);
-        const row = Math.floor(slots[a] / 10);
-        const b = row * 10 + Math.floor(Math.random() * 7);
-        if (!slots.includes(b)) slots[a] = b;
-      }
-    }
-
-    state.foes = slots.map((position, i) => ({
-      x: 64 + 32 * (position % 10),
-      y: 34 + 28 * Math.floor(position / 10),
-      kind: types[base[i]] || 'plain',
-      guard: guards.includes(base[i]),
-      style: (i + state.page) % 2,
-    }));
+    state.foes = NightEdit.pages.layout(state.seed, state.page);
+    state.seal = state.perks.includes(SEAL);
     state.angle = [52, -24, 36][state.page];
     state.round = 0;
     state.encounters = [];
@@ -30,18 +18,30 @@ NightEdit.game = (() => {
     state.reward = null;
     state.rewound = false;
     state.phase = 'aim';
+    // Не оставляем прицел на пустом направлении после перемешивания.
+    if (!NightEdit.predict(state).n) {
+      for (let half = 0; half <= 124; half++) {
+        state.angle = half / 2;
+        if (NightEdit.predict(state).n) break;
+        if (!half) continue;
+        state.angle = -state.angle;
+        if (NightEdit.predict(state).n) break;
+      }
+    }
   }
 
-  function start(run = 0, letter = 0) {
+  function start(run = 0, letter = 0, seed = NightEdit.pages.next()) {
     const state = { version: 1, run, letter, page: 0, hp: 3, turn: 0, round: 0, perks: [] };
-    state.inventory = NightEdit.inventory.start();
+    state.seed = seed;
+    state.stats = newStats();
+    state.inventory = NightEdit.inventory.start(NightEdit.pages.random(seed, 3));
     fillPage(state);
     return state;
   }
 
-  function restart(state) {
+  function restart(state, seed) {
     const letter = (state.letter + (state.hp === 3 ? 1 : 0)) % mail.length;
-    return start(state.run + 1, letter);
+    return start(state.run + 1, letter, seed);
   }
 
   function choosePower(state, index) {
@@ -71,7 +71,11 @@ NightEdit.game = (() => {
     if (item && (!item.ready || state.inventory[item.slot] !== item.id
         || NightEdit.itemUse.reason(state, item.slot))) return null;
     const freeze = isFrozen(state) || item?.id === 'candle';
-    const shot = NightEdit.enemies.planTurn(state.foes, aim.hits, freeze);
+    const shot = NightEdit.enemies.planTurn(state.foes, aim.hits, freeze, aim.chilled);
+    shot.saved = state.seal && shot.drops > 0 ? 1 : 0;
+    shot.killed = aim.n;
+    shot.explosions = state.foes.filter((foe, i) => foe.kind === 'bomb' && Number.isFinite(aim.hits[i])).length
+      + (item?.id === 'ink' ? 1 : 0);
     state.previous = NightEdit.history.capture(state, aim, shot);
     state.phase = 'flow';
     if (item) {
@@ -83,7 +87,8 @@ NightEdit.game = (() => {
     return shot;
   }
 
-  function finishShot(state, { remaining, drops }) {
+  function finishShot(state, shot) {
+    const { remaining, drops, saved } = shot;
     if (state.phase !== 'flow') return;
     state.rewound = false;
     // Сохраняем виды до снятия целей с поля, включая последний выстрел.
@@ -91,12 +96,19 @@ NightEdit.game = (() => {
     state.foes = remaining;
     state.turn++;
     state.round++;
-    state.hp = Math.max(0, state.hp - drops);
+    if (saved) state.seal = false;
+    state.hp = Math.max(0, state.hp - drops + saved);
+    const stats = state.stats;
+    stats.killed += shot.killed;
+    stats.best = Math.max(stats.best, shot.killed);
+    stats.blocks += shot.blocks;
+    stats.explosions += shot.explosions;
+    if (shot.used) stats.used.push(shot.used);
     if (state.hp === 0) state.phase = 'end';
     else if (state.foes.length) state.phase = 'aim';
     else state.phase = state.page === 2 ? 'end' : 'pick';
     if (state.phase !== 'aim') state.previous = null;
   }
 
-  return { start, restart, choosePower, aimAt, beginShot, finishShot, pageTurn, isFrozen };
+  return { start, restart, choosePower, aimAt, beginShot, finishShot, pageTurn, isFrozen, newStats };
 })();

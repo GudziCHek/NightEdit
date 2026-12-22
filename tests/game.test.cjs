@@ -8,11 +8,12 @@ const vm = require('node:vm');
 
 // Загружаем тот же код, что и браузер, без DOM и Canvas.
 const context = vm.createContext({});
-for (const name of ['content.js', 'bestiary.js', 'items.js', 'game/enemies.js',
+for (const name of ['content.js', 'bestiary.js', 'items.js', 'game/pages.js', 'game/enemies.js',
   'game/history.js', 'game/inventory.js', 'game/items.js', 'game/beam.js', 'game/run.js', 'widget.js']) {
   const script = fs.readFileSync(path.join(__dirname, '../src', name), 'utf8');
   vm.runInContext(script, context, { filename: name });
 }
+require('./classic.cjs')(vm.runInContext('NightEdit', context));
 const { game, perk, enemies, widget, predict, bestiary } = vm.runInContext('NightEdit', context);
 
 function shoot(state, angle) {

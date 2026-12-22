@@ -852,3 +852,100 @@ p {
     height: 44px;
   }
 }
+
+/* Восковая печать, сид и итоги */
+#nocturne-letters .wax {
+  width: 22px;
+  height: 22px;
+}
+
+#nocturne-letters .summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  width: 100%;
+  border-top: 1px solid var(--hair);
+  padding-top: 10px;
+}
+
+#nocturne-letters .seed,
+#nocturne-letters .result-code {
+  font: 600 14px/1.5 Consolas, monospace;
+  color: var(--brass);
+  user-select: all;
+}
+
+#nocturne-letters .details-open,
+#nocturne-letters .details-close {
+  padding: 6px 12px;
+  min-height: 36px;
+  background: transparent;
+  border: 1px solid var(--hair);
+  border-radius: 8px;
+  color: var(--glint);
+  font-size: 13px;
+}
+
+#nocturne-letters .details-close {
+  min-width: 40px;
+  font-size: 22px;
+}
+
+#nocturne-letters .details-open:hover,
+#nocturne-letters .details-close:hover {
+  border-color: var(--brass);
+  background: #493245;
+}
+
+#nocturne-letters .stats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin: 6px 18px 0;
+  font-size: 14px;
+}
+
+#nocturne-letters .stats > * {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--hair);
+}
+
+#nocturne-letters .stats dd {
+  margin: 0;
+  font-weight: 650;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--glint);
+}
+
+#nocturne-letters .record {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 8px 18px 18px;
+  font-size: 13px;
+}
+
+#nocturne-letters .record strong {
+  width: 100%;
+  margin-top: 6px;
+  font: bold 17px/1.25 Georgia, serif;
+  color: var(--glint);
+}
+
+#nocturne-letters .record span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@container (max-width: 540px) {
+  #nocturne-letters .wax { width: 18px; height: 18px; }
+  #nocturne-letters .tabs { gap: 4px; }
+  #nocturne-letters .tabs button { font-size: 12px; padding: 4px 6px; }
+  #nocturne-letters .journal-head { gap: 6px; }
+  #nocturne-letters .journal-close { align-self: flex-start; }
+  #nocturne-letters .stats { font-size: 13px; margin: 4px 12px; }
+}

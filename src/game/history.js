@@ -6,7 +6,11 @@ NightEdit.history = (() => {
     if (!state.inventory.includes('clock')) return null;
     const { page, turn, round, hp, angle, foes } = state;
     return {
-      page, turn, round, hp, angle,
+      page, turn, round, hp, angle, seal: state.seal,
+      counters: {
+        killed: state.stats.killed, best: state.stats.best,
+        explosions: state.stats.explosions, blocks: state.stats.blocks,
+      },
       foes: foes.map(foe => ({ ...foe })),
       steps: shot.steps.map((n, i) => Number.isFinite(aim.hits[i]) ? null : n),
     };
@@ -21,6 +25,9 @@ NightEdit.history = (() => {
   function rewind(state, slot) {
     if (!available(state) || ![0, 1].includes(slot) || state.inventory[slot] !== 'clock') return false;
     const { foes, hp, turn, round, angle } = state.previous;
+    state.seal = state.previous.seal ?? false;
+    Object.assign(state.stats, state.previous.counters);
+    state.stats.used.push('clock');
     state.inventory[slot] = null;
     state.encounters = NightEdit.bestiary.pageKinds(state);
     Object.assign(state, { foes, hp, turn, round, angle, previous: null, rewound: true });

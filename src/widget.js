@@ -10,6 +10,7 @@ NightEdit.widget = (() => {
         words: state.hp,
         upgrades: state.perks.map(i => NightEdit.content.powers[i][0]),
         turns: state.turn,
+        seed: state.seed,
         items: state.inventory.map(id => id ? NightEdit.items.catalog[id].name : null),
       },
       privateContent: { nocturne: JSON.parse(JSON.stringify(state)) },
@@ -20,6 +21,7 @@ NightEdit.widget = (() => {
     const kinds = ['plain', 'bomb', 'split', 'small', 'swift', 'healer'];
     return Array.isArray(foes) && foes.length <= 21 && foes.every(foe =>
       Number.isFinite(foe?.x) && Number.isFinite(foe.y)
+      && (foe.coldSpent === undefined || typeof foe.coldSpent === 'boolean')
       && (foe.kind === undefined || kinds.includes(foe.kind)));
   }
 
@@ -35,9 +37,13 @@ NightEdit.widget = (() => {
       || previous.steps.length !== previous.foes.length
       || previous.steps.some(n => ![null, 0, 1, 2].includes(n)))) return false;
     if (state.phase !== 'loot') return reward == null;
-    return state.page < 2 && NightEdit.inventory.powers(state.page).includes(reward?.power)
+    return state.page < 2 && NightEdit.inventory.group(state.page).includes(reward?.power)
       && Array.isArray(reward.choices) && reward.choices.length === 3
       && new Set(reward.choices).size === 3 && reward.choices.every(id => ids.includes(id));
+  }
+
+  function validCounters(stats) {
+    return ['killed', 'best', 'explosions', 'blocks'].every(key => Number.isSafeInteger(stats?.[key]) && stats[key] >= 0);
   }
 
   function read(data) {
@@ -52,7 +58,13 @@ NightEdit.widget = (() => {
       || v.encounters.length > NightEdit.bestiary.kinds.length
       || v.encounters.some(kind => !NightEdit.bestiary.kinds.includes(kind)))) return null;
     if (!Array.isArray(v.perks) || v.perks.length !== v.page) return null;
-    if (v.perks.some(n => ![0, 1, 2, 3].includes(n))) return null;
+    if (v.perks.some((n, i) => !NightEdit.inventory.group(i).includes(n))) return null;
+    if (v.seed !== undefined && (!Number.isInteger(v.seed) || v.seed < 0 || v.seed >= 1e9)) return null;
+    if (v.seal !== undefined && typeof v.seal !== 'boolean') return null;
+    if (v.previous?.seal !== undefined && typeof v.previous.seal !== 'boolean') return null;
+    if (v.previous?.counters !== undefined && !validCounters(v.previous.counters)) return null;
+    if (v.stats !== undefined && (!validCounters(v.stats) || !Array.isArray(v.stats.used)
+      || v.stats.used.length > 3 || v.stats.used.some(id => !NightEdit.items.ids.includes(id)))) return null;
     if (v.phase === 'pick' && v.page === 2) return null;
     const state = JSON.parse(JSON.stringify(v));
     // Не выдаём новую случайную вещь при каждом восстановлении старого забега.
@@ -60,6 +72,13 @@ NightEdit.widget = (() => {
     state.previous ??= null;
     state.reward ??= null;
     state.rewound ??= false;
+    // Для уже начатого в 0.3.0 письма известна только часть истории.
+    if (state.seed === undefined) {
+      state.seed = 0;
+      state.legacy = true;
+    }
+    state.stats ??= NightEdit.game.newStats();
+    state.seal ??= false;
     return state;
   }
 

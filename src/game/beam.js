@@ -2,7 +2,7 @@
 
 // Одна и та же траектория используется для прицела и для выстрела.
 NightEdit.predict = (() => {
-  const { MIRROR, WIDE, PIERCE } = NightEdit.perk;
+  const { MIRROR, WIDE, PIERCE, TRIPLE, COLD } = NightEdit.perk;
 
   function path(degrees) {
     let x = 160;
@@ -35,7 +35,11 @@ NightEdit.predict = (() => {
     const item = NightEdit.itemUse.preview(state, choice);
     const rays = [path(angle)];
     if (perks.includes(MIRROR) && angle !== 0) rays.push(path(-angle));
-    const range = perks.includes(WIDE) ? 18 : 10;
+    if (perks.includes(TRIPLE)) {
+      for (const offset of [-8, 8]) rays.push({ ...path(angle + offset), thin: true });
+    }
+    const length = Math.max(...rays.map(ray => ray.len));
+    const radius = NightEdit.enemies.blastRadius(perks);
 
     // Удар по броне не останавливает луч. Позже та же цель может погибнуть.
     const blocked = foes.map(() => Infinity);
@@ -43,6 +47,7 @@ NightEdit.predict = (() => {
     const direct = foes.map((foe, index) => {
       let first = Infinity;
       for (const ray of rays) {
+        const range = ray.thin ? 6 : perks.includes(WIDE) ? 18 : 10;
         ray.legs.forEach(({ x, y, vx, vy, d, len }, i) => {
           const dx = foe.x - x;
           const dy = foe.y - y;
@@ -59,12 +64,14 @@ NightEdit.predict = (() => {
     // Смешиваем времена до запуска цепочек. Даже при совпадении трёх
     // источников у Двойника остаётся одна гибель и ровно две капли.
     const impact = item?.hits ? direct.map((at, i) => Math.min(at, item.hits[i])) : direct;
-    const hits = NightEdit.enemies.detonate(foes, impact);
+    const hits = NightEdit.enemies.detonate(foes, impact, radius);
     const n = hits.filter(Number.isFinite).length;
     // Взрыв или второй луч могли уничтожить кляксу до удара по щиту.
     blocked.forEach((at, i) => {
       if (at >= hits[i]) blocked[i] = Infinity;
     });
-    return { rays, hits, n, direct, blocked, item };
+    const chilled = perks.includes(COLD) ? foes.map((foe, i) =>
+      !foe.coldSpent && Number.isFinite(blocked[i]) && !Number.isFinite(hits[i])) : [];
+    return { rays, hits, n, direct, blocked, item, chilled, radius, length };
   };
 })();

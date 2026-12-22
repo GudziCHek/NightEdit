@@ -97,7 +97,7 @@ NightEdit.createScene = function createScene(canvas) {
     for (const ray of aim.rays) {
       ray.legs.forEach(({ x, y, vx, vy, d }, j) => {
         const color = aim.item?.id === 'feather' ? '#e2efff' : j || state.perks.includes(PIERCE) ? butter : ice;
-        if (state.perks.includes(WIDE)) {
+        if (!ray.thin && state.perks.includes(WIDE)) {
           g.save();
           g.globalAlpha = 0.085;
           g.lineWidth = 17;
@@ -109,6 +109,10 @@ NightEdit.createScene = function createScene(canvas) {
           g.restore();
         }
         for (let z = 1; z < d; z += 5) {
+          if (ray.thin) {
+            dot(x + vx * z, y + vy * z, color);
+            continue;
+          }
           box(x + vx * z - 1, y + vy * z - 1, 2, 2, color);
           dot(x + vx * z - 1, y + vy * z - 1, light);
         }
@@ -122,7 +126,7 @@ NightEdit.createScene = function createScene(canvas) {
     state.foes.forEach((foe, i) => {
       const hit = Number.isFinite(aim.hits[i]);
       enemy(foe, hit, 1, !Number.isFinite(aim.direct[i]));
-      if (frozen && !hit) frost(foe, 0.9);
+      if ((frozen || aim.chilled[i]) && !hit) frost(foe, 0.9);
       if (Number.isFinite(aim.blocked[i])) glint(foe.x, foe.y + 6, 3, butter);
     });
     effects.preview(state.foes, aim.item);
@@ -145,10 +149,10 @@ NightEdit.createScene = function createScene(canvas) {
     if (t < 0.55) glint(foe.x, foe.y, round(8 * (1 - t)), light);
   }
 
-  function blast(foe, delta) {
+  function blast(foe, delta, reach) {
     if (delta > 170) return;
     const age = delta / 170;
-    const radius = rules.radius * Math.min(1, delta / rules.delay);
+    const radius = reach * Math.min(1, delta / rules.delay);
     g.save();
     g.globalAlpha = 1 - age;
     glow(foe.x, foe.y, 24 + radius, '#ff631f88');
@@ -190,7 +194,7 @@ NightEdit.createScene = function createScene(canvas) {
       if (i > 0 && z < 56) glint(x, y, Math.ceil(5 * (1 - z / 56)), light);
       for (let t = Math.max(0, z - 48); t <= Math.min(d, z); t++) {
         const alpha = 1 - (z - t) / 50;
-        const w = round(alpha * (perks.includes(WIDE) ? 4 : 2));
+        const w = round(alpha * (ray.thin ? 1 : perks.includes(WIDE) ? 4 : 2));
         g.globalAlpha = alpha;
         box(x + vx * t - w, y + vy * t - w, w * 2 + 1, w * 2 + 1, color);
       }
@@ -198,7 +202,7 @@ NightEdit.createScene = function createScene(canvas) {
       if (z <= d) {
         const h = x + vx * z;
         const k = y + vy * z;
-        const radius = perks.includes(WIDE) ? 5 : 3;
+        const radius = ray.thin ? 2 : perks.includes(WIDE) ? 5 : 3;
         glow(h, k, 14, silver ? '#b5cfff99' : '#ffc78070');
         if (silver) glint(h - 5 * vx + 4, k - 5 * vy, 3, '#fff');
         oval(h, k, radius, radius, light);
@@ -213,7 +217,7 @@ NightEdit.createScene = function createScene(canvas) {
       const delta = travel - aim.hits[i];
       if (delta >= 0) {
         if (shot.used === 'eraser' && aim.item.target.index === i) effects.erase(foe, delta / 185);
-        else if (foe.kind === 'bomb') blast(foe, delta);
+        else if (foe.kind === 'bomb') blast(foe, delta, aim.radius);
         else burst(foe, delta / 170);
         return;
       }
@@ -241,9 +245,15 @@ NightEdit.createScene = function createScene(canvas) {
       if (travel >= aim.hits[i]) return;
       const age = (travel - aim.blocked[i]) / 195;
       if (age >= 0 && age < 1) block(foe, age);
-      if (shot.freeze) frost(foe, 0.65 + 0.35 * pulse, pulse);
+      if (shot.freeze || (shot.chilled[i] && age >= 0)) {
+        frost(foe, 0.65 + 0.35 * pulse, pulse);
+        if (shot.chilled[i]) glint(foe.x, foe.y - 7, 3, ice);
+      }
     });
-    if (shot.drops && progress > 0.7) box(34, 166, 253, 2, '#ff726d');
+    if (shot.drops && progress > 0.7) {
+      box(34, 166, 253, 2, shot.saved ? butter : '#ff726d');
+      if (shot.saved) glint(160, 166, 6, light);
+    }
   }
 
   function drawRewind(last, t) {

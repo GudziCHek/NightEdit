@@ -3,7 +3,7 @@
 NightEdit.createEffects = function createEffects(g) {
   const { dot, box, line, oval, glint, glow } = NightEdit.createPixels(g);
   const { butter, light, ice } = NightEdit.palette;
-  const { radius, delay, row } = NightEdit.enemies;
+  const { delay, row } = NightEdit.enemies;
 
   function ring(x, y, r, color, dashed) {
     for (let i = 0; i < 144; i++) {
@@ -15,7 +15,7 @@ NightEdit.createEffects = function createEffects(g) {
 
   function preview(foes, item) {
     if (!item) return;
-    const { id, target } = item;
+    const { id, target, radius } = item;
     if (id === 'eraser') {
       foes.forEach((foe, i) => {
         if (!NightEdit.itemUse.erasable(foe)) return;
@@ -58,7 +58,7 @@ NightEdit.createEffects = function createEffects(g) {
     g.globalAlpha = 1 - t * t;
     if (item.id === 'ink') {
       const { x, y } = item.target;
-      const r = radius * Math.min(1, travel / delay);
+      const r = item.radius * Math.min(1, travel / delay);
       glow(x, y, 28 + r, '#bd43ff99');
       ring(x, y, r, '#d994ff', false);
       for (let i = 0; i < 18; i++) {
