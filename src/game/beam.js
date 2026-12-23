@@ -4,7 +4,8 @@
 NightEdit.predict = (() => {
   const { MIRROR, WIDE, PIERCE, TRIPLE, COLD } = NightEdit.perk;
 
-  function path(degrees, wall, scars) {
+  function path(degrees, wall, scars, scarf = false) {
+    let golden;
     let x = 160;
     let y = 168;
     let vx = Math.sin(degrees * Math.PI / 180);
@@ -22,17 +23,17 @@ NightEdit.predict = (() => {
       y += vy * d;
       len += d;
 
-      if ((wall && Math.abs(x - wall.x) < 1e-6 && Math.abs(y - wall.y) <= NightEdit.binder.wallRadius)
-        || scars?.some(s => Math.abs(x - s.x) < 1e-6 && Math.abs(y - s.y) <= NightEdit.binder.scarRadius)) {
-        return { legs, len, stopped: { x, y } };
-      }
+      const torn = scars?.some(s => Math.abs(x - s.x) < 1e-6 && Math.abs(y - s.y) <= NightEdit.binder.scarRadius);
+      const barred = wall && Math.abs(x - wall.x) < 1e-6 && Math.abs(y - wall.y) <= NightEdit.binder.wallRadius;
+      if (torn || (barred && (!scarf || golden))) return { legs, len, golden, stopped: { x, y } };
+      if (barred) golden = { x, y, at: len };
 
       // В углу меняются обе компоненты. На нижней границе луч гаснет.
       if (ty <= tx + 1e-6 && vy > 0) break;
       if (ty <= tx + 1e-6) vy = -vy;
       if (tx <= ty + 1e-6) vx = -vx;
     }
-    return { legs, len };
+    return { legs, len, golden };
   }
 
   function cutTime(needle, rays, wide) {
@@ -79,12 +80,20 @@ NightEdit.predict = (() => {
   return function predict(state, choice = null) {
     const { angle, perks, foes } = state;
     const item = NightEdit.itemUse.preview(state, choice);
-    const trace = degrees => path(degrees, state.duel?.wall, state.duel?.scars);
-    const rays = [trace(angle)];
+    const { ready, offset } = NightEdit.relics;
+    const trace = (degrees, scarf) => path(degrees, state.duel?.wall, state.duel?.scars, scarf);
+    const rays = [trace(angle, ready(state, 'scarf'))];
     if (perks.includes(MIRROR) && angle !== 0) rays.push(trace(-angle));
     if (perks.includes(TRIPLE)) {
       for (const offset of [-8, 8]) rays.push({ ...trace(angle + offset), thin: true });
     }
+    if (ready(state, 'quill')) {
+      let side = offset(state);
+      if (perks.includes(MIRROR) && angle + side === -angle) side = -side;
+      rays.push({ ...trace(angle + side), thin: true, quill: true });
+    }
+    const bounce = state.seal && rays[0].legs[1];
+    const wax = bounce ? { x: bounce.x, y: bounce.y, at: bounce.len, radius: 32 } : null;
     let cutAt = cutTime(state.duel?.thread, rays, perks.includes(WIDE));
     const length = Math.max(...rays.map(ray => ray.len));
     const radius = NightEdit.enemies.blastRadius(perks);
@@ -111,7 +120,13 @@ NightEdit.predict = (() => {
 
     // Смешиваем времена до запуска цепочек. Даже при совпадении трёх
     // источников у Двойника остаётся одна гибель и ровно две капли.
-    const impact = item?.hits ? direct.map((at, i) => Math.min(at, item.hits[i])) : direct;
+    const impact = item?.hits ? direct.map((at, i) => Math.min(at, item.hits[i])) : direct.slice();
+    // Восковая волна не ранит книгу напрямую. Задетые Бомбы взрываются как обычно.
+    if (wax) foes.forEach((f, i) => {
+      if (f.kind === 'binder') return;
+      const d = Math.hypot(f.x - wax.x, f.y - wax.y);
+      if (d <= wax.radius) impact[i] = Math.min(impact[i], wax.at + d);
+    });
     // Угли предыдущего хода догорают до движения. Книга парит над полом.
     const burning = state.embers?.length ? foes.map(f => f.kind !== 'binder'
       && state.embers.some(p => Math.hypot(p.x - f.x, p.y - f.y) <= NightEdit.enemies.radius)) : [];
@@ -122,10 +137,9 @@ NightEdit.predict = (() => {
       if (foe.guard && Number.isFinite(direct[i]) && direct[i] === contacts[i]) pierced.push(i);
     });
     const shard = item?.id === 'feather' ? fragment(foes, contacts, pierced) : null;
-    const sever = !!(state.duel?.thread && item?.id === 'feather' && Number.isFinite(contacts[0]));
-    if (sever) cutAt = Math.min(cutAt, contacts[0]);
-    if (item?.id === 'feather' && !shard && !sever && (perks.includes(PIERCE)
-        || state.duel?.thread && !foes.some(f => f.guard))) {
+    const sever = !!(state.duel?.thread && item?.id === 'feather');
+    if (sever) cutAt = 0;
+    if (item?.id === 'feather' && !shard && !sever && perks.includes(PIERCE)) {
       item.ready = false;
       item.needsShard = true;
     }
@@ -146,6 +160,8 @@ NightEdit.predict = (() => {
       if (Number.isFinite(at) && foes[i].kind !== 'binder' && !Number.isFinite(hits[i])
           && (stripped < 0 || at < blocked[stripped])) stripped = i;
     });
-    return { rays, hits, wounds, stripped, sever, burning, bossHit, unlockAt, cutAt, n, direct, blocked, pierced, shard, item, chilled, radius, length };
+    const shadow = bossHit && !foes[0].guard && foes[0].hp > 1 && ready(state, 'glass')
+      ? NightEdit.binder.position(state.seed, foes[0].hp - 1, state.hard) : null;
+    return { rays, wax, shadow, hits, wounds, stripped, sever, burning, bossHit, unlockAt, cutAt, n, direct, blocked, pierced, shard, item, chilled, radius, length };
   };
 })();

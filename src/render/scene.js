@@ -142,14 +142,59 @@ NightEdit.createScene = function createScene(canvas, equipped = {}) {
     state.foes.forEach(foe => enemy(foe, false));
   }
 
+  function waxRing(wax, travel) {
+    if (!wax) return;
+    const { x, y, at, radius } = wax;
+    const preview = travel === undefined;
+    const t = preview ? 0 : (travel - at) / 90;
+    if (t < 0 || t >= 1) return;
+    g.save();
+    g.beginPath();
+    g.rect(35, 17, 250, 152);
+    g.clip();
+    const r = preview ? radius : radius * Math.min(1, t * 1.65);
+    g.globalAlpha = preview ? .8 : 1 - t;
+    glow(x, y, radius + 3, preview ? '#ff7a343d' : '#ff8930e6');
+    for (let i = 0; i < 80; i++) {
+      if (preview && i % 2) continue;
+      const a = i * Math.PI / 40;
+      box(x + r * Math.cos(a), y + r * Math.sin(a), i % 4 ? 1 : 2, 1, i % 4 ? '#ff894d' : '#ffe792');
+    }
+    g.restore();
+    glint(x, y, preview ? 3 : 5, '#ffc55c');
+  }
+
+  function moonShadow(x) {
+    g.save();
+    g.translate(x, 46);
+    glow(0, 0, 30, '#78cfff42');
+    for (const dir of [-1, 1]) {
+      for (let i = 0; i < 20; i++) {
+        const y = -8 - Math.round(Math.sin(i * Math.PI / 22) * 4);
+        box(i * dir, y, 1, 18, '#7fdcfc45');
+        dot(i * dir, y, '#a7f0ff');
+        dot(i * dir, y + 18, '#a7f0ff');
+        if (i % 3 === 0) dot(20 * dir, y + i, '#b7ebfc');
+      }
+    }
+    line(0, -8, 0, 10, '#7ad6ec');
+    oval(8, -2, 5, 5, '#b3f2ff');
+    oval(10, -4, 4, 4, '#46618c');
+    glint(-14, -4, 2, light);
+    glint(18, -10, 3, '#cbfaff');
+    g.restore();
+  }
+
   function drawAim(state, aim, time = 0) {
     drawPaper(state);
     if (state.duel) binding.arena(state.foes[0], time);
+    if (aim.shadow) moonShadow(aim.shadow);
+    waxRing(aim.wax);
     for (let r = aim.rays.length - 1; r >= 0; r--) {
       const ray = aim.rays[r];
       ray.legs.forEach(({ x, y, vx, vy, d }, j) => {
         const reflected = j || state.perks.includes(PIERCE);
-        const color = aim.item?.id === 'feather' ? '#e2efff'
+        const color = ray.quill ? '#ffdf74' : aim.item?.id === 'feather' ? '#e2efff'
           : r ? (reflected ? '#ffb573' : '#c5acff') : reflected ? butter : ice;
         if (!ray.thin && state.perks.includes(WIDE)) {
           g.save();
@@ -178,6 +223,12 @@ NightEdit.createScene = function createScene(canvas, equipped = {}) {
       });
     }
     if (state.duel) binding.marks(state, aim, time);
+    const gold = aim.rays[0].golden;
+    if (gold) {
+      glow(gold.x, gold.y, 20, '#ffaa23cf');
+      glint(gold.x, gold.y, 6, '#ffd257');
+      glint(gold.x + (gold.x === 36 ? 6 : -6), gold.y - 5, 2, light);
+    }
     const frozen = NightEdit.game.isFrozen(state) || aim.item?.id === 'candle' || aim.item?.id === 'clock';
     state.foes.forEach((foe, i) => {
       if (foe.kind === 'binder') {
@@ -296,7 +347,7 @@ NightEdit.createScene = function createScene(canvas, equipped = {}) {
     for (let i = 0; i < ray.legs.length; i++) {
       const { x, y, vx, vy, d, len } = ray.legs[i];
       const z = distance - len;
-      const color = silver ? '#d3e2ff' : trail || (i || perks.includes(PIERCE) ? butter : ice);
+      const color = silver ? '#d3e2ff' : ray.quill ? '#ffd67a' : trail || (i || perks.includes(PIERCE) ? butter : ice);
       if (z < 0) break;
       if (i > 0 && z < 56) glint(x, y, Math.ceil(5 * (1 - z / 56)), light);
       for (let t = Math.max(0, z - 48); t <= Math.min(d, z); t++) {
@@ -367,6 +418,9 @@ NightEdit.createScene = function createScene(canvas, equipped = {}) {
     if (progress > 0.5) {
       for (const shield of shot.shields) shieldPulse(shield, progress * 2 - 1);
     }
+    waxRing(aim.wax, travel);
+    const gold = aim.rays[0].golden;
+    if (gold && Math.abs(travel - gold.at) < 50) glint(gold.x, gold.y, 7, '#ffd769');
     effects.apply(aim.item, travel);
     if (aim.shard) splinter(state.foes, aim.shard, travel);
     aim.rays.forEach(ray => bolt(ray, travel, state.perks, shot.used === 'feather'));

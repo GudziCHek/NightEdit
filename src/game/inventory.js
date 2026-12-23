@@ -16,8 +16,15 @@ NightEdit.inventory = (() => {
     return candidates[Math.floor(random() * candidates.length)];
   }
 
-  function start(random = Math.random) {
-    return [draw(['candle', 'eraser', 'ink', 'clock'], random), null];
+  function start(random = Math.random, floor = 1) {
+    const bag = Array(NightEdit.relics.capacity(floor).items).fill(null);
+    bag[0] = draw(['candle', 'eraser', 'ink', 'clock'], random);
+    return bag;
+  }
+
+  function validSlot(state, slot) {
+    return Number.isInteger(slot) && slot >= 0 && slot < state.inventory.length
+      && slot < NightEdit.relics.limits(state).items;
   }
 
   function group(page) {
@@ -39,6 +46,7 @@ NightEdit.inventory = (() => {
     if (state.page === 2 ? power !== null : !powers(state.page, state.seed).includes(power)) return false;
     const choices = rollLoot(state, power, random);
     state.reward = { power, choices };
+    if (choices.length === 4) NightEdit.relics.use(state, 'key');
     state.audit?.offered.push(...choices);
     state.phase = 'loot';
     return true;
@@ -48,7 +56,7 @@ NightEdit.inventory = (() => {
     return ids.filter(id => {
       if (state.inventory.every(held => held === id)) return false;
       if (id === 'feather') return power !== PIERCE && !state.perks.includes(PIERCE);
-      if (id === 'scroll') return state.hp < 3;
+      if (id === 'scroll') return state.hp < NightEdit.relics.limits(state).words;
       return true;
     });
   }
@@ -56,7 +64,8 @@ NightEdit.inventory = (() => {
   function rollLoot(state, power, random, previous) {
     const pool = poolFor(state, power);
     const choices = [];
-    while (choices.length < 3) {
+    const size = !state.page && NightEdit.relics.has(state, 'key') ? 4 : 3;
+    while (choices.length < size && pool.length) {
       // При обновлении в первую очередь показываем ещё не предложенные вещи.
       const fresh = previous ? pool.filter(id => !previous.includes(id)) : [];
       const id = draw(fresh.length ? fresh : pool, random, state.inventory, state.page === 1 && state.path === '1');
@@ -85,10 +94,24 @@ NightEdit.inventory = (() => {
     return state.phase === 'loot' && state.page === 2 && state.path?.[1] === '0' && !state.exchange;
   }
 
-  function swap(state, index, power) {
-    if (!canSwap(state) || ![0, 1].includes(index) || !group(index).includes(power)
-        || state.perks[index] === power) return false;
-    state.exchange = { index, before: state.perks[index] };
+  function canStudy(state) {
+    return state.phase === 'loot' && state.page === 2 && NightEdit.relics.ready(state, 'academy') && !state.academy;
+  }
+
+  function hiddenPower(index, seed) {
+    const offered = powers(index, seed);
+    return group(index).find(id => !offered.includes(id));
+  }
+
+  function swap(state, index, power, study = false) {
+    if (!(study ? canStudy(state) : canSwap(state)) || ![0, 1].includes(index) || !group(index).includes(power)
+        || state.perks[index] === power || (study && hiddenPower(index, state.seed) !== power)) return false;
+    state.originals ??= state.perks.slice();
+    const change = { index, before: state.perks[index], after: power };
+    if (study) {
+      state.academy = change;
+      NightEdit.relics.use(state, 'academy');
+    } else state.exchange = change;
     state.perks[index] = power;
     return true;
   }
@@ -97,7 +120,7 @@ NightEdit.inventory = (() => {
   function take(state, id, slot = state.inventory.indexOf(null)) {
     if (state.phase !== 'loot' || !state.reward) return false;
     if (id !== null) {
-      if (!state.reward.choices.includes(id) || ![0, 1].includes(slot)) return false;
+      if (!state.reward.choices.includes(id) || !validSlot(state, slot)) return false;
       if (state.inventory[slot] === id || (state.inventory[slot] && state.inventory.includes(null))) return false;
       state.inventory[slot] = id;
       state.audit?.taken.push(id);
@@ -123,5 +146,5 @@ NightEdit.inventory = (() => {
     return true;
   }
 
-  return { start, group, powers, offer, take, enterRoom, canRefresh, refresh, canSwap, swap };
+  return { start, validSlot, group, powers, offer, take, enterRoom, canRefresh, refresh, canSwap, canStudy, hiddenPower, swap };
 })();

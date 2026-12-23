@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const root = path.join(__dirname, '..');
 const source = name => fs.readFileSync(path.join(root, 'src', name + '.js'), 'utf8');
 const modules = ['content', 'items', 'bestiary', 'game/pages', 'game/enemies', 'game/history',
-  'game/inventory', 'game/items', 'game/beam', 'game/run'];
+  'game/relics', 'game/inventory', 'game/items', 'game/beam', 'game/run'];
 const N = new Function(modules.map(source).join('\n') + '\nreturn NightEdit;')();
 const { pages, game, inventory, perk, enemies } = N;
 const first = inventory.group(0);
@@ -19,20 +19,20 @@ const cache = new Map();
 
 // Для ранжирования ударов используем битовые маски контактов. Геометрию
 // каждой клетки на всех углах рассчитывает штатный прицел, один раз.
-function contacts(foe, perks) {
+function contacts(foe, perks, seal) {
   const shape = perks.includes(perk.SEAL) ? -1 : perks[0] ?? -1;
-  const key = [shape, perks.includes(perk.PIERCE), foe.x, foe.y, foe.guard, !!foe.coldSpent && perks.includes(perk.COLD)].join('/');
+  const key = [shape, !!seal, perks.includes(perk.PIERCE), foe.x, foe.y, foe.guard, !!foe.coldSpent && perks.includes(perk.COLD)].join('/');
   if (!cache.has(key)) {
     const indices = [];
     for (let i = 0; i < angles.length; i++) {
-      if (N.predict({ angle: angles[i], perks, foes: [foe] }).n) indices.push(i);
+      if (N.predict({ angle: angles[i], perks, seal, foes: [foe] }).n) indices.push(i);
     }
     cache.set(key, indices);
   }
   return cache.get(key);
 }
 
-function masks(foes, perks, embers = []) {
+function masks(foes, perks, embers = [], seal = false) {
   const hits = new Uint32Array(angles.length);
   const reach = enemies.blastRadius(perks);
   foes.forEach((foe, i) => {
@@ -45,7 +45,7 @@ function masks(foes, perks, embers = []) {
     }
     if (embers.some(p => Math.hypot(p.x - foe.x, p.y - foe.y) <= enemies.radius)) {
       for (let j = 0; j < hits.length; j++) hits[j] |= mask;
-    } else for (const index of contacts(foe, perks)) hits[index] |= mask;
+    } else for (const index of contacts(foe, perks, seal)) hits[index] |= mask;
   });
   return hits;
 }
@@ -75,14 +75,14 @@ function opening(foes, page) {
 
 // Это поиск доказательства проходимости, а не исчерпывающий перебор.
 // Разыгрываем выбранные выстрелы через настоящие beginShot и finishShot.
-function route(foes, page, perks) {
+function route(foes, page, perks, seal = perks.includes(perk.SEAL), openingAngle) {
   const state = {
-    page, foes, perks, seal: perks.includes(perk.SEAL), inventory: [null, null],
+    page, foes, perks, seal, inventory: [null, null],
     hp: 3, turn: 0, round: 0, phase: 'aim', stats: game.newStats(),
   };
   const path = [];
   while (state.foes.length && path.length < 9) {
-    const hits = masks(state.foes, perks, state.embers);
+    const hits = masks(state.foes, perks, state.embers, state.seal);
     const weights = state.foes.map(foe => {
       const y = foe.y + (foe.kind === 'swift' ? 28 : 0);
       return 10 + (y >= 146 ? 100 : y >= 118 ? 8 : y / 30)
@@ -97,6 +97,7 @@ function route(foes, page, perks) {
       if (score > best) { best = score; choice = i; }
     }
     if (best < 0) return null;
+    if (!path.length && openingAngle !== undefined) choice = openingAngle;
     const angle = angles[choice];
     const aim = game.aimAt(state, angle);
     assert.equal(aim.n, count(hits[choice]));
@@ -111,13 +112,23 @@ function validate(foes, page, building = false) {
   if (!foes || !opening(foes, page)) return false;
   const routes = [];
   for (const perks of builds[page]) {
-    const path = route(foes, page, perks);
+    let path = route(foes, page, perks);
+    // Восковая волна меняет цепочки. Проверяем и другие первые залпы.
+    if (!path && perks.includes(perk.SEAL)) {
+      for (let i = 0; i < angles.length && !path; i++) path = route(foes, page, perks, true, i);
+    }
     if (!path) return false;
     routes.push(path);
   }
   // Сохраняем старые сиды. Для них проверяем границы v0.4.4 по всем сборкам.
   // При генерации нового банка отбираем поля в более узком диапазоне.
-  const turns = routes.reduce((sum, path) => sum + path.length, 0);
+  // Сравниваем старые поля с тем же эталоном без добавочного урона Печати.
+  // Все прохождения выше и публикуемая средняя учитывают урон воска.
+  const turns = routes.reduce((sum, path, i) => {
+    const perks = builds[page][i];
+    const control = !building && perks.includes(perk.SEAL) ? route(foes, page, perks, false) : path;
+    return sum + (control || path).length;
+  }, 0);
   if (page === 1 && (turns < (building ? 10 : 9) || turns > (building ? 12 : 13))) return false;
   if (page === 2 && turns < (building ? 46 : 41)) return false;
   return routes;

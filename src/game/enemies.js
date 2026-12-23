@@ -47,9 +47,10 @@ NightEdit.enemies = (() => {
 
   // Обрабатываем ряды от красной черты к верхнему краю поля.
   // Две капли могут делить клетку, но не пропускают через себя другие кляксы.
-  function movement(foes, hits, freeze, chilled) {
+  function movement(foes, hits, freeze, chilled, clip) {
+    let clipped = -1;
     const steps = foes.map(() => 0);
-    if (freeze) return steps;
+    if (freeze) return { steps, clipped };
     const occupied = new Set();
     const sharedSteps = new Map();
     const order = foes.map((_, i) => i).sort((a, b) => foes[b].y - foes[a].y);
@@ -67,6 +68,10 @@ NightEdit.enemies = (() => {
       const speed = foe.kind === 'binder' || killed || chilled[i] ? 0 : foe.kind === 'swift' ? 2 : 1;
       let y = foe.y;
       while (steps[i] < speed && !occupied.has(cell(y + row))) {
+        if (clip && clipped === -1 && speed === 2 && steps[i] === 1 && y + row >= line) {
+          clipped = i;
+          break;
+        }
         y += row;
         steps[i]++;
         if (y >= line) break;
@@ -74,7 +79,7 @@ NightEdit.enemies = (() => {
       if (foe.kind === 'small') sharedSteps.set(start, steps[i]);
       if (y < line) occupied.add(cell(y));
     }
-    return steps;
+    return { steps, clipped };
   }
 
   function protect(remaining, stripped) {
@@ -101,9 +106,9 @@ NightEdit.enemies = (() => {
 
   // Все изменения собираем на копиях. Рендер использует исходные позиции
   // до окончания выстрела, а затем игра принимает уже рассчитанный результат.
-  function planTurn(foes, hits, freeze, chilled = [], wounds = [], strip = -1, stop = false) {
+  function planTurn(foes, hits, freeze, chilled = [], wounds = [], strip = -1, stop = false, clip = false) {
     let stripped;
-    const steps = movement(foes, hits, freeze, chilled);
+    const { steps, clipped } = movement(foes, hits, freeze, chilled, clip);
     const remaining = [];
     const births = [];
     let drops = 0;
@@ -136,7 +141,7 @@ NightEdit.enemies = (() => {
       }
     });
     const shields = stop ? [] : protect(remaining, stripped);
-    return { steps, remaining, births, shields, drops, lastEffect, freeze, chilled };
+    return { steps, clipped, remaining, births, shields, drops, lastEffect, freeze, chilled };
   }
 
   function blastRadius(perks) {

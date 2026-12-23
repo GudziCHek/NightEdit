@@ -96,20 +96,24 @@ NightEdit.words = (() => {
     const cleared = ['pick', 'loot', 'fork'].includes(state.phase) || (state.phase === 'end' && hp > 0);
     const visible = state.page + Number(cleared);
     return NightEdit.content.mail[state.letter][0].map((word, i) =>
-      i < 3 - hp ? null : i < visible ? word : '');
+      i < NightEdit.relics.limits(state).words - hp ? null : i < visible ? word : '');
   }
 
   // Прогноз использует то же перемещение, что и залп. Победный луч отменяет угрозы.
   function preview(state, aim) {
-    const hp = aim.item?.id === 'scroll' ? Math.min(3, state.hp + 1) : state.hp;
+    const hp = aim.item?.id === 'scroll' ? Math.min(NightEdit.relics.limits(state).words, state.hp + 1) : state.hp;
     const win = !!state.duel && state.foes[0].hp === 1 && aim.bossHit && !state.foes[0].guard;
     const thread = !!state.duel?.thread && !Number.isFinite(aim.cutAt) && !win && aim.item?.id !== 'clock';
     let wax = false;
-    if (state.seal && !win && aim.item?.ready !== false) {
+    let clipped = -1;
+    const clip = NightEdit.relics.ready(state, 'clip');
+    if ((state.seal || clip) && !win && aim.item?.ready !== false) {
       const frozen = NightEdit.game.isFrozen(state) || aim.item?.id === 'candle' || aim.item?.id === 'clock';
-      wax = thread || NightEdit.enemies.planTurn(state.foes, aim.hits, frozen, aim.chilled, aim.wounds).drops > 0;
+      const plan = NightEdit.enemies.planTurn(state.foes, aim.hits, frozen, aim.chilled, aim.wounds, aim.stripped, aim.item?.id === 'clock', clip);
+      clipped = plan.clipped;
+      wax = !!state.seal && (thread || plan.drops > 0);
     }
-    return { hp, win, thread, wax };
+    return { hp, win, thread, wax, ...(clipped >= 0 ? { clipped } : {}) };
   }
   return { slots, preview };
 })();

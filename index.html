@@ -3,10 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ночная правка · v0.4.4 «Цена выбора»</title>
+  <title>Ночная правка · v0.4.5 «Забытые реликвии»</title>
   <link rel="stylesheet" href="styles/game.css">
   <link rel="stylesheet" href="styles/chronicles.css">
   <link rel="stylesheet" href="styles/choice.css">
+  <link rel="stylesheet" href="styles/relics.css">
   <script defer src="src/content.js"></script>
   <script defer src="src/chronicles.js"></script>
   <script defer src="src/bestiary.js"></script>
@@ -17,6 +18,7 @@
   <script defer src="src/records.js"></script>
   <script defer src="src/profile.js"></script>
   <script defer src="src/game/verified.js"></script>
+  <script defer src="src/game/relics.js"></script>
   <script defer src="src/game/pages.js"></script>
   <script defer src="src/game/enemies.js"></script>
   <script defer src="src/game/history.js"></script>
@@ -28,6 +30,8 @@
   <script defer src="src/render/pixels.js"></script>
   <script defer src="src/render/library.js"></script>
   <script defer src="src/render/icons.js"></script>
+  <script defer src="src/render/relics.js"></script>
+  <script defer src="src/relic-view.js"></script>
   <script defer src="src/render/abilities.js"></script>
   <script defer src="src/render/enemies.js"></script>
   <script defer src="src/render/items.js"></script>
@@ -117,6 +121,7 @@
               <div class="note"></div>
               <div class="loot-actions" hidden>
                 <button type="button" class="renew-loot minor" hidden>Обновить выбор</button>
+                <button type="button" class="study-power minor" hidden>Печать Академии</button>
                 <button type="button" class="change-power minor" hidden>Сменить усиление</button>
                 <button class="loot-back" type="button" hidden>Назад</button>
                 <button class="loot-skip" type="button">Пропустить</button>
@@ -127,6 +132,7 @@
               </div>
               <div class="honors" role="status" hidden></div>
               <div class="heritage-toast" role="status" hidden></div>
+              <button type="button" class="relic-prize" aria-haspopup="dialog" hidden></button>
               <button type="button" class="open-entry" hidden></button>
               <div class="summary" hidden>
                 <div class="seed-line">
@@ -176,7 +182,12 @@
           </div>
           <button type="button" class="journal-close" autofocus aria-label="Закрыть архив">×</button>
         </div>
+        <div class="inheritance" role="group" aria-label="Разделы Наследия" hidden>
+          <button type="button" class="looks-tab">Облики</button>
+          <button type="button" class="relic-tab">Реликвии</button>
+        </div>
         <div class="journal-tip"></div>
+        <section class="relic-case" aria-label="Забытые реликвии" hidden></section>
         <section class="chronicles" aria-label="Хроники. Книга первая" hidden>
           <div class="leaf-controls">
             <button type="button" class="prev-leaf" aria-label="Предыдущая глава">‹</button>
@@ -255,7 +266,7 @@
       </dialog>
       <dialog class="rewind exchange" aria-labelledby="exchange-title">
         <h2 id="exchange-title">Картотека</h2>
-        <p>Выбери замену одной карточке. После обмена вернуть прежнее усиление в этом забеге уже нельзя.</p>
+        <p>Выбери замену одной карточке.</p>
         <div class="exchange-list"></div>
         <button type="button" class="minor exchange-back" autofocus>Оставить как есть</button>
       </dialog>
@@ -318,6 +329,9 @@
             <input id="seed-input" type="text" inputmode="numeric" pattern="[0-9]{9}" placeholder="000000000"
               autocomplete="off" spellcheck="false" aria-describedby="seed-error" required autofocus>
             <span class="seed-error" id="seed-error" role="alert" hidden></span>
+            <label class="seed-relic">Реликвия для этого забега
+              <select class="seed-wear"></select>
+            </label>
             <p class="seed-warning"></p>
             <button type="submit" class="send">Начать по сиду</button>
           </div>

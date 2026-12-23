@@ -46,7 +46,7 @@ NightEdit.binder = (() => {
   const scarRadius = 8;
   const capacity = (hp, hard) => hard ? limits[phase(hp, true) - 1] : 4;
 
-  function combination(seed, seq, hp, scars = [], beat = 0) {
+  function combination(seed, seq, hp, scars = [], beat = 0, streak = 0) {
     const roll = NightEdit.pages.random(pattern(seed), 400 + seq);
     const stage = phase(hp, true);
     const x = roll() < .5 ? 36 : 284;
@@ -65,6 +65,8 @@ NightEdit.binder = (() => {
     }
     const summon = { kind: 'summon', column, types };
     if (stage === 3) {
+      // После двух исполненных Нитей даём ход на расчистку. Разрыв имеет свой срок.
+      if (streak >= 2 && !(scars.length < 2 && beat % 2 === 1)) return [summon, { kind: 'curse' }, wall];
       if (beat % 4 === 0) return [summon, { kind: 'curse' }, thread];
       if (scars.length < 2 && beat % 2 === 1) {
         const side = scars.length ? 320 - scars[0].x : x;
@@ -97,13 +99,14 @@ NightEdit.binder = (() => {
   }
 
   function prepare(state, duel, hp) {
-    duel.combo = combination(state.seed, duel.seq, hp, duel.scars, duel.beat);
+    duel.combo = combination(state.seed, duel.seq, hp, duel.scars, duel.beat, duel.streak);
     duel.intent = duel.combo[0];
   }
 
   function enter(state) {
     state.page = 3;
     state.round = 0;
+    delete state.clipUsed;
     delete state.embers;
     delete state.waxFreeze;
     state.phase = 'aim';
@@ -117,6 +120,7 @@ NightEdit.binder = (() => {
     };
     const hp = health(state.hard);
     if (state.hard) {
+      state.duel.streak = 0;
       state.duel.beat = 0;
       state.duel.scars = [];
       prepare(state, state.duel, hp);
@@ -205,6 +209,7 @@ NightEdit.binder = (() => {
         }
       } else duel[action.kind] = { x: action.x, y: action.y };
     }
+    if (state.hard) duel.streak = actions(duel).some(a => a.kind === 'thread') ? (duel.streak || 0) + 1 : 0;
     duel.seq++;
     if (state.hard) {
       // В начатом до 0.4.4 бою могло остаться больше прислужников, чем разрешает фаза.
@@ -237,6 +242,8 @@ NightEdit.binder = (() => {
     const { intent, wall, thread, combo } = duel;
     if ((wall && thread && (!hard || wall.x === thread.x))
       || (wall !== null && !mark(wall)) || (thread !== null && !mark(thread))) return false;
+    if (duel.streak !== undefined && (!hard || ![0, 1, 2].includes(duel.streak)
+        || (duel.streak === 2 && Array.isArray(combo) && combo.some(a => a?.kind === 'thread')))) return false;
     if (duel.beat !== undefined && (!hard || !Number.isSafeInteger(duel.beat) || duel.beat < 0)) return false;
     const scars = duel.scars ?? [];
     if (!Array.isArray(scars) || scars.length > (hard ? 2 : 0) || !scars.every(s => mark(s) && [87, 91, 95].includes(s.y))

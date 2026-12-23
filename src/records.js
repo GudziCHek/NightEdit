@@ -29,6 +29,44 @@ NightEdit.createRecords = function createRecords(storage) {
     return data;
   }
 
+  // Новый срез отделён от старых итогов: до 0.4.5 неизвестны причины потерь.
+  function measurements(raw) {
+    const d = {};
+    for (const k of ['total', 'alone', 'bare', 'thread', 'foes', 'feather', 'stop', 'rewind']) d[k] = number(raw?.[k]);
+    d.phases = [0, 1, 2].map(i => ({
+      turns: number(raw?.phases?.[i]?.turns), fights: number(raw?.phases?.[i]?.fights),
+    }));
+    d.relics = {};
+    for (const id of NightEdit.relics.ids) {
+      const row = raw?.relics?.[id];
+      d.relics[id] = { runs: number(row?.runs), wins: number(row?.wins), perfect: number(row?.perfect), used: number(row?.used) };
+    }
+    return d;
+  }
+
+  function measure(d, s) {
+    const t = s.traces;
+    if (!t) return;
+    d.total++;
+    if (s.hp && !s.relics?.length) {
+      d.alone++;
+      if (!s.stats.used.length) d.bare++;
+    }
+    for (const k of ['thread', 'foes', 'feather', 'stop', 'rewind']) d[k] += t[k];
+    t.phases.forEach((v, i) => {
+      if (!v) return;
+      d.phases[i].fights++;
+      d.phases[i].turns += v;
+    });
+    for (const id of s.relics || []) {
+      const row = d.relics[id];
+      row.runs++;
+      if (s.hp) row.wins++;
+      if (s.hp === NightEdit.relics.limits(s).words) row.perfect++;
+      row.used += t.used[id] || 0;
+    }
+  }
+
   function account(data, s) {
     const { audit, stats, path, hp } = s;
     if (!audit) return;
@@ -68,6 +106,7 @@ NightEdit.createRecords = function createRecords(storage) {
   function tables(hard, boss, powerName = i => NightEdit.content.powers[i][0]) {
     const data = forMode(hard).read();
     const d = data.edition;
+    const m = data.measures;
     const powers = NightEdit.content.powers.map((_, i) => i);
     const labels = ['Усиление', 'Предложено', 'Выбрано'];
     return [
@@ -85,7 +124,20 @@ NightEdit.createRecords = function createRecords(storage) {
         ['Обновлений в Читальном зале', d.rerolls], ['Замен в Картотеке', d.swaps],
         ['Целитель побеждён в срок', d.goal + ' / ' + d.studio], ['Восстановлено в Мастерской', d.saved + ' / ' + d.studio],
       ]],
-      ['Предметы', ['Предмет', 'Старт', 'Предложено', 'Взято', 'Применено', 'В сумке'],
+      ['Забытые реликвии · с v0.4.5', null, [
+        ['Завершено забегов', m.total], ['Победы без реликвий', m.alone],
+        ['Победы без предметов и реликвий', m.bare],
+        ['Слов стёрто Нитью', m.thread], ['Слов стёрто кляксами', m.foes],
+        ['Нитей перерезано Серебряным пером', m.feather],
+        ['Часы · остановок времени', m.stop], ['Часы · возвратов хода', m.rewind],
+        ...m.phases.slice(0, hard ? 3 : 2).map(({ turns, fights }, i) => [
+          'Фаза ' + ['I', 'II', 'III'][i] + ' · в среднем ходов', fights ? (turns / fights).toFixed(1).replace('.', ',') : '—']),
+      ]],
+      ['Реликвии', ['Реликвия', 'Забеги', 'Победы', 'Идеальные', 'Сработала'], NightEdit.relics.ids.map(id => {
+        const row = m.relics[id];
+        return [NightEdit.relics.catalog[id].name, row.runs, row.wins, row.perfect, row.used];
+      })],
+      ['Предметы · с v0.4.4', ['Предмет', 'Старт', 'Предложено', 'Взято', 'Применено', 'В сумке'],
         NightEdit.items.ids.map(id => [NightEdit.items.catalog[id].name, d.start[id], d.offered[id], d.taken[id], d.used[id], d.held[id]])],
       ['Маршруты', ['Комнаты', 'Забеги', 'Победы'], routes.map(path => [
         Array.from(path, (bit, i) => NightEdit.pages.rooms[i + 1][bit].name).join(' → '), d.visits[path], d.clears[path]])],
@@ -96,7 +148,7 @@ NightEdit.createRecords = function createRecords(storage) {
   }
 
   function report(normal, hard) {
-    const lines = ['Ночная правка · v0.4.4 · Цена выбора', 'Стартовые вещи учитываются отдельно от наград. В сумке — остаток при завершении забега.'];
+    const lines = ['Ночная правка · v0.4.5 · Забытые реликвии', 'Стартовые вещи учитываются отдельно от наград. В сумке — остаток при завершении забега.'];
     for (const [mode, boss] of [[false, normal], [true, hard]]) {
       lines.push('', mode ? 'ХАРДКОР · Проклятый переплёт' : 'ОБЫЧНЫЙ');
       for (const [name, columns, rows] of tables(mode, boss)) {
@@ -114,7 +166,7 @@ NightEdit.createRecords = function createRecords(storage) {
     let local = false;
 
     function clean(raw) {
-      const data = { edition: edition(raw?.edition) };
+      const data = { edition: edition(raw?.edition), measures: measurements(raw?.measures) };
       for (const id of ['total', 'replays', 'wins', 'perfect', 'streak', 'longest', 'killed', 'best', 'fastest', 'fastestFour']) {
         data[id] = number(raw?.[id]);
       }
@@ -144,10 +196,11 @@ NightEdit.createRecords = function createRecords(storage) {
       const awards = [];
       d.total++;
       account(d.edition, state);
+      measure(d.measures, state);
       if (state.replay) d.replays++;
       if (state.hp > 0) {
         d.wins++;
-        if (state.hp === 3) d.perfect++;
+        if (state.hp === NightEdit.relics.limits(state).words) d.perfect++;
         d.streak++;
         if (d.streak > d.longest) {
           d.longest = d.streak;
@@ -167,7 +220,7 @@ NightEdit.createRecords = function createRecords(storage) {
       for (const id of state.stats.used) d.used[id]++;
       state.perks.forEach((id, page) => {
         // Список неизменен для пары (сид, лист), даже после загрузки.
-        const original = state.exchange?.index === page ? state.exchange.before : id;
+        const original = state.originals?.[page] ?? (state.exchange?.index === page ? state.exchange.before : id);
         for (const choice of NightEdit.inventory.powers(page, state.seed)) {
           d.offered[choice]++;
           if (state.audit) d.edition.options[choice]++;

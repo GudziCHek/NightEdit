@@ -10,8 +10,14 @@
   const records = NightEdit.createRecords(storage);
   const profile = NightEdit.createProfile(storage);
   const chronicles = NightEdit.createChronicles(storage);
+  const relicBook = NightEdit.createRelicBook(storage, profile, chronicles, records);
   const memory = NightEdit.createMemory(root, audio, profile.equipped);
-  let state = widget.initial() || chronicles.start(0, pages.next(), profile.hard());
+  function newLetter(...args) {
+    const fresh = chronicles.start(...args);
+    relicBook.apply(fresh);
+    return fresh;
+  }
+  let state = widget.initial() || newLetter(0, pages.next(), profile.hard());
   let currentPage;
   let aim;
   let choice = null;
@@ -24,7 +30,7 @@
   let resize;
   const ui = NightEdit.createUI(root, {
     slot, cancel, retarget, rewind, choosePower, take, replay, acceptLoss, mode, state: () => state,
-    chronicles, enterRoom, revisit, memory, renew, exchange, stopClock, sound: audio.ui,
+    chronicles, enterRoom, revisit, memory, renew, exchange, stopClock, sound: audio.ui, relicBook, save,
     onDiscovery: () => audio.ui('discovery'),
   }, records, profile);
   const scene = NightEdit.createScene(ui.scene, profile.equipped);
@@ -96,7 +102,8 @@
       }
     }
     if (shot && state.phase === 'end') {
-      if (profile.rewards(state).length) audio.ui('reward');
+      if (relicBook.rewards(state).length) audio.ui('relic');
+      else if (profile.rewards(state).length) audio.ui('reward');
       else if (state.awards?.length) audio.ui('record');
     }
     if (state.phase === 'aim') {
@@ -142,8 +149,8 @@
     save();
   }
 
-  function exchange(index, power) {
-    if (!inventory.swap(state, index, power)) return;
+  function exchange(index, power, study) {
+    if (!inventory.swap(state, index, power, study)) return;
     audio.ui('reward');
     show(true);
     save();
@@ -159,13 +166,13 @@
     if (cinema || input.dragging() || !['aim', 'end'].includes(state.phase) || !NightEdit.content.mail[NightEdit.content.sequence[i]] || i > chronicles.best.length) return;
     input.reset();
     audio.cancel('shot');
-    state = chronicles.start(state.run + 1, pages.next(), state.hard, NightEdit.content.sequence[i]);
+    state = newLetter(state.run + 1, pages.next(), state.hard, NightEdit.content.sequence[i]);
     show(true);
     save();
   }
 
   function nextLetter(hard) {
-    return chronicles.start(state.run + 1, pages.next(), hard, state.hp ? undefined : state.letter);
+    return newLetter(state.run + 1, pages.next(), hard, state.hp ? undefined : state.letter);
   }
 
   function mode(hard) {
@@ -184,11 +191,14 @@
     save();
   }
 
-  function replay(seed, repeat) {
+  function replay(seed, repeat, worn) {
     if (cinema || !['aim', 'end'].includes(state.phase) || input.dragging()) return;
     const fresh = game.replay(state, seed, repeat);
     if (!fresh) return;
-    if (!repeat && fresh.path !== undefined) fresh.branches = chronicles.branches();
+    if (!repeat) {
+      if (fresh.path !== undefined) fresh.branches = chronicles.branches();
+      if (!relicBook.apply(fresh, worn)) return;
+    }
     audio.cancel('shot');
     input.reset();
     state = fresh;
@@ -297,7 +307,8 @@
     if (reduce() && !won) return done();
     const reveal = chronicles.result(state)?.reveal;
     const [title, subtitle, duration] = {
-      enter: ['Переплётчик', chronicles.complete() ? '«Покажи, что готов»' : state.hard ? 'Проклятый переплёт' : 'Хранитель запрещённых исправлений', 3200],
+      enter: ['Переплётчик', chronicles.complete() && NightEdit.relics.has(state, 'scarf') ? '«Ты всё ещё носишь его?..»'
+        : chronicles.complete() ? '«Покажи, что готов»' : state.hard ? 'Проклятый переплёт' : 'Хранитель запрещённых исправлений', 3200],
       opened: state.hard && foes[0].hp === 4
         ? ['III · Последняя редакция', chronicles.complete() ? '«Покажи, как ты справишься без меня»' : '«Я уже однажды позволил тебе пройти дальше. Больше я не совершу этой ошибки»', 3300]
         : ['Вторая фаза', '«Ты уже изменил слишком многое»', 2500],

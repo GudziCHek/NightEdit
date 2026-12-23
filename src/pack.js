@@ -44,6 +44,7 @@ NightEdit.createPack = function createPack(q, actions) {
       key.textContent = i + 1;
       button.replaceChildren(key);
       button.classList.remove('spent', 'unavailable');
+      button.classList.toggle('thread-ready', id === 'feather' && !!state.duel?.thread && !state.rewound && state.phase === 'aim');
       button.setAttribute('aria-pressed', 'false');
       button.disabled = !id || state.phase !== 'aim';
       button.dataset.tier = '';
@@ -66,8 +67,7 @@ NightEdit.createPack = function createPack(q, actions) {
     const { id, target } = item;
     let text = catalog[id].action;
     if (id === 'eraser') text = 'Выбери обычную кляксу без брони, чтобы стереть её.';
-    if (item.needsShard) text = actions.state().duel?.thread
-      ? 'Попади в книгу, чтобы Перо перерезало нить.' : 'Измени угол, чтобы осколок достал соседнюю кляксу, или отмени предмет.';
+    if (item.needsShard) text = 'Измени угол, чтобы осколок достал соседнюю кляксу, или отмени предмет.';
     if (id === 'clock') text = 'Время замрёт на один выстрел. Можно отменить выбор.';
     if (id === 'ink') text = 'Укажи центр взрыва. Потяни по полю для точного выбора.';
     if (target) text = item.ready ? 'Цель выбрана. Направь луч и нажми «Выстрел».' : 'В круге нет целей. Выбери другую точку.';

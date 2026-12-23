@@ -8,9 +8,9 @@ NightEdit.itemUse = (() => {
   function reason(state, slot) {
     const id = state.inventory[slot];
     if (state.phase !== 'aim') return 'Подожди до начала хода.';
-    if (![0, 1].includes(slot) || !id) return 'Ячейка пуста.';
+    if (!NightEdit.inventory.validSlot(state, slot) || !id) return 'Ячейка пуста.';
     if (state.rewound) return 'После возврата хода сделай выстрел без предмета.';
-    if (id === 'scroll' && state.hp === 3) return 'Все три слова целы.';
+    if (id === 'scroll' && state.hp === NightEdit.relics.limits(state).words) return 'Все три слова целы.';
     if (id === 'candle' && NightEdit.game.isFrozen(state)) return state.waxFreeze
       ? 'Восковая печать уже остановила клякс.' : '«Закладка» уже остановила клякс.';
     if (id === 'feather' && !state.duel?.thread && !state.foes.some(foe => foe.guard)) return 'На поле нет брони.';

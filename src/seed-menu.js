@@ -32,6 +32,11 @@ NightEdit.createSeedMenu = function createSeedMenu(q, actions) {
     if (!['aim', 'end'].includes(state.phase)) return;
     reset();
     input.value = '';
+    const wear = q('.seed-wear');
+    wear.replaceChildren(new Option('Без реликвии', ''));
+    for (const id of actions.relicBook.earned) wear.add(new Option(NightEdit.relics.catalog[id].name, id));
+    wear.value = (state.phase === 'end' ? actions.relicBook.selected() : state.relics)?.[0] || '';
+    q('.seed-relic').hidden = !actions.relicBook.earned.size;
     q('.seed-warning').textContent = state.phase === 'aim' && (state.turn || state.rewound)
       ? 'Новый забег заменит текущий. Незаконченное письмо не попадёт в статистику.'
       : 'Повторятся стартовый предмет и поля выбранного пути. Сверь сложность и комнаты в итогах.';
@@ -51,7 +56,8 @@ NightEdit.createSeedMenu = function createSeedMenu(q, actions) {
       return;
     }
     panel.close();
-    actions.replay(seed);
+    const id = q('.seed-wear').value;
+    actions.replay(seed, false, id ? [id] : []);
   });
 
   repeat.addEventListener('click', () => {

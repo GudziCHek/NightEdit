@@ -43,13 +43,17 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery, profil
     },
   };
   let active = 'foes';
+  const relicView = NightEdit.createRelicView(q, actions, badge, () => render('heritage'));
+  const relics = actions.relicBook;
 
   NightEdit.icons.stamp(open.querySelector('canvas'));
 
   function badge() {
-    tabs.heritage.button.classList.toggle('unread', !!profile.unread.size);
+    tabs.heritage.button.classList.toggle('unread', !!(profile.unread.size || relics.unread.size));
+    q('.looks-tab').classList.toggle('unread', !!profile.unread.size);
+    q('.relic-tab').classList.toggle('unread', !!relics.unread.size);
     tabs.chronicles.button.classList.toggle('unread', !!actions.chronicles.unread.size);
-    const fresh = actions.chronicles.unread.size || profile.unread.size || book.unread.size || bosses.unread.size || hardBoss.unread.size;
+    const fresh = actions.chronicles.unread.size || relics.unread.size || profile.unread.size || book.unread.size || bosses.unread.size || hardBoss.unread.size;
     q('.badge').hidden = !fresh;
     open.setAttribute('aria-label', fresh ? 'Архив, новые записи' : 'Архив');
     tabs.bosses.button.classList.toggle('unread', !!(bosses.unread.size || hardBoss.unread.size));
@@ -215,14 +219,16 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery, profil
       tab.button.setAttribute('aria-pressed', String(id === name));
     }
     const stats = name === 'stats';
-    list.hidden = stats || name === 'chronicles';
+    const treasures = relicView.section(name === 'heritage');
+    list.hidden = stats || name === 'chronicles' || treasures;
     q('.chronicles').hidden = name !== 'chronicles';
-    q('.fitting').hidden = name !== 'heritage';
+    q('.fitting').hidden = name !== 'heritage' || treasures;
     list.classList.toggle('boss-entry', name === 'bosses');
     q('.lifetime').hidden = !stats;
     panel.scrollTop = 0;
     if (name === 'chronicles') return reader.show(index);
     if (stats) return showRecords();
+    if (treasures) return relicView.draw();
     if (name === 'heritage') return showHeritage();
     const { ids, source, counts, labels: [unknown, seen, studied], tip } = tabs[name];
     const labels = { unknown, seen, studied };
@@ -310,17 +316,23 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery, profil
     const i = requested;
     requested = undefined;
     if (i !== undefined || actions.chronicles.unread.size) return render('chronicles', i);
+    if (relics.unread.size) return relicView.open();
     render(profile.unread.size ? 'heritage' : bosses.unread.size || hardBoss.unread.size ? 'bosses' : book.unread.size ? 'foes' : active);
   });
   for (const [name, tab] of Object.entries(tabs)) {
-    tab.button.addEventListener('click', () => render(name));
+    tab.button.addEventListener('click', () => {
+      if (name === 'heritage' && relics.unread.size) return relicView.open();
+      render(name);
+    });
   }
   q('.journal-close').addEventListener('click', () => panel.close());
 
-  function update(state, spent) {
+  function update(state, spent, triggers) {
     const known = bosses.found.size + bosses.won.size;
     const { fresh, learned } = book.observe(state);
     profile.observe(state);
+    relics.observe(state);
+    relicView.socket(state, triggers);
     hardStats = !!state.hard;
     if (fresh.length || learned.length || known < bosses.found.size + bosses.won.size) onDiscovery?.();
     collection.observe(state.inventory, spent);
@@ -329,5 +341,5 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery, profil
     if (panel.open) render(active);
   }
 
-  return { update, open, readLetter, studied: book.studied };
+  return { update, open, readLetter, relicView, studied: book.studied };
 };

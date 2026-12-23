@@ -11,6 +11,7 @@ NightEdit.game = (() => {
   function fillPage(state) {
     state.foes = NightEdit.pages.layout(state.seed, state.page, state.path);
     state.seal = state.perks.includes(SEAL);
+    delete state.clipUsed;
     delete state.embers;
     delete state.waxFreeze;
     state.angle = [52, -24, 36][state.page];
@@ -33,11 +34,13 @@ NightEdit.game = (() => {
   }
 
   function start(run = 0, letter = 0, seed = NightEdit.pages.next(), hard = false) {
-    const state = { version: 1, run, letter, page: 0, hp: 3, turn: 0, round: 0, perks: [] };
+    const floor = 1;
+    const state = { version: 1, run, letter, floor, page: 0, hp: NightEdit.relics.capacity(floor).words,
+      turn: 0, round: 0, perks: [], powerFloors: [], relics: [], traces: NightEdit.relics.newLog() };
     if (hard) state.hard = true;
     state.seed = seed;
     state.stats = newStats();
-    state.inventory = NightEdit.inventory.start(NightEdit.pages.random(seed, 3));
+    state.inventory = NightEdit.inventory.start(NightEdit.pages.random(seed, 3), floor);
     state.audit = { start: state.inventory[0], offered: [], taken: [] };
     state.stats.losses = 0;
     fillPage(state);
@@ -45,7 +48,7 @@ NightEdit.game = (() => {
   }
 
   function restart(state, seed, hard = state.hard) {
-    const letter = (state.letter + (state.hp === 3 ? 1 : 0)) % mail.length;
+    const letter = (state.letter + (state.hp === NightEdit.relics.limits(state).words ? 1 : 0)) % mail.length;
     return start(state.run + 1, letter, seed, hard);
   }
 
@@ -53,6 +56,7 @@ NightEdit.game = (() => {
     if (!Number.isInteger(seed) || seed < 0 || seed >= 1e9) return null;
     const fresh = start(state.run + 1, state.letter, seed, state.hard);
     fresh.replay = true;
+    fresh.relics = (state.relics || []).slice();
     if (state.path !== undefined) {
       fresh.branches = state.branches;
       fresh.path = '';
@@ -70,6 +74,7 @@ NightEdit.game = (() => {
 
   function choosePower(state, index) {
     state.perks.push(index);
+    state.powerFloors = state.perks.map((_, i) => state.powerFloors?.[i] || state.floor || 1);
     state.page++;
     fillPage(state);
   }
@@ -95,7 +100,8 @@ NightEdit.game = (() => {
     if (item && (!item.ready || state.inventory[item.slot] !== item.id
         || NightEdit.itemUse.reason(state, item.slot))) return null;
     const freeze = isFrozen(state) || item?.id === 'candle' || item?.id === 'clock';
-    const shot = NightEdit.enemies.planTurn(state.foes, aim.hits, freeze, aim.chilled, aim.wounds, aim.stripped, item?.id === 'clock');
+    const shot = NightEdit.enemies.planTurn(state.foes, aim.hits, freeze, aim.chilled, aim.wounds, aim.stripped,
+      item?.id === 'clock', NightEdit.relics.ready(state, 'clip'));
     if (state.perks.includes(NightEdit.perk.FIRE)) {
       const spots = state.foes.filter((f, i) => f.kind === 'bomb' && Number.isFinite(aim.hits[i]));
       if (item?.id === 'ink') spots.push(item.target);
@@ -105,7 +111,17 @@ NightEdit.game = (() => {
     if (state.page === 2 && state.path?.[1] === '1' && state.round < 2) {
       shot.restored = state.foes.some((f, i) => f.kind === 'healer' && Number.isFinite(aim.hits[i]));
     }
-    if (state.duel) NightEdit.binder.resolve(state, aim, shot);
+    if (state.duel) {
+      shot.stage = NightEdit.binder.phase(state.foes[0].hp, state.hard);
+      NightEdit.binder.resolve(state, aim, shot);
+    }
+    shot.triggered = [];
+    if (aim.rays.some(ray => ray.quill)) shot.triggered.push('quill');
+    if (aim.rays[0].golden) shot.triggered.push('scarf');
+    if (aim.shadow) shot.triggered.push('glass');
+    if (shot.clipped >= 0 && !shot.victory) shot.triggered.push('clip');
+    shot.autoCut = aim.sever;
+    if (aim.wax) shot.lastEffect = Math.max(shot.lastEffect, aim.wax.at + 90);
     shot.saved = state.seal && shot.drops > 0 ? 1 : 0;
     shot.explosions = state.foes.filter((foe, i) => foe.kind === 'bomb' && Number.isFinite(aim.hits[i])).length
       + (item?.id === 'ink' ? 1 : 0);
@@ -114,7 +130,7 @@ NightEdit.game = (() => {
     if (item) {
       state.inventory[item.slot] = null;
       if (!state.inventory.includes('clock')) state.previous = null;
-      if (item.id === 'scroll') state.hp = Math.min(3, state.hp + 1);
+      if (item.id === 'scroll') state.hp = Math.min(NightEdit.relics.limits(state).words, state.hp + 1);
       shot.used = item.id;
     }
     shot.blocks = aim.blocked.filter(Number.isFinite).length;
@@ -139,6 +155,7 @@ NightEdit.game = (() => {
     else delete state.embers;
     const lost = Math.min(state.hp, drops - saved);
     state.hp -= lost;
+    NightEdit.relics.countShot(state, shot, lost);
     const stats = state.stats;
     if (state.audit) stats.losses += lost;
     stats.killed += shot.killed;
@@ -152,7 +169,7 @@ NightEdit.game = (() => {
     else {
       state.phase = 'pick';
       if (state.page === 2) {
-        if (state.workshop && state.hp < 3) {
+        if (state.workshop && state.hp < NightEdit.relics.limits(state).words) {
           state.hp++;
           state.mended = true;
         }

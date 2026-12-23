@@ -11,6 +11,7 @@ NightEdit.widget = (() => {
         upgrades: state.perks.map(i => NightEdit.content.powers[i][0]),
         turns: state.turn,
         seed: state.seed,
+        relics: (state.relics || []).map(id => NightEdit.relics.catalog[id].name),
         items: state.inventory.map(id => id ? NightEdit.items.catalog[id].name : null),
       },
       privateContent: { nocturne: JSON.parse(JSON.stringify(state)) },
@@ -34,7 +35,7 @@ NightEdit.widget = (() => {
   function validItems(state) {
     const { ids } = NightEdit.items;
     const { inventory, previous, reward, rewound } = state;
-    if (inventory !== undefined && (!Array.isArray(inventory) || inventory.length !== 2
+    if (inventory !== undefined && (!Array.isArray(inventory) || inventory.length !== NightEdit.relics.limits(state).items
       || inventory.some(id => id !== null && !ids.includes(id)))) return false;
     if (rewound !== undefined && typeof rewound !== 'boolean') return false;
     if (previous != null && (!NightEdit.history.available(state) || !inventory?.includes('clock')
@@ -45,9 +46,10 @@ NightEdit.widget = (() => {
     if (state.phase !== 'loot') return reward == null;
     const powerOK = state.page === 2 ? reward?.power === null && !state.foes.length && state.hp > 0
       : state.page < 2 && NightEdit.inventory.group(state.page).includes(reward?.power);
+    const size = !state.page && NightEdit.relics.has(state, 'key') ? 4 : 3;
     return powerOK
-      && Array.isArray(reward.choices) && reward.choices.length === 3
-      && new Set(reward.choices).size === 3 && reward.choices.every(id => ids.includes(id));
+      && Array.isArray(reward.choices) && reward.choices.length === size
+      && new Set(reward.choices).size === size && reward.choices.every(id => ids.includes(id));
   }
 
   function validCounters(stats) {
@@ -58,7 +60,9 @@ NightEdit.widget = (() => {
     const v = data?.privateContent?.nocturne;
     if (!v || v.version !== 1 || !['aim', 'pick', 'loot', 'fork', 'chance', 'end'].includes(v.phase)) return null;
     if (![0, 1, 2, 3].includes(v.page) || !Number.isInteger(v.letter) || !NightEdit.content.mail[v.letter]) return null;
-    if (![0, 1, 2, 3].includes(v.hp)) return null;
+    if (v.floor !== undefined && v.floor !== 1) return null;
+    if (v.relics !== undefined && !NightEdit.relics.valid(v.relics, v.floor)) return null;
+    if (!Number.isInteger(v.hp) || v.hp < 0 || v.hp > NightEdit.relics.limits(v).words) return null;
     if (v.path !== undefined) {
       const validPath = path => typeof path === 'string' && /^[01]{0,2}$/.test(path)
         && !path.slice(v.branches).includes('1');
@@ -75,13 +79,28 @@ NightEdit.widget = (() => {
     if (v.exchange !== undefined) {
       const i = v.exchange?.index;
       if (v.path?.[1] !== '0' || ![0, 1].includes(i) || !NightEdit.inventory.group(i).includes(v.exchange.before)
-        || v.exchange.before === v.perks?.[i]) return null;
+        || v.exchange.before === (v.exchange.after ?? v.perks?.[i])
+        || !NightEdit.inventory.group(i).includes(v.exchange.after ?? v.perks?.[i])) return null;
+    }
+    if (v.academy !== undefined) {
+      const i = v.academy?.index;
+      if (!NightEdit.relics.has(v, 'academy') || ![0, 1].includes(i) || !NightEdit.inventory.group(i).includes(v.academy.before)
+          || v.academy.after !== NightEdit.inventory.hiddenPower(i, v.seed) || v.academy.before === v.academy.after) return null;
+    }
+    if (v.originals !== undefined && (!Array.isArray(v.originals) || v.originals.length !== 2
+        || !v.originals.every((id, i) => NightEdit.inventory.group(i).includes(id)))) return null;
+    if (v.powerFloors !== undefined && (!Array.isArray(v.powerFloors) || v.powerFloors.length > NightEdit.relics.limits(v).powers
+        || v.powerFloors.some(n => n !== 1))) return null;
+    if (v.relics?.length && !v.traces) return null;
+    for (const data of [v, v.previous]) {
+      if (data?.clipUsed !== undefined && typeof data.clipUsed !== 'boolean') return null;
+      if (data?.traces !== undefined && !validTraces(data.traces, v.relics)) return null;
     }
     const ids = NightEdit.items.ids;
     const entries = (list, max) => Array.isArray(list) && list.length <= max && list.every(id => ids.includes(id));
     const natural = n => Number.isSafeInteger(n) && n >= 0;
     if (v.audit !== undefined && (!ids.includes(v.audit?.start)
-      || !entries(v.audit.offered, 12) || !entries(v.audit.taken, 3) || !natural(v.stats?.losses))) return null;
+      || !entries(v.audit.offered, NightEdit.relics.has(v, 'key') ? 13 : 12) || !entries(v.audit.taken, 3) || !natural(v.stats?.losses))) return null;
     if (v.previous?.losses !== undefined && !natural(v.previous.losses)) return null;
     for (const data of [v, v.previous]) {
       if (data?.waxFreeze !== undefined && typeof data.waxFreeze !== 'boolean') return null;
@@ -124,7 +143,18 @@ NightEdit.widget = (() => {
     }
     state.stats ??= NightEdit.game.newStats();
     state.seal ??= false;
+    state.floor ??= 1;
+    state.powerFloors ??= state.perks.map(() => 1);
+    state.relics ??= [];
     return state;
+  }
+
+  function validTraces(t, worn) {
+    const ok = n => Number.isSafeInteger(n) && n >= 0;
+    return Array.isArray(t?.phases) && t.phases.length === 3 && t.phases.every(ok)
+      && ['thread', 'foes', 'feather', 'rewind', 'stop'].every(key => ok(t[key]))
+      && t.used && typeof t.used === 'object' && !Array.isArray(t.used)
+      && Object.entries(t.used).every(([id, n]) => worn?.includes(id) && ok(n));
   }
 
   function subscribe(onState) {
