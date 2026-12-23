@@ -9,7 +9,7 @@ NightEdit.game = (() => {
   }
 
   function fillPage(state) {
-    state.foes = NightEdit.pages.layout(state.seed, state.page);
+    state.foes = NightEdit.pages.layout(state.seed, state.page, state.path);
     state.seal = state.perks.includes(SEAL);
     state.angle = [52, -24, 36][state.page];
     state.round = 0;
@@ -45,10 +45,15 @@ NightEdit.game = (() => {
     return start(state.run + 1, letter, seed, hard);
   }
 
-  function replay(state, seed) {
+  function replay(state, seed, repeat = false) {
     if (!Number.isInteger(seed) || seed < 0 || seed >= 1e9) return null;
     const fresh = start(state.run + 1, state.letter, seed, state.hard);
     fresh.replay = true;
+    if (state.path !== undefined) {
+      fresh.branches = state.branches;
+      fresh.path = '';
+      if (repeat) fresh.follow = state.path;
+    }
     return fresh;
   }
 
@@ -88,6 +93,9 @@ NightEdit.game = (() => {
     const freeze = isFrozen(state) || item?.id === 'candle';
     const shot = NightEdit.enemies.planTurn(state.foes, aim.hits, freeze, aim.chilled, aim.wounds);
     shot.killed = aim.n;
+    if (state.page === 2 && state.path?.[1] === '1' && state.round < 2) {
+      shot.restored = state.foes.some((f, i) => f.kind === 'healer' && Number.isFinite(aim.hits[i]));
+    }
     if (state.duel) NightEdit.binder.resolve(state, aim, shot);
     shot.saved = state.seal && shot.drops > 0 ? 1 : 0;
     shot.explosions = state.foes.filter((foe, i) => foe.kind === 'bomb' && Number.isFinite(aim.hits[i])).length
@@ -111,6 +119,7 @@ NightEdit.game = (() => {
     state.encounters = NightEdit.bestiary.pageKinds(state);
     state.foes = remaining;
     if (shot.duel) state.duel = shot.duel;
+    if (shot.restored) state.workshop = true;
     state.turn++;
     state.round++;
     if (saved) state.seal = false;
@@ -126,7 +135,13 @@ NightEdit.game = (() => {
     else if (state.page === 3) state.phase = 'end';
     else {
       state.phase = 'pick';
-      if (state.page === 2) NightEdit.inventory.offer(state, null);
+      if (state.page === 2) {
+        if (state.workshop && state.hp < 3) {
+          state.hp++;
+          state.mended = true;
+        }
+        NightEdit.inventory.offer(state, null);
+      }
     }
     if (!['aim', 'chance'].includes(state.phase)) state.previous = null;
   }

@@ -102,6 +102,11 @@ NightEdit.createBinderArt = function createBinderArt(g) {
       line(x, -15, x + 2, -10 + j, '#62132e');
       line(x + 2, -10 + j, x - 1, -8 + j, '#af4230');
     }
+    // Такой же сгиб останется на карточках из Хроник.
+    if (dir > 0) {
+      for (let j = 0; j < 6; j++) box(21 + j, 4 + j, 6 - j, 1, '#a45d40');
+      line(21, 4, 26, 9, light);
+    }
     glint(28, -10, 3, butter);
     glint(28, 14, 2, gold);
   }

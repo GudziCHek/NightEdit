@@ -42,9 +42,13 @@ NightEdit.icons = (() => {
         '.abbcbba.',
         '.a.a.a.a.'
       ], active
-        ? silver ? { a: '#495182', b: '#9ab9ef', c: '#bdf7ff', d: '#ffffff' }
+        ? silver ? { a: '#677fc3', b: '#d9eeff', c: '#ffffff', d: '#6aa1e8' }
           : { a: '#822d43', b: '#d74455', c: '#f88352', d: '#ffdb87' }
         : { a: '#86758b', b: '#a69a9e', d: '#958796' });
+      if (silver && active) {
+        const { glint } = NightEdit.createPixels(g);
+        glint(k * 11 + 8, 2, 2, '#ffffff');
+      }
     }
   }
 

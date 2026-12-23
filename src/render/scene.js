@@ -15,9 +15,14 @@ NightEdit.createScene = function createScene(canvas, equipped = {}) {
   paper.width = 320;
   paper.height = 198;
   let lastCat = null;
-  function drawPaper() {
-    if (lastCat !== equipped.cat) {
-      NightEdit.drawLibrary(paper.getContext('2d'), equipped.cat);
+  let lastRoom;
+  function drawPaper(state) {
+    const room = state ? NightEdit.pages.room(state).id : lastRoom;
+    if (lastCat !== equipped.cat || lastRoom !== room) {
+      const background = paper.getContext('2d');
+      NightEdit.drawLibrary(background, equipped.cat);
+      NightEdit.storyArt.decorate(background, room);
+      lastRoom = room;
       lastCat = equipped.cat;
     }
     g.drawImage(paper, 0, 0);
@@ -48,7 +53,11 @@ NightEdit.createScene = function createScene(canvas, equipped = {}) {
     if (foe.curse) {
       glow(x, y - 7, 17, '#ff153899');
       box(x - 6, y - 15, 13, 6, '#760726');
-      for (let i = 0; i < foe.curse; i++) glint(x + i * 6 - (foe.curse - 1) * 3, y - 12, 2, butter);
+      for (const side of [-1, 1]) {
+        line(x + side * 13, y - 6, x + side * 13, y + 5, '#ff4570');
+        line(x + side * 13, y + 5, x + side * 10, y + 8, '#ff4570');
+      }
+      for (let i = 0; i < 2; i++) glint(x + i * 6 - 3, y - 12, 2, i < foe.curse ? butter : '#af4460');
     }
 
     if (hot) {
@@ -114,12 +123,12 @@ NightEdit.createScene = function createScene(canvas, equipped = {}) {
   }
 
   function drawIdle(state) {
-    drawPaper();
+    drawPaper(state);
     state.foes.forEach(foe => enemy(foe, false));
   }
 
   function drawAim(state, aim, time = 0) {
-    drawPaper();
+    drawPaper(state);
     if (state.duel) binding.arena(state.foes[0], time);
     for (let r = aim.rays.length - 1; r >= 0; r--) {
       const ray = aim.rays[r];
@@ -296,7 +305,7 @@ NightEdit.createScene = function createScene(canvas, equipped = {}) {
   }
 
   function drawShot(state, aim, shot, travel, progress, time) {
-    drawPaper();
+    drawPaper(state);
     if (state.duel) {
       binding.arena(state.foes[0], time);
       binding.marks(state, aim, time, travel);

@@ -1,0 +1,184 @@
+/* Письмо и угрозы занимают одинаковое место на всех четырёх листах. */
+#nocturne-letters .book { --message: 42px; }
+#nocturne-letters .leaf-number { text-align: center; text-wrap: balance; }
+#nocturne-letters .where { font-size: 13px; letter-spacing: .025em; }
+#nocturne-letters .manuscript { align-items: center; min-height: 28px; }
+#nocturne-letters .manuscript span {
+  position: relative;
+  padding: 0 .11em;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+#nocturne-letters .manuscript .concealed,
+#nocturne-letters .manuscript .stain {
+  width: 3.2em;
+  text-align: center;
+  font-size: .88em;
+  line-height: 1.21;
+  letter-spacing: .08em;
+  color: #d1ab86;
+  border: 1px solid #7f5a585e;
+  background: #1b1423ab;
+}
+#nocturne-letters .manuscript .stain {
+  color: #110e20;
+  text-shadow: -7px 1px #110e20, 6px -1px #110e20, 14px 0 0 #21142c;
+  background: radial-gradient(ellipse, #1a112b, #5e4358);
+  border-color: #89516b;
+}
+#nocturne-letters .manuscript .tethered {
+  color: #ffaaa7; background: #6b1636;
+  box-shadow: inset 0 -2px #ff5b69;
+}
+#nocturne-letters .tethered::before { content: '⌁'; margin-right: .18em; color: #ff6368; }
+#nocturne-letters .manuscript .protected { color: #fff3ae; box-shadow: 0 0 0 1px #ffbc50; background: #7a4521; }
+#nocturne-letters .manuscript .restoring { color: #a1ffee; box-shadow: inset 0 -2px #61eac3; }
+#nocturne-letters .alerts {
+  display: flex; align-items: center; color: var(--ink);
+  height: var(--message); background: #22182a;
+}
+#nocturne-letters .alerts .danger { flex: 1; text-wrap: balance; min-height: 0; line-height: 1.26; }
+#nocturne-letters .battle-line { margin-inline: 12px; font-size: 16px; }
+#nocturne-letters .last-edit .boss-phase { color: #fff5bc; background: #a31b37; padding: 3px 5px; border-radius: 4px; }
+#nocturne-letters .letters { filter: drop-shadow(0 0 3px #ffd19636); }
+#nocturne-letters .open-entry,
+#nocturne-letters .leaf-controls button,
+#nocturne-letters .memory-close,
+#nocturne-letters .reread-back {
+  padding: 6px 12px; color: #ffcf87; font-size: 13px;
+  background: #3c2a3c; border: 1px solid #825754; border-radius: 8px; min-height: 34px;
+}
+#nocturne-letters .open-entry:hover, #nocturne-letters .leaf-controls button:enabled:hover,
+#nocturne-letters .memory-close:hover { background: #563345; border-color: var(--glint); }
+#nocturne-letters .slip:has(.open-entry:not([hidden])) { gap: 8px; padding-block: 14px; }
+#nocturne-letters .fork .doorway { padding: 10px; gap: 6px; background: #2e2135; }
+#nocturne-letters .fork .doorway:hover { border-color: #f5ca80; background: #432b3b; }
+#nocturne-letters .fork .doorway canvas { width: 100%; height: auto; margin: 0; border-radius: 5px; }
+#nocturne-letters .doorway small { margin-top: auto; color: #97e3d3; font-size: 12px; }
+#nocturne-letters .fork .vault small { color: #ffb79d; }
+#nocturne-letters .archive-panel { width: min(96vw, 798px); }
+#nocturne-letters .archive-panel .tabs { grid-template-columns: repeat(7,minmax(0,1fr)); gap: 5px; }
+#nocturne-letters .archive-panel .tabs button { font-size: clamp(11px,1.52vw,13px); }
+#nocturne-letters .chronicles { padding: 0 22px 14px; }
+#nocturne-letters .leaf-controls,
+#nocturne-letters .memory-actions,
+#nocturne-letters .fitting {
+  display: flex; align-items: center; justify-content: center; gap: 18px;
+}
+#nocturne-letters .leaf-controls { margin: 12px auto; color: #ebbf83; font: bold 16px Georgia, serif; }
+#nocturne-letters .leaf-controls button { width: 42px; font: 24px/1 Georgia, serif; padding: 3px; }
+#nocturne-letters .leaf-controls button:disabled { opacity: .35; cursor: default; }
+#nocturne-letters .spread {
+  --paper: #efc891;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  color: #462535;
+  background: #4a2330;
+  border: 4px solid #703447;
+  border-radius: 6px 6px 12px 12px;
+  box-shadow: 0 0 0 1px #c08554, 0 4px 0 #3a172a, 0 8px 26px #140b1e80;
+}
+#nocturne-letters .story-page, #nocturne-letters .letter-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 17px 22px 21px;
+  gap: 11px;
+  min-width: 0;
+  background:
+    linear-gradient(to right,#84451b24,transparent 11%,transparent 87%,#5f2d2066),
+    linear-gradient(170deg,#ffedc5,var(--paper));
+  border-radius: 3px 18px 6px 5px;
+  box-shadow: inset 0 -3px #b47344, inset 0 -5px #ffeea4, inset 0 -6px #b98655;
+  transform-origin: right center;
+}
+#nocturne-letters .letter-page {
+  border-radius: 18px 3px 5px 6px;
+  background:
+    linear-gradient(to left,#84451b29,transparent 11%,transparent 87%,#5f2d2066),
+    linear-gradient(190deg,#ffedc5,var(--paper));
+  transform-origin: left center;
+  border-left: 1px solid #6f4835;
+}
+#nocturne-letters .spread h3 { margin: 0; font: bold 21px/1.2 Georgia, serif; text-align: center; }
+#nocturne-letters .plate { width: min(100%, 278px); border: 2px solid #9a5a38; border-radius: 4px; }
+#nocturne-letters .story-page p { margin: 0; color: #43262a; text-align: left; font: 16px/1.4 Georgia, serif; text-wrap: pretty; }
+#nocturne-letters .story-page p::first-letter { color: #9c2c37; font-weight: bold; font-size: 1.24em; }
+#nocturne-letters .chapter-prize {
+  margin-top: auto; width: 100%; text-align: center; padding-top: 9px;
+  color: #792d38; border-top: 1px solid #94552b63; font-size: 13px; font-weight: 650;
+}
+#nocturne-letters .cards { display: grid; width: 100%; gap: 10px; }
+#nocturne-letters .story-card {
+  position: relative;
+  text-align: left; min-height: 68px; width: 100%;
+  color: #4b2432; background: #ffe8bc99;
+  display: grid; gap: 4px;
+  border: 1px solid #c48857; border-radius: 3px;
+  padding: 9px 13px; box-shadow: 0 2px 0 #94522d25;
+}
+#nocturne-letters .story-card::after {
+  content: ''; position: absolute; right: -1px; bottom: -1px; width: 13px; height: 13px;
+  background: linear-gradient(135deg,#b87949 48%,#edcb94 51%);
+}
+#nocturne-letters .story-card small { color: #71413c; font-size: 12px; font-weight: 600; }
+#nocturne-letters .story-card strong { font: bold 17px/1.22 Georgia,serif; }
+#nocturne-letters .story-card.whole { background: #ffe6a1; border-color: #bf7a2a; }
+#nocturne-letters .story-card.fresh { border-left: 4px solid #b42c48; padding-left: 10px; }
+#nocturne-letters button.story-card:hover, #nocturne-letters button.story-card:focus-visible {
+  outline: 2px solid #995630; background: #fff2d6;
+}
+#nocturne-letters .sealed { background: #ab633719; color: #946344; }
+#nocturne-letters .waiting { border-style: dashed; }
+#nocturne-letters .story-card:disabled { cursor: default; }
+#nocturne-letters .remember {
+  color: #fff3c9; border: 1px solid #742135; background: #7e293d; border-radius: 6px;
+  padding: 6px 16px; font-size: 13px; min-height: 36px;
+}
+#nocturne-letters .leaf-help { margin-top: 15px; color: #dbccbc; font-size: 13px; text-align: center; }
+#nocturne-letters .fitting { margin: 12px; padding: 6px 12px; background: #181326; border-radius: 8px; font-size: 13px; }
+#nocturne-letters .fitting canvas { flex: none; width: 268px; max-width: 100%; }
+#nocturne-letters .memory {
+  border: 1px solid #e6b778; border-radius: 14px;
+  background: linear-gradient(#2c193a, #1b1428); padding: 0; color: #ffe8ba;
+  width: min(92vw, 650px); max-height: 92dvh; text-align: center;
+  box-shadow: 0 8px 80px #170e1ba8;
+}
+#nocturne-letters .memory::backdrop { background: #0e081deb; }
+#nocturne-letters .memory canvas { width: 100%; }
+#nocturne-letters .memory-copy { padding: 18px 22px 12px; min-height: 142px; }
+#nocturne-letters .memory-copy small { color: #edb983; letter-spacing: .08em; }
+#nocturne-letters .memory h2 { margin: 9px 0; font: bold clamp(20px,4vw,27px)/1.16 Georgia, serif; }
+#nocturne-letters .memory p { margin: 0; font: 17px/1.4 Georgia, serif; color: #f2dfd3; }
+#nocturne-letters .memory-actions { padding: 6px 10px 24px; }
+@media (max-width: 770px) {
+  #nocturne-letters .archive-panel .tabs { grid-template-columns: repeat(4, minmax(0,1fr)); }
+  #nocturne-letters .archive-panel .tabs button { font-size: 12px; }
+  #nocturne-letters .story-page, #nocturne-letters .letter-page { padding: 14px 12px 16px; gap: 8px; }
+  #nocturne-letters .story-page p { font-size: 15px; }
+  #nocturne-letters .chronicles { padding-inline: 12px; }
+}
+@media (max-width: 580px) {
+  #nocturne-letters .archive-panel .journal-head { padding: 8px 12px; display: block; }
+  #nocturne-letters .archive-panel .journal-close { position: absolute; top: 5px; right: 6px; }
+  #nocturne-letters .archive-panel .tabs button { font-size: clamp(10px,2.93vw,12px); min-height: 32px; }
+  #nocturne-letters .spread { grid-template-columns: minmax(0,1fr); }
+  #nocturne-letters .letter-page { border-radius: 3px; border-left: 0; border-top: 2px solid #763e29; }
+  #nocturne-letters .story-page { border-radius: 3px; }
+  #nocturne-letters .plate { width: min(100%, 220px); }
+  #nocturne-letters .fitting { flex-direction: column; gap: 0; }
+}
+@container (max-width: 625px) {
+  #nocturne-letters .book { --message: 63px; }
+  #nocturne-letters .alerts { flex-direction: column; justify-content: center; }
+  #nocturne-letters .battle-line { font-size: 14px; min-height: 24px; }
+  #nocturne-letters .alerts .danger { width: 100%; height: auto; font-size: 12px; }
+  #nocturne-letters .address .manuscript { justify-content: center; font-size: clamp(14px,4.2cqw,18px); }
+  #nocturne-letters .wide-slip .fork { grid-template-columns: 1fr; }
+  #nocturne-letters .wide-slip .fork .doorway { display: grid; grid-template-columns: 27% 1fr; text-align: left; padding: 6px; row-gap: 2px; }
+  #nocturne-letters .wide-slip .fork .doorway canvas { grid-row: 1/4; width: 100%; height: auto; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #nocturne-letters .memory[open], #nocturne-letters .memory-copy { animation: book-light .45s ease-out; }
+  @keyframes book-light { from { opacity: .25; } to { opacity: 1; } }
+}

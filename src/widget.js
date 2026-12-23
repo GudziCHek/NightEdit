@@ -56,9 +56,21 @@ NightEdit.widget = (() => {
 
   function read(data) {
     const v = data?.privateContent?.nocturne;
-    if (!v || v.version !== 1 || !['aim', 'pick', 'loot', 'chance', 'end'].includes(v.phase)) return null;
-    if (![0, 1, 2, 3].includes(v.page) || ![0, 1, 2].includes(v.letter)) return null;
+    if (!v || v.version !== 1 || !['aim', 'pick', 'loot', 'fork', 'chance', 'end'].includes(v.phase)) return null;
+    if (![0, 1, 2, 3].includes(v.page) || !Number.isInteger(v.letter) || !NightEdit.content.mail[v.letter]) return null;
     if (![0, 1, 2, 3].includes(v.hp)) return null;
+    if (v.path !== undefined) {
+      const validPath = path => typeof path === 'string' && /^[01]{0,2}$/.test(path)
+        && !path.slice(v.branches).includes('1');
+      if (![0, 1, 2].includes(v.branches) || !validPath(v.path) || v.path.length !== Math.min(2, v.page)
+          || (v.follow !== undefined && (!v.replay || !validPath(v.follow)))) return null;
+    } else if (v.follow !== undefined || v.branches !== undefined) return null;
+    if (v.phase === 'fork') {
+      if (!(v.page < v.branches) || v.page > 1 || v.foes?.length || !v.hp
+          || !NightEdit.inventory.powers(v.page, v.seed).includes(v.pendingPower)) return null;
+    } else if (v.pendingPower !== undefined) return null;
+    if ([v.workshop, v.mended, v.previous?.workshop].some(flag => flag !== undefined && typeof flag !== 'boolean')
+        || ((v.workshop || v.mended || v.previous?.workshop) && v.path?.[1] !== '1')) return null;
     if (!Number.isInteger(v.turn) || !Number.isInteger(v.run) || !Number.isInteger(v.round)) return null;
     if (v.hard !== undefined && typeof v.hard !== 'boolean') return null;
     if (!Number.isFinite(v.angle) || !validFoes(v.foes, v.page, v.duel, v.phase === 'end' && v.hp > 0, v.hard) || !validItems(v)) return null;

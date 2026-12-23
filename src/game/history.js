@@ -7,6 +7,7 @@ NightEdit.history = (() => {
     const { page, turn, round, hp, angle, foes } = state;
     return {
       page, turn, round, hp, angle, seal: state.seal,
+      workshop: !!state.workshop,
       duel: state.duel ? JSON.parse(JSON.stringify(state.duel)) : null,
       counters: {
         killed: state.stats.killed, best: state.stats.best,
@@ -26,6 +27,8 @@ NightEdit.history = (() => {
   function rewind(state, slot) {
     if (!available(state) || ![0, 1].includes(slot) || state.inventory[slot] !== 'clock') return false;
     const { foes, hp, turn, round, angle } = state.previous;
+    if (state.previous.workshop) state.workshop = true;
+    else delete state.workshop;
     state.seal = state.previous.seal ?? false;
     if (state.previous.duel) state.duel = state.previous.duel;
     Object.assign(state.stats, state.previous.counters);

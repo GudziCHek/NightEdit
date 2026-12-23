@@ -34,7 +34,7 @@ NightEdit.createSeedMenu = function createSeedMenu(q, actions) {
     input.value = '';
     q('.seed-warning').textContent = state.phase === 'aim' && (state.turn || state.rewound)
       ? 'Новый забег заменит текущий. Незаконченное письмо не попадёт в статистику.'
-      : 'Поля и стартовый предмет повторятся. Находки в Архиве сохранятся.';
+      : 'Повторятся стартовый предмет и поля выбранного пути. Сверь сложность и комнаты в итогах.';
     panel.showModal();
     input.focus();
   });
@@ -56,7 +56,7 @@ NightEdit.createSeedMenu = function createSeedMenu(q, actions) {
 
   repeat.addEventListener('click', () => {
     const state = actions.state();
-    if (state.phase === 'end' && !state.legacy) actions.replay(state.seed);
+    if (state.phase === 'end' && !state.legacy) actions.replay(state.seed, true);
   });
 
   copy.addEventListener('click', async () => {

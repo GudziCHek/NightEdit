@@ -9,7 +9,9 @@
   const pages = NightEdit.pages.createHistory(storage);
   const records = NightEdit.createRecords(storage);
   const profile = NightEdit.createProfile(storage);
-  let state = widget.initial() || game.start(0, 0, pages.next(), profile.hard());
+  const chronicles = NightEdit.createChronicles(storage);
+  const memory = NightEdit.createMemory(root, audio, profile.equipped);
+  let state = widget.initial() || chronicles.start(0, pages.next(), profile.hard());
   let currentPage;
   let aim;
   let choice = null;
@@ -22,6 +24,7 @@
   let resize;
   const ui = NightEdit.createUI(root, {
     slot, cancel, retarget, rewind, choosePower, take, replay, acceptLoss, mode, state: () => state,
+    chronicles, enterRoom, revisit, memory, sound: audio.ui,
     onDiscovery: () => audio.ui('discovery'),
   }, records, profile);
   const scene = NightEdit.createScene(ui.scene, profile.equipped);
@@ -76,7 +79,7 @@
     shotId++;
     choice = null;
     setTargeting(false);
-    const pageKey = [state.run, state.replay, state.seed, state.page].join('/');
+    const pageKey = [state.run, state.replay, state.seed, state.page, state.path, state.letter].join('/');
     const changed = pageKey !== currentPage;
     const previousHeight = currentPage && book.getBoundingClientRect().height;
     resize?.cancel();
@@ -86,7 +89,12 @@
     }
     audio.sync(state);
     ui.showPage(state, shot);
-    if (changed && previousHeight) audio.ui('page');
+    if (changed && previousHeight) {
+      audio.ui('page');
+      if (state.page === 1 || state.page === 2) {
+        audio.schedule([{ id: NightEdit.pages.room(state).id, at: 110 }], 'room');
+      }
+    }
     if (shot && state.phase === 'end') {
       if (profile.rewards(state).length) audio.ui('reward');
       else if (state.awards?.length) audio.ui('record');
@@ -127,9 +135,28 @@
     if (state.duel) vignette('enter', state.foes, () => show(true));
   }
 
+  function enterRoom(index) {
+    if (!inventory.enterRoom(state, index)) return;
+    show(true);
+    save();
+  }
+
+  function revisit(i) {
+    if (cinema || input.dragging() || !['aim', 'end'].includes(state.phase) || !chronicles.best[i]) return;
+    input.reset();
+    audio.cancel('shot');
+    state = chronicles.start(state.run + 1, pages.next(), state.hard, NightEdit.content.sequence[i]);
+    show(true);
+    save();
+  }
+
+  function nextLetter(hard) {
+    return chronicles.start(state.run + 1, pages.next(), hard, state.hp ? undefined : state.letter);
+  }
+
   function mode(hard) {
     if (cinema || input.dragging() || !profile.select(state, hard)) return;
-    if (state.phase === 'end') state = game.restart(state, pages.next(), hard);
+    if (state.phase === 'end') state = nextLetter(hard);
     input.reset();
     show(true);
     save();
@@ -138,15 +165,16 @@
   function restart() {
     if (cinema || state.phase !== 'end') return;
     audio.cancel('shot');
-    state = game.restart(state, pages.next());
+    state = nextLetter(state.hard);
     show(true);
     save();
   }
 
-  function replay(seed) {
+  function replay(seed, repeat) {
     if (cinema || !['aim', 'end'].includes(state.phase) || input.dragging()) return;
-    const fresh = game.replay(state, seed);
+    const fresh = game.replay(state, seed, repeat);
     if (!fresh) return;
+    if (!repeat && fresh.path !== undefined) fresh.branches = chronicles.branches();
     audio.cancel('shot');
     input.reset();
     state = fresh;
@@ -245,18 +273,20 @@
     if (!reduce()) audio.schedule(NightEdit.cues.scene(kind), 'scene');
     else audio.schedule([{ id: won ? 'pages' : kind }]);
     if (reduce() && !won) return done();
+    const reveal = chronicles.result(state)?.reveal;
     const [title, subtitle, duration] = {
-      enter: ['Переплётчик', state.hard ? 'Проклятый переплёт' : 'Хранитель запрещённых исправлений', 3200],
+      enter: ['Переплётчик', chronicles.complete() ? '«Покажи, что готов»' : state.hard ? 'Проклятый переплёт' : 'Хранитель запрещённых исправлений', 3200],
       opened: state.hard && foes[0].hp === 4
-        ? ['Последняя редакция', '«Сотру даже память о тебе»', 2800]
+        ? ['III · Последняя редакция', 'Две искры. Два хода до превращения в Стрелу в броне.', 3300]
         : ['Вторая фаза', '«Ты уже изменил слишком многое»', 2500],
-      victory: ['Переплётчик повержен', 'Страницы снова свободны', 3500],
+      victory: reveal ? ['Он тебя узнал', 'Среди страниц мелькнула полоска красной шерсти.', 3500]
+        : ['Переплётчик повержен', chronicles.complete() ? '«Ты готов»' : 'Страницы снова свободны', 3500],
     }[kind];
     const panel = root.querySelector('.vignette');
     const skip = root.querySelector('.skip-scene');
     root.querySelector('.chapter').textContent = title;
     root.querySelector('.subtitle').textContent = subtitle;
-    skip.textContent = 'Пропустить';
+    skip.textContent = reveal ? 'К двери' : 'Пропустить';
     panel.classList.toggle('triumph', won);
     cinema = true;
     ui.showTransition(state, kind);
@@ -270,7 +300,9 @@
       audio.cancel('scene');
       skip.removeEventListener('click', finish);
       panel.hidden = true;
-      done();
+      cancelAnimationFrame(animation);
+      if (reveal) memory.open(done);
+      else done();
     }
     skip.addEventListener('click', finish);
     // В ожидании подтверждения не продвигаем забег и не запускаем новый ход.
@@ -337,6 +369,8 @@
       const before = state.foes;
       game.finishShot(state, shot);
       records.finish(state);
+      if (shot.victory) chronicles.finish(state);
+      else chronicles.cleared(state);
       const conclude = () => {
         show(hadFocus || state.phase === 'chance' || !!shot.victory, shot);
         save();

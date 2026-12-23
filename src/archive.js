@@ -1,6 +1,6 @@
 'use strict';
 
-NightEdit.createArchive = function createArchive(q, records, onDiscovery, profile) {
+NightEdit.createArchive = function createArchive(q, records, onDiscovery, profile, actions) {
   const panel = q('.journal');
   const open = q('.journal-open');
   const list = q('.entries');
@@ -12,7 +12,9 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery, profil
   const bosses = profile.ordinary;
   const hardBoss = profile.cursed;
   let hardStats = profile.hard();
+  const reader = NightEdit.createReader(q, actions, badge);
   const tabs = {
+    chronicles: { button: q('.tab-chronicles') },
     bosses: {
       button: q('.tab-bosses'), ids: bosses.ids, source: bosses,
       labels: ['Неизвестен', 'Встречен', '✦ Побеждён'],
@@ -46,7 +48,8 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery, profil
 
   function badge() {
     tabs.heritage.button.classList.toggle('unread', !!profile.unread.size);
-    const fresh = profile.unread.size || book.unread.size || bosses.unread.size || hardBoss.unread.size;
+    tabs.chronicles.button.classList.toggle('unread', !!actions.chronicles.unread.size);
+    const fresh = actions.chronicles.unread.size || profile.unread.size || book.unread.size || bosses.unread.size || hardBoss.unread.size;
     q('.badge').hidden = !fresh;
     open.setAttribute('aria-label', fresh ? 'Архив, новые записи' : 'Архив');
     tabs.bosses.button.classList.toggle('unread', !!(bosses.unread.size || hardBoss.unread.size));
@@ -114,6 +117,10 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery, profil
     list.replaceChildren();
     const controls = [];
     function refresh() {
+      const box = q('.fitting');
+      const names = controls.filter(({ gift }) => profile.equipped[gift.slot] === gift.id).map(({ gift }) => gift.name);
+      box.querySelector('span').textContent = (names.join(' · ') || 'Обычный облик') + '  ·  Печати показывают три слова вверху экрана.';
+      NightEdit.storyArt.fitting(box.querySelector('canvas'), profile.equipped);
       for (const { button, gift } of controls) {
         const on = profile.equipped[gift.slot] === gift.id;
         button.setAttribute('aria-pressed', String(on));
@@ -132,7 +139,7 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery, profil
       status.textContent = known ? profile.unread.has(gift.id) ? '✦ Новое' : '✦ Открыто'
         : gift.id === 'keeper' ? profile.wins() + '/5' : 'Закрыто';
       title.append(status);
-      info.append(title, gift.goal);
+      info.append(title, gift.id === 'silver' ? 'Меняет три красных значка слов вверху на серебряные. ' + gift.goal : gift.goal);
       row.append(portrait(gift.id, !known), info);
       if (known && gift.slot) {
         const button = document.createElement('button');
@@ -152,16 +159,19 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery, profil
     badge();
   }
 
-  function render(name) {
+  function render(name, index) {
     active = name;
     for (const [id, tab] of Object.entries(tabs)) {
       tab.button.setAttribute('aria-pressed', String(id === name));
     }
     const stats = name === 'stats';
-    list.hidden = stats;
+    list.hidden = stats || name === 'chronicles';
+    q('.chronicles').hidden = name !== 'chronicles';
+    q('.fitting').hidden = name !== 'heritage';
     list.classList.toggle('boss-entry', name === 'bosses');
     q('.lifetime').hidden = !stats;
     panel.scrollTop = 0;
+    if (name === 'chronicles') return reader.show(index);
     if (stats) return showRecords();
     if (name === 'heritage') return showHeritage();
     const { ids, source, counts, labels: [unknown, seen, studied], tip } = tabs[name];
@@ -240,8 +250,16 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery, profil
 
   q('.stats-normal').addEventListener('click', () => { hardStats = false; render('stats'); });
   q('.stats-hard').addEventListener('click', () => { hardStats = true; render('stats'); });
+  let requested;
+  function readLetter(i) {
+    requested = i;
+    open.click();
+  }
   open.addEventListener('click', () => {
     panel.showModal();
+    const i = requested;
+    requested = undefined;
+    if (i !== undefined || actions.chronicles.unread.size) return render('chronicles', i);
     render(profile.unread.size ? 'heritage' : bosses.unread.size || hardBoss.unread.size ? 'bosses' : book.unread.size ? 'foes' : active);
   });
   for (const [name, tab] of Object.entries(tabs)) {
@@ -261,5 +279,5 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery, profil
     if (panel.open) render(active);
   }
 
-  return { update, open, studied: book.studied };
+  return { update, open, readLetter, studied: book.studied };
 };

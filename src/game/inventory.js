@@ -5,10 +5,11 @@ NightEdit.inventory = (() => {
   const { MIRROR, WIDE, PIERCE, FREEZE, TRIPLE, SEAL, FIRE, COLD } = NightEdit.perk;
 
   // Сначала выбираем редкость, затем один из доступных предметов этой редкости.
-  function draw(pool, random, owned = []) {
+  function draw(pool, random, owned = [], vault = false) {
     const groups = Object.keys(tiers).filter(tier => pool.some(id => catalog[id].tier === tier));
-    let ticket = random() * groups.reduce((sum, tier) => sum + tiers[tier].weight, 0);
-    const tier = groups.find(name => (ticket -= tiers[name].weight) < 0);
+    const weight = tier => tiers[tier].weight * (vault && tier === 'rare' ? 2 : 1);
+    let ticket = random() * groups.reduce((sum, tier) => sum + weight(tier), 0);
+    const tier = groups.find(name => (ticket -= weight(name)) < 0);
     const group = pool.filter(id => catalog[id].tier === tier);
     const missing = group.filter(id => !owned.includes(id));
     const candidates = missing.length ? missing : group;
@@ -44,7 +45,7 @@ NightEdit.inventory = (() => {
     });
     const choices = [];
     while (choices.length < 3) {
-      const id = draw(pool, random, state.inventory);
+      const id = draw(pool, random, state.inventory, state.page === 1 && state.path === '1');
       choices.push(id);
       pool.splice(pool.indexOf(id), 1);
     }
@@ -62,9 +63,25 @@ NightEdit.inventory = (() => {
       state.inventory[slot] = id;
     }
     if (state.page === 2) NightEdit.binder.enter(state);
-    else NightEdit.game.choosePower(state, state.reward.power);
+    else if (state.path === undefined) NightEdit.game.choosePower(state, state.reward.power);
+    else {
+      const next = state.follow?.[state.page];
+      state.phase = 'fork';
+      state.pendingPower = state.reward.power;
+      state.reward = null;
+      if (next !== undefined || state.branches <= state.page) enterRoom(state, Number(next || 0));
+    }
     return true;
   }
 
-  return { start, group, powers, offer, take };
+  function enterRoom(state, choice) {
+    if (state.phase !== 'fork' || ![0, 1].includes(choice) || (choice && state.branches <= state.page)) return false;
+    state.path += choice;
+    const power = state.pendingPower;
+    delete state.pendingPower;
+    NightEdit.game.choosePower(state, power);
+    return true;
+  }
+
+  return { start, group, powers, offer, take, enterRoom };
 })();

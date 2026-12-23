@@ -139,6 +139,16 @@ NightEdit.effects = (() => {
       transform() { crack(.015, .8); tone(0, 141, .34, .24, 562); ring(.12, 440, .12); },
       absorbed() { noise(0, .27, .29, .24, .035); tone(0, 520, .2, .23, 35); },
       opened() { thump(0, 1.15); paper(.054, 1.6); crack(.22, 1); tone(.06, 110, 1.2, .24, 41); },
+      reading() { paper(0, .6); ring(.14, 659.25, .085, .54); },
+      vault() { thump(0, .4); tone(.13, 135, .28, .12, 72); ring(.27, 370, .08, .3); },
+      index() { for (const i of [0, 1, 2]) noise(i * .088, .065, .13, .52); },
+      studio() { for (const i of [0, 1, 2]) ring(.12 * i, [523.25, 659.25, 784][i], .086, .33); },
+      tick() {
+        for (let i = 0; i < 4; i++) {
+          noise(i * .53, .044, .24, .93);
+          tone(i * .53, i % 2 ? 750 : 1080, .075, .12, i % 2 ? 440 : 700);
+        }
+      },
       pages() { for (let i = 0; i < 8; i++) paper(i * .14 + random() * .04, 1 - i * .073); },
       page() { paper(0, 1.05); },
       tap() { noise(0, .049, .18, .29); tone(.003, 587.33, .078, .14, 392); },

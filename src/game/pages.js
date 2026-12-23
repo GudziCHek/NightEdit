@@ -70,8 +70,42 @@ NightEdit.pages = (() => {
     return Math.floor(seed / size ** (2 - page)) % size;
   }
 
-  function layout(seed, page) {
-    return generate(NightEdit.verified[page][index(seed, page)], page);
+  const rooms = [
+    [{ name: 'Вестибюль', id: 'hall' }],
+    [
+      { name: 'Читальный зал', id: 'reading', note: 'Знакомая расстановка. Три щита и одна Бомба.', gift: 'Обычный выбор предметов' },
+      { name: 'Закрытый фонд', id: 'vault', note: 'Четвёртый щит и ещё одна Стрела в дальнем ряду.', gift: 'Редкие предметы встречаются чаще' },
+    ],
+    [
+      { name: 'Картотека', id: 'index', note: 'Три Бомбы рядом с бронёй. Целитель держится вверху.', gift: 'Знакомая расстановка' },
+      { name: 'Мастерская', id: 'studio', note: 'Зеркальное поле. Уничтожь Целителя за первые два хода.', gift: 'Верни утраченное слово за очистку листа' },
+    ],
+    [{ name: 'Переплётчик', id: 'binder' }],
+  ];
+
+  function room(state) {
+    return rooms[state.page][Number(state.path?.[state.page - 1] === '1')];
+  }
+
+  function layout(seed, page, path = '') {
+    const foes = generate(NightEdit.verified[page][index(seed, page)], page);
+    if (!page || path[page - 1] !== '1') return foes;
+    // Отдельный поток не сдвигает ни исходные поля, ни награды за соседние листы.
+    if (page === 1) {
+      const roll = random(index(seed, page), 101);
+      const pick = group => group[Math.floor(roll() * group.length)];
+      const free = Array.from({ length: 7 }, (_, i) => 64 + i * 32)
+        .filter(x => !foes.some(f => f.y === 34 && f.x === x));
+      const plain = foes.filter(f => f.kind === 'plain' && !f.guard && f.y < 118);
+      pick(plain).guard = true;
+      // В первом ряду может не быть места. Тогда Стрелой станет одна из дальних клякс.
+      if (free.length) foes.push({ kind: 'swift', guard: false, x: pick(free), y: 34, style: 1 });
+      else pick(plain.filter(f => !f.guard)).kind = 'swift';
+      foes.sort((a, b) => a.y - b.y || a.x - b.x);
+    } else {
+      for (const foe of foes) foe.x = 320 - foe.x;
+    }
+    return foes;
   }
 
   function signature(foes) {
@@ -161,5 +195,5 @@ NightEdit.pages = (() => {
     return createHistory().next();
   }
 
-  return { random, generate, layout, signature, difference, createHistory, next, parseSeed, formatSeed, isolated };
+  return { rooms, room, random, generate, layout, signature, difference, createHistory, next, parseSeed, formatSeed, isolated };
 })();
