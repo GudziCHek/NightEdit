@@ -114,7 +114,7 @@ test('Двойной шаг стирает одно слово, а Заклад�
   const state = game.start();
   state.foes = [blot('swift', 64, 118)];
   state.perks = [perk.MIRROR, perk.FREEZE];
-  state.round = 1;
+  state.round = 2;
   shoot(state, 0);
   assert.equal(state.foes[0].y, 118);
   assert.equal(state.hp, 3);
@@ -158,7 +158,7 @@ test('Состояние виджета поддерживает новые ви
   assert.equal(widget.read(data), null);
 });
 
-test('Закладка считает чётные ходы листа, а не всего письма', () => {
+test('Закладка срабатывает на каждом третьем ходу листа', () => {
   const state = game.start();
   shoot(state, 52);
   shoot(state, -62);
@@ -169,7 +169,7 @@ test('Закладка считает чётные ходы листа, а не 
   assert.equal(state.turn, 5);
   game.choosePower(state, perk.FREEZE);
   for (const round of [1, 2, 3, 4]) {
-    const frozen = round % 2 === 0;
+    const frozen = round % 3 === 0;
     assert.equal(game.pageTurn(state), round);
     assert.equal(game.isFrozen(state), frozen);
     const shot = game.beginShot(state, game.aimAt(state, 36));
@@ -178,7 +178,7 @@ test('Закладка считает чётные ходы листа, а не 
     assert.equal(shot.steps.every(step => step === 0), frozen);
     if (round === 2) {
       assert.equal(shot.shields.length, 1);
-      assert.equal(shot.drops, 0);
+      assert.equal(shot.drops, 1);
     }
     game.finishShot(state, shot);
   }
@@ -242,7 +242,7 @@ test('Встречи, победы и перезагрузка за полный
 
   game.choosePower(state, perk.FREEZE);
   assert.deepEqual([...book.observe(state).fresh], ['healer']);
-  for (const angle of [36, 53, 47]) shoot(state, angle);
+  for (const angle of [36, -51.5, 41]) shoot(state, angle);
   assert.equal(state.hp, 3);
   assert.equal(state.phase, 'loot');
   assert.equal(game.pageTurn(state), 3);
@@ -382,9 +382,9 @@ test('Бестиарий работает при ошибке чтения, за
 // Примеры прохождения всех листов с новыми противниками.
 const paths = [
   [perk.MIRROR, perk.PIERCE, [-24, 49, 61], [36, 5, 43]],
-  [perk.MIRROR, perk.FREEZE, [-24, 49, 61], [36, -61.5, 46, 49]],
+  [perk.MIRROR, perk.FREEZE, [-24, 49, 61], [-56, -61.5, -61]],
   [perk.WIDE, perk.PIERCE, [-24, 62, 62], [36, -62, 47]],
-  [perk.WIDE, perk.FREEZE, [-24, 62, 62], [36, 53, 47]],
+  [perk.WIDE, perk.FREEZE, [-24, 62, 62], [36, -51.5, 41]],
 ];
 
 for (const [first, second, pageTwo, pageThree] of paths) {

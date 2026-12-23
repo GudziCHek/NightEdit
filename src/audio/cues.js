@@ -39,11 +39,12 @@ NightEdit.cues = (() => {
       for (const leg of ray.legs.slice(1)) add('bounce', ms(leg.len), leg.x, ray.thin ? .46 : .78);
       if (ray.stopped) add('absorbed', ms(ray.len), ray.stopped.x);
     }
+    if (plan.scar) add('absorbed', moveAt + wait * .7, plan.scar.x);
     if (plan.cut) add('cut', ms(aim.cutAt), state.duel.thread.x);
     state.foes.forEach((f, i) => {
       const at = Math.min(aim.hits[i], aim.wounds[i], i === 0 ? aim.unlockAt : Infinity);
       if (Number.isFinite(aim.blocked[i])) {
-        add('block', ms(aim.blocked[i]), f.x);
+        add(i === aim.stripped ? 'break' : 'block', ms(aim.blocked[i]), f.x);
         if (aim.chilled[i]) add('frost', ms(aim.blocked[i]) + 25, f.x);
       }
       if (Number.isFinite(at)) {

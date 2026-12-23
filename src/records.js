@@ -3,14 +3,110 @@
 // Считаем только подтверждённые финалы. При просмотре Архива, загрузке
 // виджета или ожидании решения о Часах статистика не меняется.
 NightEdit.createRecords = function createRecords(storage) {
+  const routes = ['00', '01', '10', '11'];
+  const pairs = NightEdit.inventory.group(0).flatMap(a => NightEdit.inventory.group(1).map(b => [a, b]));
+  const number = value => Number.isSafeInteger(value) && value >= 0 ? value : 0;
   const ordinary = ledger('night-edit.stats.v1');
   const cursed = ledger('night-edit.stats.hard.v1');
   const forMode = hard => hard ? cursed : ordinary;
   return {
     read: hard => forMode(hard).read(),
     finish: state => forMode(state.hard).finish(state),
-    rows: ordinary.rows,
+    rows: ordinary.rows, tables, report,
   };
+
+  // Подробные показатели начинаются с первого полного забега по правилам 0.4.4.
+  function edition(raw) {
+    const data = {};
+    for (const k of ['total', 'wins', 'perfect', 'bare', 'battles', 'turns', 'studio', 'saved', 'goal', 'losses', 'swaps', 'rerolls']) {
+      data[k] = number(raw?.[k]);
+    }
+    const counters = (key, keys) => Object.fromEntries(keys.map(id => [id, number(raw?.[key]?.[id])]));
+    for (const k of ['start', 'offered', 'taken', 'used', 'held']) data[k] = counters(k, NightEdit.items.ids);
+    for (const k of ['visits', 'clears']) data[k] = counters(k, routes);
+    for (const k of ['builds', 'victories']) data[k] = counters(k, pairs.map(ids => ids.join('-')));
+    for (const k of ['options', 'choices']) data[k] = counters(k, NightEdit.content.powers.map((_, i) => i));
+    return data;
+  }
+
+  function account(data, s) {
+    const { audit, stats, path, hp } = s;
+    if (!audit) return;
+    data.total++;
+    data.wins += Number(hp > 0);
+    data.perfect += Number(hp === 3);
+    data.bare += Number(hp > 0 && !stats.used.length);
+    data.losses += stats.losses;
+    data.swaps += Number(!!s.exchange);
+    data.rerolls += Number(!!s.refreshed);
+    if (s.duel) {
+      data.battles++;
+      data.turns += s.round;
+    }
+    if (audit.start) data.start[audit.start]++;
+    for (const id of audit.offered) data.offered[id]++;
+    for (const id of audit.taken) data.taken[id]++;
+    for (const id of stats.used) data.used[id]++;
+    for (const id of s.inventory) if (id) data.held[id]++;
+    if (routes.includes(path)) {
+      data.visits[path]++;
+      if (hp) data.clears[path]++;
+      if (path[1] === '1') {
+        data.studio++;
+        if (s.workshop) data.goal++;
+        if (s.mended) data.saved++;
+      }
+    }
+    if (s.perks.length === 2) {
+      const pair = s.perks.join('-');
+      data.builds[pair]++;
+      if (hp) data.victories[pair]++;
+    }
+  }
+
+  // Таблицы на экране и текст для пересылки строятся из одних и тех же строк.
+  function tables(hard, boss, powerName = i => NightEdit.content.powers[i][0]) {
+    const data = forMode(hard).read();
+    const d = data.edition;
+    const powers = NightEdit.content.powers.map((_, i) => i);
+    const labels = ['Усиление', 'Предложено', 'Выбрано'];
+    return [
+      ['За всё время', null, [...ordinary.rows(data),
+        ['Встречи с боссом', boss.meetings], ['Победы над боссом', boss.wins],
+        ['Лучший бой, ходов', boss.best || '—'],
+        ...(boss.beforeLocks ? [['Лучший бой до v0.4.2, ходов', boss.beforeLocks]] : [])]],
+      ['Выбор усилений за всё время', labels, powers.map(i => [powerName(i), data.offered[i], data.picked[i]])],
+      ['Предметы за всё время', ['Предмет', 'Применено'],
+        NightEdit.items.ids.map(id => [NightEdit.items.catalog[id].name, data.used[id]])],
+      ['С версии 0.4.4', null, [
+        ['Завершено забегов', d.total], ['Победы', d.wins], ['Идеальные победы', d.perfect],
+        ['Победы без предметов', d.bare], ['Потеряно слов до восстановления', d.losses],
+        ['Бои с Переплётчиком', d.battles], ['Средняя длина боя, ходов', d.battles ? (d.turns / d.battles).toFixed(1).replace('.', ',') : '—'],
+        ['Обновлений в Читальном зале', d.rerolls], ['Замен в Картотеке', d.swaps],
+        ['Целитель побеждён в срок', d.goal + ' / ' + d.studio], ['Восстановлено в Мастерской', d.saved + ' / ' + d.studio],
+      ]],
+      ['Предметы', ['Предмет', 'Старт', 'Предложено', 'Взято', 'Применено', 'В сумке'],
+        NightEdit.items.ids.map(id => [NightEdit.items.catalog[id].name, d.start[id], d.offered[id], d.taken[id], d.used[id], d.held[id]])],
+      ['Маршруты', ['Комнаты', 'Забеги', 'Победы'], routes.map(path => [
+        Array.from(path, (bit, i) => NightEdit.pages.rooms[i + 1][bit].name).join(' → '), d.visits[path], d.clears[path]])],
+      ['Выбор усилений с v0.4.4', labels, powers.map(i => [powerName(i), d.options[i], d.choices[i]])],
+      ['Итоговые пары', ['Усиления', 'Забеги', 'Победы'], pairs.map(pair => [
+        pair.map(i => powerName(i)).join(' + '), d.builds[pair.join('-')], d.victories[pair.join('-')]])],
+    ];
+  }
+
+  function report(normal, hard) {
+    const lines = ['Ночная правка · v0.4.4 · Цена выбора', 'Стартовые вещи учитываются отдельно от наград. В сумке — остаток при завершении забега.'];
+    for (const [mode, boss] of [[false, normal], [true, hard]]) {
+      lines.push('', mode ? 'ХАРДКОР · Проклятый переплёт' : 'ОБЫЧНЫЙ');
+      for (const [name, columns, rows] of tables(mode, boss)) {
+        lines.push('', name);
+        if (columns) lines.push(columns.join(' | '));
+        for (const row of rows) lines.push(row.join(columns ? ' | ' : ' · '));
+      }
+    }
+    return lines.join('\n');
+  }
 
   function ledger(key) {
     const powerIds = NightEdit.content.powers.map((_, i) => i);
@@ -18,8 +114,7 @@ NightEdit.createRecords = function createRecords(storage) {
     let local = false;
 
     function clean(raw) {
-      const number = value => Number.isSafeInteger(value) && value >= 0 ? value : 0;
-      const data = {};
+      const data = { edition: edition(raw?.edition) };
       for (const id of ['total', 'replays', 'wins', 'perfect', 'streak', 'longest', 'killed', 'best', 'fastest', 'fastestFour']) {
         data[id] = number(raw?.[id]);
       }
@@ -48,6 +143,7 @@ NightEdit.createRecords = function createRecords(storage) {
       const d = read();
       const awards = [];
       d.total++;
+      account(d.edition, state);
       if (state.replay) d.replays++;
       if (state.hp > 0) {
         d.wins++;
@@ -71,8 +167,13 @@ NightEdit.createRecords = function createRecords(storage) {
       for (const id of state.stats.used) d.used[id]++;
       state.perks.forEach((id, page) => {
         // Список неизменен для пары (сид, лист), даже после загрузки.
-        for (const choice of NightEdit.inventory.powers(page, state.seed)) d.offered[choice]++;
-        d.picked[id]++;
+        const original = state.exchange?.index === page ? state.exchange.before : id;
+        for (const choice of NightEdit.inventory.powers(page, state.seed)) {
+          d.offered[choice]++;
+          if (state.audit) d.edition.options[choice]++;
+        }
+        d.picked[original]++;
+        if (state.audit) d.edition.choices[original]++;
       });
       state.winStreak = d.streak;
       state.awards = awards;

@@ -67,7 +67,7 @@ test('Контрольный сид 783115662. Старый маршрут до 
   const powers = N.createPowerCollection(storage);
   storage.setItem('night-edit.stats.v1', JSON.stringify({ fastest: 6, total: 1, wins: 1 }));
   for (const [a, b, power, item] of [
-    [-50, -45, perk.TRIPLE, 'feather'], [-57, -62, perk.PIERCE, null], [57.5, -56.5, null, null],
+    [-50, -45, perk.TRIPLE, 'feather'], [-57, -62, perk.PIERCE, null], [58, -56.5, null, null],
   ]) {
     fire(s, a);
     fire(s, b);
@@ -81,7 +81,7 @@ test('Контрольный сид 783115662. Старый маршрут до 
   assert.equal(s.turn, 6);
   assert.equal(powers.mastered.size, 0);
   assert.equal(records.read().total, 1);
-  for (const a of [-62, -60.5, -52, -60.5, -61, -62, -61.5, -60.5]) {
+  for (const a of [-62, -60.5, -52, -60.5, -61, -62, -61.5, -60]) {
     fire(s, a);
     assert.ok(readSave(s));
   }

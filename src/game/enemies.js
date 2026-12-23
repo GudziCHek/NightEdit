@@ -77,14 +77,14 @@ NightEdit.enemies = (() => {
     return steps;
   }
 
-  function protect(remaining) {
+  function protect(remaining, stripped) {
     const shields = [];
     for (const source of remaining) {
       if (source.kind !== 'healer') continue;
       let target;
       let best = Infinity;
       for (const foe of remaining) {
-        if (foe.guard || (foe.kind && foe.kind !== 'plain')) continue;
+        if (foe === stripped || foe.guard || (foe.kind && foe.kind !== 'plain')) continue;
         const d = distance(source, foe);
         if (d < best) {
           best = d;
@@ -101,7 +101,8 @@ NightEdit.enemies = (() => {
 
   // Все изменения собираем на копиях. Рендер использует исходные позиции
   // до окончания выстрела, а затем игра принимает уже рассчитанный результат.
-  function planTurn(foes, hits, freeze, chilled = [], wounds = []) {
+  function planTurn(foes, hits, freeze, chilled = [], wounds = [], strip = -1, stop = false) {
+    let stripped;
     const steps = movement(foes, hits, freeze, chilled);
     const remaining = [];
     const births = [];
@@ -127,10 +128,14 @@ NightEdit.enemies = (() => {
         const next = { ...foe, y };
         if (Number.isFinite(wounds[i])) next.hp--;
         if (chilled[i]) next.coldSpent = true;
+        if (i === strip) {
+          stripped = next;
+          next.guard = false;
+        }
         remaining.push(next);
       }
     });
-    const shields = protect(remaining);
+    const shields = stop ? [] : protect(remaining, stripped);
     return { steps, remaining, births, shields, drops, lastEffect, freeze, chilled };
   }
 

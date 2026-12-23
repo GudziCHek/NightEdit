@@ -41,42 +41,71 @@ NightEdit.binder = (() => {
 
   // В одной связке игла и стена занимают разные стороны. Для иглы
   // всегда остаётся прямой выстрел. Порядок задаётся сидом и номером хода.
-  function combination(seed, seq, hp) {
+  const limits = [4, 6, 8];
+  const minimum = [1, 2, 4];
+  const scarRadius = 8;
+  const capacity = (hp, hard) => hard ? limits[phase(hp, true) - 1] : 4;
+
+  function combination(seed, seq, hp, scars = [], beat = 0) {
     const roll = NightEdit.pages.random(pattern(seed), 400 + seq);
     const stage = phase(hp, true);
     const x = roll() < .5 ? 36 : 284;
-    const angle = 42 + Math.floor(roll() * 14);
+    // У иглы своя область над зоной постоянных разрывов.
+    const angle = 42 + Math.floor(roll() * (stage === 3 ? 11 : 14));
     const thread = { kind: 'thread', x, y: Math.round(168 - 124 / Math.tan(angle * Math.PI / 180)) };
     const wall = { kind: 'wall', x: 320 - x, y: 44 + Math.floor(roll() * 5) * 16 };
-    const type = ['plain', 'bomb', 'plain', 'guard', 'swift'][Math.floor(roll() * 5)];
-    const types = [type];
-    if (stage > 1 && seq % 2 === 0) types.push(type === 'bomb' ? 'plain' : 'bomb');
-    const summon = { kind: 'summon', column: Math.floor(roll() * 7), types };
-    if (stage === 3 && seq % 3 === 1) {
-      return [{ ...summon, types: ['plain', 'bomb'] }, { kind: 'curse' }, seq % 2 ? thread : wall];
+    const low = minimum[stage - 1];
+    const count = low + Math.floor(roll() * (limits[stage - 1] - low + 1));
+    const column = Math.floor(roll() * 7);
+    const types = [];
+    // В большой волне Бомбы дают возможность расчистить сразу несколько клеток.
+    for (let i = 0; i < count; i++) {
+      const kind = ['plain', 'guard', 'plain', 'swift', 'bomb'][Math.floor(roll() * 5)];
+      types.push(count > 1 && i % 3 === 1 ? 'bomb' : i === 0 && stage === 3 ? 'plain' : kind);
+    }
+    const summon = { kind: 'summon', column, types };
+    if (stage === 3) {
+      if (beat % 4 === 0) return [summon, { kind: 'curse' }, thread];
+      if (scars.length < 2 && beat % 2 === 1) {
+        const side = scars.length ? 320 - scars[0].x : x;
+        const scar = { kind: 'scar', x: side, y: 87 + Math.floor(roll() * 3) * 4 };
+        return [summon, scar, { ...wall, x: 320 - side }];
+      }
+      return beat % 4 === 2 ? [thread, wall, { kind: 'curse' }] : [summon, thread, wall];
     }
     if (seq % 4 === 1) return [thread, wall];
     if (seq % 4 === 3) return stage > 1 ? [summon, thread, wall] : [summon, thread];
     return [summon, wall];
   }
 
-  function summon(intent, foes, hard) {
-    const busy = new Set(foes.filter(f => f.y === 90).map(f => f.x));
+  function summon(intent, foes, hard, hp) {
+    const limit = capacity(hp, hard);
     let added = 0;
-    for (let i = 0; i < 7 && foes.length < (hard ? 9 : 5) && added < intent.types.length; i++) {
-      const col = (intent.column + i) % 7;
-      const x = 64 + col * 32;
-      if (busy.has(x)) continue;
-      const type = intent.types[added++];
-      const guard = type === 'guard';
-      foes.push({ x, y: 90, guard, kind: guard ? 'plain' : type, style: col % 2 });
+    // Семь колонок, поэтому для восьмой цели и неподвижных волн нужен ещё один ряд.
+    for (const y of hard ? [90, 118] : [90]) {
+      const busy = new Set(foes.filter(f => f.y === y).map(f => f.x));
+      for (let i = 0; i < 7 && foes.length <= limit && added < intent.types.length; i++) {
+        const col = (intent.column + i) % 7;
+        const x = 64 + col * 32;
+        if (busy.has(x)) continue;
+        const type = intent.types[added++];
+        const guard = type === 'guard';
+        foes.push({ x, y, guard, kind: guard ? 'plain' : type, style: col % 2 });
+      }
     }
     return added;
+  }
+
+  function prepare(state, duel, hp) {
+    duel.combo = combination(state.seed, duel.seq, hp, duel.scars, duel.beat);
+    duel.intent = duel.combo[0];
   }
 
   function enter(state) {
     state.page = 3;
     state.round = 0;
+    delete state.embers;
+    delete state.waxFreeze;
     state.phase = 'aim';
     state.seal = state.perks.includes(NightEdit.perk.SEAL);
     state.previous = state.reward = null;
@@ -88,8 +117,9 @@ NightEdit.binder = (() => {
     };
     const hp = health(state.hard);
     if (state.hard) {
-      state.duel.combo = combination(state.seed, 0, hp);
-      state.duel.intent = state.duel.combo[0];
+      state.duel.beat = 0;
+      state.duel.scars = [];
+      prepare(state, state.duel, hp);
     }
     const x = position(state.seed, hp, state.hard);
     state.foes = [{ kind: 'binder', x, y: 46, guard: true, hp, coldSpent: false, ...(state.hard ? { hard: true } : {}) }];
@@ -112,18 +142,21 @@ NightEdit.binder = (() => {
       duel.threads++;
       shot.cut = true;
     }
-    duel.thread = duel.wall = null;
+    const stop = aim.item?.id === 'clock';
+    if (!stop || shot.cut) duel.thread = null;
+    if (!stop) duel.wall = null;
     if (hit && !unlocking && foe.hp === 1) {
       // Последний удар завершает бой до движения врагов.
       shot.victory = true;
       shot.drops = 0;
       shot.steps.fill(0);
-      duel.intent = null;
+      duel.intent = duel.wall = duel.thread = null;
+      duel.scars = [];
       delete duel.combo;
       shot.remaining = [];
       return;
     }
-    if (state.duel.thread && !shot.cut) {
+    if (!stop && state.duel.thread && !shot.cut) {
       shot.torn = true;
       shot.drops++;
     }
@@ -137,6 +170,12 @@ NightEdit.binder = (() => {
       next.coldSpent = false;
       next.x = position(state.seed, next.hp, state.hard);
       shot.lastEffect = Math.max(shot.lastEffect, aim.wounds[0] + 85);
+    }
+    if (state.hard && shot.opened) duel.beat = 0;
+    if (stop) {
+      shot.stopped = true;
+      if (state.hard && shot.opened) prepare(state, duel, next.hp);
+      return;
     }
     for (const f of shot.remaining) {
       if (f.curse && --f.curse === 0) {
@@ -153,7 +192,11 @@ NightEdit.binder = (() => {
       return;
     }
     for (const action of actions(duel)) {
-      if (action.kind === 'summon') shot.summoned = summon(action, shot.remaining, state.hard);
+      if (action.kind === 'summon') shot.summoned = summon(action, shot.remaining, state.hard, foe.hp);
+      else if (action.kind === 'scar') {
+        shot.scar = { x: action.x, y: action.y };
+        duel.scars = [...(duel.scars || []), shot.scar];
+      }
       else if (action.kind === 'curse') {
         const victim = shot.remaining.slice(1).reverse().find(f => f.kind === 'plain' && !f.guard && !f.curse);
         if (victim) {
@@ -164,8 +207,12 @@ NightEdit.binder = (() => {
     }
     duel.seq++;
     if (state.hard) {
-      duel.combo = combination(state.seed, duel.seq, next.hp);
-      duel.intent = duel.combo[0];
+      // В начатом до 0.4.4 бою могло остаться больше прислужников, чем разрешает фаза.
+      // Дожидаемся освобождения мест, не стирая цели из сохранения.
+      if (!shot.opened && (duel.beat !== undefined || shot.remaining.length <= 1 + capacity(next.hp, true))) {
+        duel.beat = (duel.beat ?? 0) + 1;
+      }
+      prepare(state, duel, next.hp);
     } else duel.intent = announce(state.seed, duel.seq, next.hp, duel.intent.kind, shot.opened);
   }
 
@@ -174,12 +221,13 @@ NightEdit.binder = (() => {
       && value.y >= 28 && value.y <= 115;
   }
 
-  function validAction(action) {
+  function validAction(action, hard = false) {
     if (action?.kind === 'summon') {
       return Number.isInteger(action.column) && action.column >= 0 && action.column <= 6
-        && Array.isArray(action.types) && [1, 2].includes(action.types.length)
+        && Array.isArray(action.types) && action.types.length > 0 && action.types.length <= (hard ? 8 : 2)
         && action.types.every(id => ['plain', 'guard', 'bomb', 'swift'].includes(id));
     }
+    if (action?.kind === 'scar') return hard && mark(action) && [87, 91, 95].includes(action.y);
     return action?.kind === 'curse' || ['thread', 'wall'].includes(action?.kind) && mark(action);
   }
 
@@ -189,11 +237,25 @@ NightEdit.binder = (() => {
     const { intent, wall, thread, combo } = duel;
     if ((wall && thread && (!hard || wall.x === thread.x))
       || (wall !== null && !mark(wall)) || (thread !== null && !mark(thread))) return false;
+    if (duel.beat !== undefined && (!hard || !Number.isSafeInteger(duel.beat) || duel.beat < 0)) return false;
+    const scars = duel.scars ?? [];
+    if (!Array.isArray(scars) || scars.length > (hard ? 2 : 0) || !scars.every(s => mark(s) && [87, 91, 95].includes(s.y))
+        || new Set(scars.map(s => s.x)).size !== scars.length) return false;
     if (ended) return foes.length === 0 && !intent && !wall && !thread && !combo;
     if (hard) {
-      if (!Array.isArray(combo) || ![2, 3].includes(combo.length) || !combo.every(validAction)
+      if (!Array.isArray(combo) || ![2, 3].includes(combo.length) || !combo.every(action => validAction(action, true))
         || new Set(combo.map(a => a.kind)).size !== combo.length
         || JSON.stringify(intent) !== JSON.stringify(combo[0])) return false;
+      if (duel.beat !== undefined) {
+        const stage = phase(foes[0]?.hp, true);
+        const wave = combo.find(a => a.kind === 'summon');
+        const scar = combo.find(a => a.kind === 'scar');
+        if (stage === 1 && combo.length !== 2 || stage === 3 && combo.length !== 3
+          || stage !== 3 && (scars.length || scar || combo.some(a => a.kind === 'curse'))
+          || scar && scars.some(s => s.x === scar.x)
+          || wave && (wave.types.length < minimum[stage - 1] || wave.types.length > limits[stage - 1])
+          || foes.length > 1 + limits[stage - 1]) return false;
+      }
       const needle = combo.find(a => a.kind === 'thread');
       if (needle && combo.some(a => a.kind === 'wall' && a.x === needle.x)) return false;
     } else if (combo || !validAction(intent) || intent.kind === 'curse') return false;
@@ -206,5 +268,5 @@ NightEdit.binder = (() => {
         && [64, 96, 128, 160, 192, 224, 256].includes(f.x) && [90, 118, 146].includes(f.y));
   }
 
-  return { maxHP, health, phase, actions, position, pattern, enter, resolve, valid, wallRadius: 18 };
+  return { maxHP, health, phase, actions, position, pattern, enter, resolve, valid, capacity, scarRadius, wallRadius: 18 };
 })();

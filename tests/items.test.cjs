@@ -114,7 +114,7 @@ test('Маршрут через два экрана добычи без прим
   for (const angle of [-20, 62, 62]) shot(state, angle);
   inventory.offer(state, perk.FREEZE);
   assert.ok(inventory.take(state, null));
-  for (const angle of [36, 53, 47]) shot(state, angle);
+  for (const angle of [36, -51.5, 41]) shot(state, angle);
   assert.deepEqual(state.inventory, ['clock', 'candle']);
   assert.equal(state.phase, 'loot');
   assert.equal(state.reward.power, null);
@@ -141,6 +141,7 @@ test('Выбор и отмена не расходуют предмет. Пов�
 
 test('Свеча и Закладка останавливают два хода подряд. Целитель и деление действуют', () => {
   const state = withItems('candle', 'candle');
+  state.round = 1;
   state.perks = [perk.WIDE, perk.FREEZE];
   state.foes = [blot('swift', 64, 34), blot('plain', 96, 62), blot('healer', 96, 34), blot('split', 160, 90)];
   const { plan } = shot(state, 0, 0);
@@ -239,6 +240,7 @@ test('Часы возвращают угол, слова, броню, соста
   const book = bestiary.createJournal();
   const foes = structuredClone(state.foes);
   assert.equal(history.rewind(state, 0), false);
+  state.round = 1;
   shot(state, 0, 1);
   assert.ok(game.isFrozen(state));
   assert.equal(state.hp, 3);
@@ -250,7 +252,7 @@ test('Часы возвращают угол, слова, броню, соста
   assert.equal(state.hp, 2);
   assert.deepEqual(structuredClone(state.foes), foes);
   assert.equal(state.turn, 0);
-  assert.equal(state.round, 0);
+  assert.equal(state.round, 1);
   assert.equal(game.isFrozen(state), false);
   assert.deepEqual(state.inventory, [null, null]);
   assert.equal(history.rewind(state, 0), false);

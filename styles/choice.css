@@ -1,0 +1,131 @@
+/* Выбор комнаты, чтение писем и отчёт хранителя */
+#nocturne-letters .minor {
+  border: 1px solid #986d52;
+  border-radius: 8px;
+  padding: 8px 12px;
+  min-height: 36px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffda95;
+  background: #422d3a;
+}
+#nocturne-letters .minor:enabled:hover { background: #583844; border-color: #efb665; }
+#nocturne-letters .minor:disabled { opacity: .58; }
+#nocturne-letters .continue-row,
+#nocturne-letters .report-tools {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin: 0 0 14px;
+  color: #d3c4c6;
+  font-size: 13px;
+  text-align: center;
+}
+#nocturne-letters .waiting { background: #ebd5a5; color: #623532; border: 2px dashed #aa6b35; }
+#nocturne-letters .letter-reader { width: min(94vw, 494px); padding: 14px; }
+#nocturne-letters .letter-paper {
+  border: 3px double #b16a3d;
+  border-radius: 6px;
+  padding: 28px 14px 18px;
+  color: #402138;
+  background: linear-gradient(110deg, #edc896, #ffedc5 40%, #ffe1af 86%, #e8ba84);
+  box-shadow: inset 0 0 20px #89492630;
+}
+#nocturne-letters .letter-number {
+  color: #813e39;
+  font: bold 13px/1.3 Georgia, serif;
+  margin-bottom: 15px;
+}
+#nocturne-letters .letter-reader h2 { color: #462234; line-height: 1.25; text-wrap: balance; }
+#nocturne-letters .letter-reader .letter-ending {
+  margin: 18px auto 8px;
+  max-width: 34ch;
+  color: #482632;
+  font: 17px/1.5 Georgia, serif;
+  text-wrap: balance;
+}
+#nocturne-letters .letter-reader .letter-editions { margin: 14px 0; gap: 6px; }
+#nocturne-letters .letter-editions button {
+  color: #683536;
+  background: #f9d9a8;
+  border: 1px solid #bc835c;
+  border-radius: 6px;
+  padding: 6px 9px;
+  font-size: 13px;
+}
+#nocturne-letters .letter-editions button[aria-pressed=true] { color: #fff1ba; background: #73283b; }
+#nocturne-letters .letter-action { color: #deccbd; font-size: 14px; text-wrap: balance; }
+#nocturne-letters .letter-reader footer,
+#nocturne-letters .loot-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+#nocturne-letters .letter-reader .send,
+#nocturne-letters .clock-panel button { font-size: 14px; min-height: 42px; padding: 8px 14px; }
+#nocturne-letters .clock-panel button { width: 100%; }
+#nocturne-letters .clock-panel .back-clock { margin-top: 12px; }
+#nocturne-letters .rewind { max-height: 90dvh; overflow-y: auto; overscroll-behavior: contain; }
+#nocturne-letters .exchange { width: min(94vw, 580px); padding: 18px; }
+#nocturne-letters .exchange p { font-size: 14px; margin: 5px 0; text-wrap: balance; }
+#nocturne-letters .exchange .exchange-list { display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr); margin: 6px 0 16px; }
+#nocturne-letters .exchange-list h3 { margin: 5px 0; font: bold 16px/1.2 Georgia, serif; color: var(--brass); }
+#nocturne-letters .exchange-list button {
+  text-align: left;
+  border: 1px solid #694555;
+  border-radius: 8px;
+  color: var(--ink);
+  background: #35273b;
+  padding: 6px 10px;
+  display: grid;
+  grid-template-columns: 35px 1fr;
+  align-items: center;
+  font-size: 12px;
+}
+#nocturne-letters .exchange-list button:hover { border-color: var(--brass); background: #463044; }
+#nocturne-letters .exchange-list strong { font: bold 15px/1.3 Georgia, serif; }
+#nocturne-letters .exchange-list canvas { grid-row: 1/3; image-rendering: pixelated; }
+#nocturne-letters .flask { width: 30px; height: 36px; image-rendering: pixelated; margin-left: 12px; }
+#nocturne-letters .alerts:has(.flask:not([hidden])) { flex-direction: row; background: #261b2b; }
+#nocturne-letters .report-tools { padding: 4px 12px; margin: 0; }
+#nocturne-letters .report-notice { min-width: 132px; color: #a4e7d2; }
+#nocturne-letters .report-text { width: 100%; height: 118px; color: var(--ink); background: #171326; border: 1px solid var(--brass); border-radius: 7px; padding: 8px; }
+#nocturne-letters .tables h3 { margin: 18px 18px 4px; color: var(--glint); font: bold 19px/1.3 Georgia, serif; }
+#nocturne-letters .tables h3:not(:first-child) { margin-top: 24px; padding-top: 15px; border-top: 1px solid #86585c; }
+#nocturne-letters .tables table { margin-top: 18px; }
+#nocturne-letters .tables :is(td, th) { padding: 8px 3px; }
+#nocturne-letters .tables td:first-child { padding-right: 8px; text-wrap: balance; }
+#nocturne-letters .tables td:not(:first-child) { color: #ffcd80; font-weight: 600; }
+#nocturne-letters .tables .supplies td:last-child { color: #a4e7d2; }
+#nocturne-letters .fork .doorway { align-content: start; }
+#nocturne-letters .doorway small { line-height: 1.4; }
+@media (max-width: 680px) {
+  #nocturne-letters .tables h3 { margin-left: 12px; }
+  #nocturne-letters .supplies, #nocturne-letters .supplies tbody { display: block; }
+  #nocturne-letters .supplies thead { position: absolute; clip-path: inset(50%); width: 1px; overflow: hidden; }
+  #nocturne-letters .supplies tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    background: #30243a;
+    margin: 8px 0;
+    border-radius: 8px;
+    padding: 7px;
+  }
+  #nocturne-letters .supplies td { text-align: center; border: 0; padding: 5px 0; font-size: 14px; }
+  #nocturne-letters .supplies td:first-child { grid-column: 1/-1; text-align: center; font-weight: bold; }
+  #nocturne-letters .supplies td:not(:first-child)::before {
+    content: attr(data-label);
+    display: block;
+    font-weight: 400;
+    color: #dccbc4;
+    font-size: clamp(10px, 2.8vw, 12px);
+  }
+  #nocturne-letters .tables th { font-size: 10px; }
+}
+@container (max-width: 625px) {
+  #nocturne-letters .wide-slip:has(.fork) { gap: 7px; }
+  #nocturne-letters .wide-slip .fork .doorway { padding: 7px; gap: 3px 8px; }
+  #nocturne-letters .wide-slip .fork .doorway :is(span, small) { font-size: 12px; line-height: 1.28; }
+  #nocturne-letters .wide-slip .fork .doorway canvas { grid-column: 1; grid-row: 1/3; }
+  #nocturne-letters .wide-slip .fork .doorway small { grid-column: 1/-1; }
+  #nocturne-letters .wide-slip:has(.fork) .note { display: none; }
+  #nocturne-letters .exchange { padding: 12px; }
+}

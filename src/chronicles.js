@@ -7,6 +7,7 @@ NightEdit.createChronicles = function createChronicles(storage) {
   const key = 'night-edit.chronicles.v1';
   const best = [];
   const unread = new Set();
+  const endings = [];
   let vaultCleared = false;
   const results = new WeakMap();
   const size = sequence.length;
@@ -20,6 +21,9 @@ NightEdit.createChronicles = function createChronicles(storage) {
       for (const [i, hp] of data.best.slice(0, size).entries()) {
         if (![1, 2, 3].includes(hp)) break;
         best[i] = Math.max(best[i] || 0, hp);
+        // Старый профиль подтверждает только лучший вариант строки.
+        const mask = Number.isInteger(data.endings?.[i]) ? data.endings[i] & ((1 << hp) - 1) : 0;
+        endings[i] = (endings[i] || 0) | mask | (1 << (hp - 1));
       }
       if (Array.isArray(data.unread)) {
         for (const n of data.unread) if (Number.isInteger(n) && n >= 0 && n < best.length) unread.add(n);
@@ -29,7 +33,7 @@ NightEdit.createChronicles = function createChronicles(storage) {
   read();
 
   function save() {
-    try { storage?.setItem(key, JSON.stringify({ best, unread: [...unread], vaultCleared })); }
+    try { storage?.setItem(key, JSON.stringify({ best, endings, unread: [...unread], vaultCleared })); }
     catch { /* Не прерываем игру при отказе в записи. */ }
   }
 
@@ -62,8 +66,10 @@ NightEdit.createChronicles = function createChronicles(storage) {
     const unlock = first && i % 4 === 3 ? chapters[chapterOf(i)].reward : '';
     const result = { first, improved, unlock, reveal: first && i === size - 1 };
     results.set(state, result);
-    if (improved) {
-      best[i] = state.hp;
+    const bit = 1 << (state.hp - 1);
+    if (improved || !(endings[i] & bit)) {
+      if (improved) best[i] = state.hp;
+      endings[i] = (endings[i] || 0) | bit;
       unread.add(i);
       save();
     }
@@ -82,7 +88,7 @@ NightEdit.createChronicles = function createChronicles(storage) {
     return state;
   }
 
-  return { best, unread, start, finish, cleared, branches, markRead, result: state => results.get(state), complete: () => best.length === size };
+  return { best, endings, unread, start, finish, cleared, branches, markRead, result: state => results.get(state), complete: () => best.length === size };
 };
 
 NightEdit.words = (() => {
@@ -97,10 +103,10 @@ NightEdit.words = (() => {
   function preview(state, aim) {
     const hp = aim.item?.id === 'scroll' ? Math.min(3, state.hp + 1) : state.hp;
     const win = !!state.duel && state.foes[0].hp === 1 && aim.bossHit && !state.foes[0].guard;
-    const thread = !!state.duel?.thread && !Number.isFinite(aim.cutAt) && !win;
+    const thread = !!state.duel?.thread && !Number.isFinite(aim.cutAt) && !win && aim.item?.id !== 'clock';
     let wax = false;
     if (state.seal && !win && aim.item?.ready !== false) {
-      const frozen = NightEdit.game.isFrozen(state) || aim.item?.id === 'candle';
+      const frozen = NightEdit.game.isFrozen(state) || aim.item?.id === 'candle' || aim.item?.id === 'clock';
       wax = thread || NightEdit.enemies.planTurn(state.foes, aim.hits, frozen, aim.chilled, aim.wounds).drops > 0;
     }
     return { hp, win, thread, wax };

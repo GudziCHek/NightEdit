@@ -26,6 +26,21 @@ NightEdit.createScene = function createScene(canvas, equipped = {}) {
       lastCat = equipped.cat;
     }
     g.drawImage(paper, 0, 0);
+    if (state?.embers?.length) {
+      g.save();
+      g.beginPath();
+      g.rect(36, 18, 248, 150);
+      g.clip();
+      for (const { x, y } of state.embers) {
+        glow(x, y, rules.radius, '#fa3c0090');
+        for (let i = 0; i < 52; i++) {
+          const a = i * Math.PI / 26;
+          const d = i % 2 ? rules.radius : (i * 13) % rules.radius;
+          box(round(x + Math.cos(a) * d), round(y + Math.sin(a) * d), 2, i % 4 ? 1 : 3, i % 2 ? '#ee773d' : '#fdb65d');
+        }
+      }
+      g.restore();
+    }
   }
 
   function enemy(foe, hot, alpha = 1, splash = false) {
@@ -163,7 +178,7 @@ NightEdit.createScene = function createScene(canvas, equipped = {}) {
       });
     }
     if (state.duel) binding.marks(state, aim, time);
-    const frozen = NightEdit.game.isFrozen(state) || aim.item?.id === 'candle';
+    const frozen = NightEdit.game.isFrozen(state) || aim.item?.id === 'candle' || aim.item?.id === 'clock';
     state.foes.forEach((foe, i) => {
       if (foe.kind === 'binder') {
         binding.book(foe, time, aim.bossHit);
@@ -182,6 +197,8 @@ NightEdit.createScene = function createScene(canvas, equipped = {}) {
         }
       }
       if ((frozen || aim.chilled[i]) && !hit) frost(foe, 0.9);
+      if (foe.guard && foe.coldSpent) glint(foe.x, foe.y - 7, 3, ice);
+      if (aim.stripped === i) line(foe.x - 4, foe.y + 3, foe.x + 4, foe.y - 5, butter);
       if (Number.isFinite(aim.blocked[i])) glint(foe.x, foe.y + 6, 3, butter);
     });
     effects.preview(state.foes, aim.item);
@@ -357,6 +374,7 @@ NightEdit.createScene = function createScene(canvas, equipped = {}) {
     state.foes.forEach((foe, i) => {
       if (travel >= aim.hits[i]) return;
       const age = (travel - aim.blocked[i]) / 195;
+      if (aim.stripped === i && age >= 0) shatter(foe, age * 195, false);
       if (age >= 0 && age < 1) block(foe, age);
       if (foe.kind === 'binder') return;
       if (shot.freeze || (shot.chilled[i] && age >= 0)) {

@@ -162,8 +162,9 @@ test('Тройное отражение даёт углы ±8°, тонкие л
     const y = side.y + 95 * side.vy + offset * side.vx;
     return N.predict({ ...state, foes: [blot('plain', x, y)] }).direct[0];
   };
+  assert.ok(check(4.99) < 100);
   assert.ok(check(5) < 100);
-  assert.ok(check(7) > 100);
+  assert.ok(check(5.01) > 100);
 });
 
 test('Восковая печать защищает только одно слово за лист, даже если упали две капли', () => {
@@ -173,6 +174,8 @@ test('Восковая печать защищает только одно сл�
   assert.equal(first.saved, 1);
   assert.equal(state.hp, 2);
   assert.equal(state.seal, false);
+  assert.equal(fire(state, 0).freeze, true);
+  assert.equal(state.hp, 2);
   assert.equal(fire(state, 0).saved, 0);
   assert.equal(state.hp, 1);
   game.choosePower(state, perk.COLD);
@@ -209,7 +212,9 @@ test('Холодные чернила замораживают каждую бр
   assert.ok(state.foes[0].coldSpent);
   fire(state, -51);
   assert.equal(state.foes[0].y, 118);
-  assert.equal(state.stats.blocks, 4);
+  assert.equal(state.stats.blocks, 2);
+  assert.equal(state.foes.length, 1);
+  assert.equal(state.foes[0].kind, 'swift');
 });
 
 test('Часы возвращают печать, первый блок и счётчики боя, сохраняя расход вещей', () => {
@@ -310,12 +315,12 @@ test('Сиды v0.3.1 сохраняют геометрию, награды и �
   const enhanced = game.aimAt(s, 48, choice);
   assert.ok(enhanced.shard && enhanced.item.ready);
   assert.equal(enhanced.n, game.aimAt(s, 48).n + 1);
-  const full = game.aimAt(s, 57.5, choice);
+  const full = game.aimAt(s, 58, choice);
   assert.equal(full.n, 17);
   assert.ok(full.item.needsShard);
   assert.equal(game.beginShot(s, full), null);
   assert.equal(s.inventory[1], 'feather');
-  fire(s, 57.5);
+  fire(s, 58);
   assert.equal(s.foes.length, 2);
   fire(s, -56.5);
   assert.equal(s.hp, 3);

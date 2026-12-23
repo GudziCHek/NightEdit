@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const { N, duel, fire, angles, readSave } = require('./duel.cjs');
 const { perk, game, binder, history } = N;
 const hard = () => duel(783115662, [perk.TRIPLE, perk.PIERCE], ['clock', null], true);
-const path = [-62, -62, -58.5, -60.5, 57.5, -62, -59, -62, -52.5, -62, -62, 8, -60.5, -61, -53];
+const path = [-62, -62, -58.5, -60.5, 57.5, -62, -59, -62, 57.5, -62, -62, 48.5, -62, 50.5, 44];
 
 test('Проклятый переплёт. Три отдельных замка, три фазы, минимум 15 залпов', () => {
   const s = hard();
@@ -63,18 +63,19 @@ test('Проклятие даёт два выстрела на Ластик, з�
   assert.ok(!other.foes.some(f => f.curse));
   fire(s, -62);
   assert.equal(s.foes.find(f => f.curse).curse, 1);
-  assert.ok(fire(s, -60.5).transformed);
+  assert.ok(fire(s, -57.5).transformed);
   const arrow = s.foes.find(f => f.guard && f.kind === 'swift');
   assert.ok(arrow && !N.itemUse.erasable(arrow));
 });
 
 test('Прислужников может быть восемь. Призыв не накладывает цели друг на друга', () => {
   const s = duel(12, [perk.WIDE, perk.FREEZE], [null, null], true);
-  s.round = 1;
+  s.round = 2;
+  s.foes[0].hp = 4;
   for (const x of [64, 96, 128, 192, 224, 256]) s.foes.push({ kind: 'plain', x, y: 118 });
   s.foes.push({ kind: 'plain', x: 64, y: 90 });
-  s.duel.intent = { kind: 'summon', column: 0, types: ['plain', 'bomb'] };
-  s.duel.combo = [s.duel.intent, { kind: 'wall', x: 284, y: 60 }];
+  s.duel.intent = { kind: 'summon', column: 0, types: ['plain', 'bomb', 'guard', 'plain'] };
+  s.duel.combo = [s.duel.intent, { kind: 'wall', x: 284, y: 60 }, { kind: 'curse' }];
   assert.equal(fire(s, 0).summoned, 1);
   assert.equal(s.foes.length, 9);
   assert.equal(new Set(s.foes.map(f => f.x + '/' + f.y)).size, 9);

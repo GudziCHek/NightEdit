@@ -7,7 +7,7 @@ NightEdit.createPack = function createPack(q, actions) {
   const feedback = q('.feedback');
   const cancel = q('.cancel-item');
   const change = q('.retarget');
-  const confirm = q('.rewind');
+  const confirm = q('.clock-panel');
   let clockSlot;
 
   function message(text = '', active = false, changeable = false) {
@@ -66,7 +66,9 @@ NightEdit.createPack = function createPack(q, actions) {
     const { id, target } = item;
     let text = catalog[id].action;
     if (id === 'eraser') text = 'Выбери обычную кляксу без брони, чтобы стереть её.';
-    if (item.needsShard) text = 'Измени угол, чтобы осколок достал соседнюю кляксу, или отмени предмет.';
+    if (item.needsShard) text = actions.state().duel?.thread
+      ? 'Попади в книгу, чтобы Перо перерезало нить.' : 'Измени угол, чтобы осколок достал соседнюю кляксу, или отмени предмет.';
+    if (id === 'clock') text = 'Время замрёт на один выстрел. Можно отменить выбор.';
     if (id === 'ink') text = 'Укажи центр взрыва. Потяни по полю для точного выбора.';
     if (target) text = item.ready ? 'Цель выбрана. Направь луч и нажми «Выстрел».' : 'В круге нет целей. Выбери другую точку.';
     if (targeting && item.ready) text = 'Отпусти или нажми Enter для выбора цели.';
@@ -91,7 +93,16 @@ NightEdit.createPack = function createPack(q, actions) {
     actions.rewind(clockSlot);
   });
 
+  q('.stop-clock').addEventListener('click', () => {
+    confirm.close();
+    actions.stopClock(clockSlot);
+  });
+
   function askClock(slot) {
+    const canUndo = NightEdit.history.available(actions.state());
+    q('.use-clock').disabled = !canUndo;
+    q('.clock-tip').textContent = canUndo ? 'Или верни предыдущий ход. Потраченные вещи не вернутся. Повторный выстрел пройдёт без предмета.'
+      : 'Вернуть ход можно после первого выстрела на листе.';
     clockSlot = slot;
     confirm.showModal();
   }

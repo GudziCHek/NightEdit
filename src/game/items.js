@@ -10,10 +10,10 @@ NightEdit.itemUse = (() => {
     if (state.phase !== 'aim') return 'Подожди до начала хода.';
     if (![0, 1].includes(slot) || !id) return 'Ячейка пуста.';
     if (state.rewound) return 'После возврата хода сделай выстрел без предмета.';
-    if (id === 'clock' && !NightEdit.history.available(state)) return 'На этом листе ещё нечего отменять.';
     if (id === 'scroll' && state.hp === 3) return 'Все три слова целы.';
-    if (id === 'candle' && NightEdit.game.isFrozen(state)) return '«Закладка» уже остановила клякс.';
-    if (id === 'feather' && !state.foes.some(foe => foe.guard)) return 'На поле нет брони.';
+    if (id === 'candle' && NightEdit.game.isFrozen(state)) return state.waxFreeze
+      ? 'Восковая печать уже остановила клякс.' : '«Закладка» уже остановила клякс.';
+    if (id === 'feather' && !state.duel?.thread && !state.foes.some(foe => foe.guard)) return 'На поле нет брони.';
     if (id === 'eraser' && !state.foes.some(erasable)) return 'Нет обычных клякс без брони.';
     return '';
   }
@@ -37,7 +37,7 @@ NightEdit.itemUse = (() => {
     const { slot, point } = choice;
     const id = state.inventory[slot];
     const error = reason(state, slot);
-    if (error || choice.id !== id || id === 'clock') return { ready: false, error: error || 'Выбери предмет заново.' };
+    if (error || choice.id !== id || (id === 'clock' && choice.stop !== true)) return { ready: false, error: error || 'Выбери предмет заново.' };
     const item = { slot, id, ready: true };
     if (!catalog[id].target) return item;
     const target = point && targetAt(state, id, point.x, point.y);

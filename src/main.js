@@ -24,7 +24,7 @@
   let resize;
   const ui = NightEdit.createUI(root, {
     slot, cancel, retarget, rewind, choosePower, take, replay, acceptLoss, mode, state: () => state,
-    chronicles, enterRoom, revisit, memory, sound: audio.ui,
+    chronicles, enterRoom, revisit, memory, renew, exchange, stopClock, sound: audio.ui,
     onDiscovery: () => audio.ui('discovery'),
   }, records, profile);
   const scene = NightEdit.createScene(ui.scene, profile.equipped);
@@ -135,6 +135,20 @@
     if (state.duel) vignette('enter', state.foes, () => show(true));
   }
 
+  function renew() {
+    if (!inventory.refresh(state)) return;
+    audio.ui('page');
+    show(true);
+    save();
+  }
+
+  function exchange(index, power) {
+    if (!inventory.swap(state, index, power)) return;
+    audio.ui('reward');
+    show(true);
+    save();
+  }
+
   function enterRoom(index) {
     if (!inventory.enterRoom(state, index)) return;
     show(true);
@@ -142,7 +156,7 @@
   }
 
   function revisit(i) {
-    if (cinema || input.dragging() || !['aim', 'end'].includes(state.phase) || !chronicles.best[i]) return;
+    if (cinema || input.dragging() || !['aim', 'end'].includes(state.phase) || !NightEdit.content.mail[NightEdit.content.sequence[i]] || i > chronicles.best.length) return;
     input.reset();
     audio.cancel('shot');
     state = chronicles.start(state.run + 1, pages.next(), state.hard, NightEdit.content.sequence[i]);
@@ -195,6 +209,14 @@
     setTargeting(false);
     ui.pack.select(null);
     aimAt(state.angle);
+    ui.slider.focus({ preventScroll: true });
+  }
+
+  function stopClock(index) {
+    if (!canAim() || state.inventory[index] !== 'clock' || itemUse.reason(state, index)) return;
+    choice = { id: 'clock', slot: index, stop: true };
+    aimAt(state.angle);
+    ui.pack.select(aim.item);
     ui.slider.focus({ preventScroll: true });
   }
 
@@ -277,7 +299,7 @@
     const [title, subtitle, duration] = {
       enter: ['Переплётчик', chronicles.complete() ? '«Покажи, что готов»' : state.hard ? 'Проклятый переплёт' : 'Хранитель запрещённых исправлений', 3200],
       opened: state.hard && foes[0].hp === 4
-        ? ['III · Последняя редакция', 'Две искры. Два хода до превращения в Стрелу в броне.', 3300]
+        ? ['III · Последняя редакция', chronicles.complete() ? '«Покажи, как ты справишься без меня»' : '«Я уже однажды позволил тебе пройти дальше. Больше я не совершу этой ошибки»', 3300]
         : ['Вторая фаза', '«Ты уже изменил слишком многое»', 2500],
       victory: reveal ? ['Он тебя узнал', 'Среди страниц мелькнула полоска красной шерсти.', 3500]
         : ['Переплётчик повержен', chronicles.complete() ? '«Ты готов»' : 'Страницы снова свободны', 3500],

@@ -71,6 +71,23 @@ NightEdit.widget = (() => {
     } else if (v.pendingPower !== undefined) return null;
     if ([v.workshop, v.mended, v.previous?.workshop].some(flag => flag !== undefined && typeof flag !== 'boolean')
         || ((v.workshop || v.mended || v.previous?.workshop) && v.path?.[1] !== '1')) return null;
+    if (v.refreshed !== undefined && (v.refreshed !== true || v.path?.[0] !== '0')) return null;
+    if (v.exchange !== undefined) {
+      const i = v.exchange?.index;
+      if (v.path?.[1] !== '0' || ![0, 1].includes(i) || !NightEdit.inventory.group(i).includes(v.exchange.before)
+        || v.exchange.before === v.perks?.[i]) return null;
+    }
+    const ids = NightEdit.items.ids;
+    const entries = (list, max) => Array.isArray(list) && list.length <= max && list.every(id => ids.includes(id));
+    const natural = n => Number.isSafeInteger(n) && n >= 0;
+    if (v.audit !== undefined && (!ids.includes(v.audit?.start)
+      || !entries(v.audit.offered, 12) || !entries(v.audit.taken, 3) || !natural(v.stats?.losses))) return null;
+    if (v.previous?.losses !== undefined && !natural(v.previous.losses)) return null;
+    for (const data of [v, v.previous]) {
+      if (data?.waxFreeze !== undefined && typeof data.waxFreeze !== 'boolean') return null;
+      if (data?.embers !== undefined && (!Array.isArray(data.embers) || data.embers.length > 21 ||
+          data.embers.some(p => !Number.isFinite(p?.x) || !Number.isFinite(p.y)))) return null;
+    }
     if (!Number.isInteger(v.turn) || !Number.isInteger(v.run) || !Number.isInteger(v.round)) return null;
     if (v.hard !== undefined && typeof v.hard !== 'boolean') return null;
     if (!Number.isFinite(v.angle) || !validFoes(v.foes, v.page, v.duel, v.phase === 'end' && v.hp > 0, v.hard) || !validItems(v)) return null;

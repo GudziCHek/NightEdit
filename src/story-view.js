@@ -9,11 +9,14 @@ NightEdit.createReader = function createReader(q, actions, badge) {
   const back = q('.prev-leaf');
   const ahead = q('.next-leaf');
   const scene = q('.remember');
+  const reader = q('.letter-reader');
+  const resume = q('.continue-book');
   let current = 0;
   let pending;
 
   function begin() {
     confirm.close();
+    reader.close();
     panel.close();
     actions.revisit(pending);
   }
@@ -21,11 +24,54 @@ NightEdit.createReader = function createReader(q, actions, badge) {
   q('.reread-start').addEventListener('click', begin);
   scene.addEventListener('click', () => actions.memory.open());
 
-  function replay(i) {
+  function request(i) {
     pending = i;
     const state = actions.state();
     if (state.phase === 'aim' && (state.turn || state.rewound)) confirm.showModal();
     else begin();
+  }
+
+  q('.read-back').addEventListener('click', () => reader.close());
+  q('.read-again').addEventListener('click', () => request(pending));
+  resume.addEventListener('click', () => {
+    const s = actions.state();
+    if (s.phase !== 'end' && sequence[best.length] === s.letter) panel.close();
+    else request(best.length);
+  });
+
+  function read(i) {
+    pending = i;
+    const note = mail[sequence[i]];
+    const count = best[i];
+    const editions = q('.letter-editions');
+    const canStart = ['aim', 'end'].includes(actions.state().phase);
+    q('.letter-number').textContent = 'Письмо №' + (i + 1) + '  ·  ' +
+      (count === 3 ? '✦ Восстановлено' : 'Спасено слов ' + count + '/3');
+    const button = q('.read-again');
+    button.disabled = !canStart;
+    button.textContent = count === 3 ? 'Повторить письмо' : 'Восстановить письмо';
+    q('.letter-action').textContent = canStart
+      ? 'Повтор начнёт новый забег с письмом №' + (i + 1) + '. Лучший результат сохранится.'
+      : 'Заверши текущий выбор, чтобы начать повтор.';
+    function display(n) {
+      q('#read-title').textContent = '«' + (n < 3 ? '… ' : '') + note[0].slice(3 - n).join(' ') + '»';
+      q('.letter-ending').textContent = note[n];
+      for (const el of editions.children) el.setAttribute('aria-pressed', String(+el.value === n));
+    }
+    editions.replaceChildren();
+    for (let n = 1; n <= 3; n++) {
+      if (!(chronicles.endings[i] & (1 << (n - 1)))) continue;
+      const tab = document.createElement('button');
+      tab.type = 'button';
+      tab.value = n;
+      tab.textContent = n + (n === 1 ? ' слово' : ' слова');
+      tab.addEventListener('click', () => display(n));
+      editions.append(tab);
+    }
+    editions.hidden = editions.childElementCount < 2;
+    display(count);
+    reader.showModal();
+    sound('page');
   }
 
   function card(i, highlight) {
@@ -40,15 +86,14 @@ NightEdit.createReader = function createReader(q, actions, badge) {
       row.type = 'button';
       row.classList.toggle('whole', count === 3);
       row.classList.toggle('fresh', unread.has(i) || highlight === i);
-      head.textContent += count === 3 ? '✦ Восстановлено' : count + '/3  ·  Вернуть слова';
+      head.textContent += count === 3 ? '✦ Восстановлено' : count + '/3  ·  Читать';
       words.textContent = (count < 3 ? '… ' : '') + letter[0].slice(3 - count).join(' ');
-      row.title = letter[count];
-      row.disabled = !['aim', 'end'].includes(actions.state().phase);
-      row.addEventListener('click', () => replay(i));
+      row.setAttribute('aria-haspopup', 'dialog');
+      row.addEventListener('click', () => read(i));
     } else {
       const next = i === best.length;
       row.classList.add(next ? 'waiting' : 'sealed');
-      head.textContent += next ? 'На очереди' : 'Запечатано';
+      head.textContent += next ? '✦ Следующее письмо' : 'Запечатано';
       words.textContent = next && i ? letter[0][0] + ' …' : '—   ✧   —';
     }
     row.append(head, words);
@@ -78,9 +123,13 @@ NightEdit.createReader = function createReader(q, actions, badge) {
     NightEdit.storyArt.plate(art, current, complete, progress);
     q('.cards').replaceChildren(...Array.from({ length: 4 }, (_, n) => card(current * 4 + n, highlight)));
     scene.hidden = current !== 2 || !complete;
+    const state = actions.state();
+    const playing = state.phase !== 'end' && state.letter === sequence[best.length];
+    resume.hidden = best.length === sequence.length;
+    resume.disabled = !playing && !['aim', 'end'].includes(state.phase);
+    resume.textContent = 'Продолжить историю · №' + (best.length + 1);
     q('.leaf-help').textContent = !best.length ? 'Спаси хотя бы одно слово. Каждые четыре письма откроют иллюстрацию и воспоминание.'
-      : !['aim', 'end'].includes(actions.state().phase) ? 'Заверши текущий выбор, чтобы повторить письмо.'
-        : 'Нажми на спасённое письмо для нового забега. В Хрониках останется лучший результат.';
+      : 'В книге сохраняется лучшая строка и все прочитанные развязки.';
     chronicles.markRead(current);
     badge();
   }

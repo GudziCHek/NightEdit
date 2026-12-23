@@ -230,7 +230,7 @@ NightEdit.createBinderArt = function createBinderArt(g) {
   }
 
   function marks(state, aim, t, travel = null) {
-    const { wall, thread } = state.duel;
+    const { wall, thread, scars = [] } = state.duel;
     if (wall) {
       const { x, y } = wall;
       const half = NightEdit.binder.wallRadius;
@@ -244,11 +244,27 @@ NightEdit.createBinderArt = function createBinderArt(g) {
         glow(x, y + end * half, 14, '#ff004695');
         glint(x, y + end * half, 3, '#ffab92');
       }
-      for (const ray of aim.rays) {
-        if (!ray.stopped || (travel !== null && Math.abs(travel - ray.len) > 65)) continue;
-        glow(x, ray.stopped.y, 13, '#ff153ebd');
-        for (const d of sides) line(x - 3, ray.stopped.y - 3 * d, x + 3, ray.stopped.y + 3 * d, light);
+    }
+    const halfScar = NightEdit.binder.scarRadius;
+    for (const { x, y } of scars) {
+      glow(x, y, 22, '#fa106281');
+      box(x - 3, y - halfScar, 7, halfScar * 2 + 1, '#1b0e28');
+      for (let dy = -halfScar; dy < halfScar; dy += 4) {
+        line(x - 2, y + dy, x + 2, y + dy + 2, '#fa2155');
+        dot(x, y + dy, '#ffc5b4');
       }
+    }
+    const mark = state.duel.combo?.find(a => a.kind === 'scar');
+    if (mark) {
+      const { x, y } = mark;
+      for (let h = -halfScar; h <= halfScar; h += 4) box(x - 1, y + h, 3, 2, '#ffca76');
+      for (const d of sides) glint(x, y + d * halfScar, 3, '#ff7d67');
+    }
+    for (const ray of aim.rays) {
+      if (!ray.stopped || (travel !== null && Math.abs(travel - ray.len) > 65)) continue;
+      const { x, y } = ray.stopped;
+      glow(x, y, 13, '#ff153ebd');
+      for (const d of sides) line(x - 3, y - 3 * d, x + 3, y + 3 * d, light);
     }
     if (!thread) return;
     const { x, y } = thread;

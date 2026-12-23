@@ -21,7 +21,7 @@ const cache = new Map();
 // каждой клетки на всех углах рассчитывает штатный прицел, один раз.
 function contacts(foe, perks) {
   const shape = perks.includes(perk.SEAL) ? -1 : perks[0] ?? -1;
-  const key = [shape, perks.includes(perk.PIERCE), foe.x, foe.y, foe.guard].join('/');
+  const key = [shape, perks.includes(perk.PIERCE), foe.x, foe.y, foe.guard, !!foe.coldSpent && perks.includes(perk.COLD)].join('/');
   if (!cache.has(key)) {
     const indices = [];
     for (let i = 0; i < angles.length; i++) {
@@ -32,7 +32,7 @@ function contacts(foe, perks) {
   return cache.get(key);
 }
 
-function masks(foes, perks) {
+function masks(foes, perks, embers = []) {
   const hits = new Uint32Array(angles.length);
   const reach = enemies.blastRadius(perks);
   foes.forEach((foe, i) => {
@@ -43,7 +43,9 @@ function masks(foes, perks) {
         if (Number.isFinite(time)) mask |= 1 << j;
       });
     }
-    for (const index of contacts(foe, perks)) hits[index] |= mask;
+    if (embers.some(p => Math.hypot(p.x - foe.x, p.y - foe.y) <= enemies.radius)) {
+      for (let j = 0; j < hits.length; j++) hits[j] |= mask;
+    } else for (const index of contacts(foe, perks)) hits[index] |= mask;
   });
   return hits;
 }
@@ -80,7 +82,7 @@ function route(foes, page, perks) {
   };
   const path = [];
   while (state.foes.length && path.length < 9) {
-    const hits = masks(state.foes, perks);
+    const hits = masks(state.foes, perks, state.embers);
     const weights = state.foes.map(foe => {
       const y = foe.y + (foe.kind === 'swift' ? 28 : 0);
       return 10 + (y >= 146 ? 100 : y >= 118 ? 8 : y / 30)
@@ -105,7 +107,7 @@ function route(foes, page, perks) {
   return state.foes.length ? null : path;
 }
 
-function validate(foes, page) {
+function validate(foes, page, building = false) {
   if (!foes || !opening(foes, page)) return false;
   const routes = [];
   for (const perks of builds[page]) {
@@ -113,10 +115,11 @@ function validate(foes, page) {
     if (!path) return false;
     routes.push(path);
   }
-  // Не берём поля, на которых почти все комбинации сводят бой к двум выстрелам.
+  // Сохраняем старые сиды. Для них проверяем границы v0.4.4 по всем сборкам.
+  // При генерации нового банка отбираем поля в более узком диапазоне.
   const turns = routes.reduce((sum, path) => sum + path.length, 0);
-  if (page === 1 && (turns < 10 || turns > 12)) return false;
-  if (page === 2 && turns < 46) return false;
+  if (page === 1 && (turns < (building ? 10 : 9) || turns > (building ? 12 : 13))) return false;
+  if (page === 2 && turns < (building ? 46 : 41)) return false;
   return routes;
 }
 
@@ -132,7 +135,7 @@ function main(build, limit = 1000) {
       if (++tries > 200000) throw Error('Нет подходящих полей');
       const code = build ? tries : list[i];
       const foes = pages.generate(code, page);
-      const routes = validate(foes, page);
+      const routes = validate(foes, page, build);
       const mark = foes && pages.signature(foes);
       if (!routes || signatures.has(mark)) {
         if (!build) throw Error('Проверка не пройдена: лист ' + (page + 1) + ', код ' + code);

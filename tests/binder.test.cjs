@@ -211,7 +211,7 @@ test('Запретная правка действует один ход, отд
 test('Закладка и Свеча тормозят прислужников. Позиция босса и действия меняются', () => {
   for (const candle of [true, false]) {
     const s = duel(35, [perk.WIDE, candle ? perk.PIERCE : perk.FREEZE], ['candle', null]);
-    s.round = 1;
+    s.round = 2;
     s.foes.push({ kind: 'swift', x: 64, y: 146 });
     Object.assign(s.foes[0], { x: 160, guard: false, hp: 5 });
     fire(s, 0, candle ? { id: 'candle', slot: 0 } : null);
@@ -320,7 +320,7 @@ test('У босса работают все шесть предметов со �
 test('Прислужников не больше четырёх, заморозка не позволяет занять ту же клетку', () => {
   const s = duel(38, [perk.SEAL, perk.FREEZE]);
   s.foes[0].hp = 3;
-  s.round = 1;
+  s.round = 2;
   for (const x of [64, 96, 128]) s.foes.push({ kind: 'plain', x, y: 90 });
   s.duel.intent = { kind: 'summon', column: 0, types: ['guard', 'bomb'] };
   const action = fire(s, 0);

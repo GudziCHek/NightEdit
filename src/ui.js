@@ -45,12 +45,51 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
     options.firstElementChild.focus({ preventScroll: true });
   });
 
+  const refreshLoot = q('.renew-loot');
+  const swap = q('.change-power');
+  const exchange = q('.exchange');
+  refreshLoot.addEventListener('click', actions.renew);
+  q('.exchange-back').addEventListener('click', () => exchange.close());
+  swap.addEventListener('click', () => {
+    const list = q('.exchange-list');
+    list.replaceChildren();
+    actions.state().perks.forEach((current, page) => {
+      const title = document.createElement('h3');
+      title.textContent = 'Заменить «' + powers[current][0] + '»';
+      list.append(title);
+      for (const id of NightEdit.inventory.group(page)) {
+        if (id === current) continue;
+        const button = document.createElement('button');
+        const art = document.createElement('canvas');
+        art.width = art.height = 24;
+        art.setAttribute('aria-hidden', 'true');
+        NightEdit.icons.reward(art, id);
+        const label = document.createElement('strong');
+        label.textContent = powers[id][0];
+        const description = document.createElement('span');
+        description.textContent = powers[id][1];
+        button.type = 'button';
+        button.append(art, label, description);
+        button.addEventListener('click', () => {
+          exchange.close();
+          actions.exchange(page, id);
+        });
+        list.append(button);
+      }
+    });
+    exchange.showModal();
+    exchange.scrollTop = 0;
+  });
+
   function resultText(state, shot) {
     if (!shot) return '';
     const events = [];
-    if (shot.used === 'clock') return state.duel
+    if (shot.used === 'clock' && !shot.stopped && !shot.steps) return state.duel
       ? 'Ход и действие Переплётчика восстановлены. Повторный выстрел без предметов.'
       : 'Ход возвращён. Повторный выстрел без предметов.';
+    if (shot.used === 'clock') events.push('Время остановлено');
+    if (shot.scar) events.push('Стена испорчена до конца боя');
+    if (shot.summoned) events.push('Призвано · ' + shot.summoned);
     if (shot.unlocked) events.push('Замок снят · теперь бей по книге');
     if (shot.cursed) events.push('Проклятие · 2 хода');
     if (shot.transformed) events.push('Появилась Стрела в броне');
@@ -63,7 +102,7 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
     const { blocks } = shot;
     if (blocks) events.push(blocks === 1 ? 'Броня выдержала удар' : 'Ударов по броне · ' + blocks);
     if (shot.chilled.some((frozen, i) => frozen && (!state.duel || i > 0))) events.push('Лёд сковал броню');
-    if (shot.saved) events.push('Печать спасла слово');
+    if (shot.saved) events.push('Печать спасла слово · кляксы замрут на ход');
     if (shot.drops > shot.saved) events.push('Потеряно слов · ' + (shot.drops - shot.saved));
     return events.length ? 'Итог хода ' + state.round + ' · ' + events.join(' · ') : '';
   }
@@ -83,7 +122,7 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
     } else if (aim.item) {
       hint.textContent = aim.item.ready ? NightEdit.items.catalog[aim.item.id].name : 'Выбери цель';
     } else if (state.perks.includes(FREEZE)) {
-      hint.textContent = NightEdit.game.isFrozen(state) ? '❄ Кляксы замрут' : 'Заморозка на ' + (NightEdit.game.pageTurn(state) + 1) + '-м ходу';
+      hint.textContent = NightEdit.game.isFrozen(state) ? '❄ Кляксы замрут' : 'Закладка · ход ' + (state.round + 3 - state.round % 3);
     } else if (state.perks.includes(COLD) && aim.chilled.some(Boolean)) hint.textContent = '❄ Первый блок остановит кляксу';
     else if (state.perks.includes(FIRE)) hint.textContent = 'Радиус взрыва +50%';
     else if (archive.studied.has('guard') && state.page) hint.textContent = 'По броне рикошетом';
@@ -94,7 +133,7 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
         : Number.isFinite(aim.blocked[0]) ? 'Замок · нужен рикошет' : 'Босс вне прицела';
       if (aim.chilled[0]) hint.textContent += ' · ❄ Задержка';
       if (aim.rays.some(ray => ray.stopped)) hint.textContent += ' · Луч погаснет';
-      if (aim.item?.needsShard) hint.textContent = 'Нет цели для осколка';
+      if (aim.item?.needsShard) hint.textContent = state.duel.thread ? 'Попади в книгу' : 'Нет цели для осколка';
       const danger = q('.danger');
       if (state.duel.thread) {
         const { hp, win } = preview;
@@ -105,6 +144,15 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
           : win ? '✦ Последний удар оборвёт нить'
           : 'Попади в иглу · ' + (state.seal ? 'печать примет удар' : 'нить сотрёт «' + word + '»');
         if (state.duel.wall) danger.textContent += state.duel.wall.x === 36 ? ' · Стена слева' : ' · Стена справа';
+      }
+    }
+    if (aim.stripped >= 0) hint.textContent = 'Расколет первый щит';
+    if (aim.sever) hint.textContent = 'Перо перережет нить';
+    if (aim.item?.id === 'clock') {
+      hint.textContent = 'Время замрёт';
+      if (state.duel?.thread && !Number.isFinite(aim.cutAt)) {
+        q('.danger').textContent = 'Нить подождёт ещё один ход';
+        q('.danger').classList.add('safe');
       }
     }
     if (preview.wax && !state.duel) hint.textContent = 'Печать спасёт слово №' + (4 - preview.hp);
@@ -160,7 +208,8 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
   }
 
   function letterHeading(state) {
-    q('.where').textContent = NightEdit.pages.room(state).name + '  ·  Письмо ' + numberOf(state) + ' / 12';
+    const repeat = numberOf(state) <= chronicles.best.length && state.phase !== 'end';
+    q('.where').textContent = NightEdit.pages.room(state).name + (repeat ? ' · Повтор №' : ' · Письмо ') + numberOf(state) + ' / 12';
     const row = q('.known-powers');
     row.replaceChildren();
     for (const id of state.perks) {
@@ -175,7 +224,29 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
     if (!state.perks.length) row.textContent = '✦';
   }
 
+  function workshop(state) {
+    const flask = q('.flask');
+    flask.hidden = !(state.phase === 'aim' && state.page === 2 && state.path?.[1] === '1');
+    if (flask.hidden) return;
+    const g = flask.getContext('2d');
+    const { box, oval, glint, glow } = NightEdit.createPixels(g);
+    const fresh = state.workshop;
+    const stage = Math.min(2, state.round);
+    const fill = fresh ? '#ccffff' : ['#62f2bb', '#ffbc55', '#382747'][stage];
+    g.clearRect(0, 0, 18, 22);
+    glow(9, 14, 9, fill + '84');
+    oval(9, 14, 6, 6, '#cbadce');
+    oval(9, 14, 5, 5, '#423358');
+    box(6, 3, 6, 8, '#d4c6de');
+    box(7, 4, 4, 7, '#483059');
+    box(5, 2, 8, 3, '#db994e');
+    oval(9, stage && !fresh ? 16 : 14, 4, stage && !fresh ? 2 : 4, fill);
+    box(5, 12, 1, 3, '#fff6db');
+    if (fresh) glint(13, 8, 3, '#fffdd8');
+  }
+
   function showBoss(state) {
+    workshop(state);
     showWords(state);
     const panel = q('.opponent');
     panel.hidden = !state.duel || !state.foes.length || state.phase === 'end';
@@ -193,8 +264,9 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
         danger.textContent = 'Очисти лист, чтобы прочесть первое слово';
       }
       if (state.phase === 'aim' && state.page === 2 && state.path?.[1] === '1') {
-        danger.textContent = state.workshop ? '✦ Цель выполнена · за очистку листа вернётся утраченное слово'
-          : state.round < 2 ? 'Цель · уничтожь Целителя за первые два хода' : 'Время на восстановление истекло';
+        danger.textContent = state.workshop ? 'Чернила спасены · после очистки вернётся одно потерянное слово'
+          : ['Уничтожь Целителя за два хода, пока чернила свежие', 'Чернила сохнут · последний ход, чтобы уничтожить Целителя',
+            'Чернила высохли. Восстановление в Мастерской невозможно.'][Math.min(2, state.round)];
       }
       return;
     }
@@ -236,12 +308,14 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
       icons.append(icon);
       const side = intent.x === 36 ? 'слева' : 'справа';
       const label = intent.kind === 'summon' ? 'Призыв · ' + intent.types.map(id => NightEdit.bestiary.entries[id].name).join(' + ')
+        : intent.kind === 'scar' ? 'Последняя редакция · стена ' + side + ' испортится до конца боя'
         : intent.kind === 'curse' ? 'Чернильное проклятие'
           : (intent.kind === 'wall' ? 'Запретная правка ' : 'Красная нить ') + side;
       icon.title = label;
       if (!state.hard) return label;
-      if (intent.kind === 'summon') return 'Призыв ×' + intent.types.length;
+      if (intent.kind === 'summon') return 'Призыв до ' + intent.types.length;
       if (intent.kind === 'curse') return 'Проклятие';
+      if (intent.kind === 'scar') return 'Разрыв ' + (intent.x === 36 ? '←' : '→');
       return (intent.kind === 'thread' ? 'Нить' : 'Стена') + (intent.x === 36 ? ' ←' : ' →');
     });
     q('.intent').textContent = 'Далее · ' + names.join(' · ');
@@ -250,6 +324,11 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
       danger.textContent = guard ? 'Замок поглотит весь залп. Следующий удар нанесёт урон.'
         : state.foes.some(f => f.curse) ? 'Сотри отмеченную кляксу до превращения в Стрелу'
           : 'За выстрел Переплётчик теряет не больше одной жизни';
+    }
+    const scar = NightEdit.binder.actions(state.duel).find(a => a.kind === 'scar');
+    if (scar && !state.duel.thread) {
+      danger.className = 'danger';
+      danger.textContent = 'После выстрела стена ' + (scar.x === 36 ? 'слева' : 'справа') + ' потеряет отскок в отмеченном месте';
     }
   }
 
@@ -295,6 +374,10 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
     const full = !state.inventory.includes(null);
     options.replaceChildren();
     lootBack.hidden = !replacing;
+    refreshLoot.hidden = replacing || state.page !== 1 || state.path !== '0' || state.refreshed;
+    refreshLoot.disabled = !NightEdit.inventory.canRefresh(state);
+    refreshLoot.textContent = refreshLoot.disabled ? 'Все варианты на столе' : 'Обновить выбор';
+    swap.hidden = replacing || !NightEdit.inventory.canSwap(state);
     options.classList.toggle('three', !replacing);
     q('.overline').textContent = state.page === 2
       ? (state.mended ? '✦ Мастерская вернула слово' : 'Лист 3 очищен') + ' · Впереди Переплётчик'
@@ -303,6 +386,11 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
     q('.note').textContent = replacing
       ? '«' + NightEdit.items.catalog[pending].name + '» займёт выбранную ячейку. Прежний предмет исчезнет.'
       : full ? 'Обе ячейки заняты. После выбора укажи, что заменить.' : 'Предмет останется с тобой до применения или конца забега.';
+    if (!replacing && state.exchange) q('.note').textContent = 'Картотека · ' + powers[state.exchange.before][0] + ' → ' + powers[state.perks[state.exchange.index]][0];
+    if (!replacing && state.page === 2 && state.path?.[1] === '1') {
+      q('.overline').textContent = state.mended ? '✦ Мастерская вернула слово' : state.workshop
+        ? 'Чернила спасены · все слова целы' : 'Чернила высохли · слово не восстановлено';
+    }
     const ids = replacing ? state.inventory : state.reward.choices;
     ids.forEach((id, i) => {
       const button = document.createElement('button');
@@ -421,7 +509,9 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
       ['Сложность', state.hard ? 'Проклятый переплёт' : 'Обычный'],
       ['Письмо', numberOf(state) + ' / 12'],
       ['Маршрут', Array.from(state.path || '', (choice, i) => NightEdit.pages.rooms[i + 1][choice].name).join(' → ') || 'Вестибюль'],
-      ['Правила', 'v0.4.3'],
+      ['Правила', 'v0.4.4'],
+      ...(state.refreshed ? [['Читальный зал', 'Выбор обновлён']] : []),
+      ...(state.exchange ? [['Картотека', powers[state.exchange.before][0] + ' → ' + powers[state.perks[state.exchange.index]][0]]] : []),
       ...(state.path?.[1] === '1' ? [['Мастерская', state.mended ? 'Возвращено слово' : state.workshop ? 'Цель выполнена' : 'Цель не выполнена']] : []),
       ['Пройдено листов', (page + (hp ? 1 : 0)) + (page === 2 && hp ? ' / 3' : ' / 4')],
       ['Сохранено слов', hp + ' / 3'],

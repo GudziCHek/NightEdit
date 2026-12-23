@@ -54,6 +54,17 @@ NightEdit.drawAbility = function drawAbility(canvas, kind) {
         glint(x, 11, 3, '#d5faff');
       }
     }
+  } else if (kind === 'scar') {
+    for (let i = 0; i < 4; i++) {
+      box(6, 5 + i * 5, 16, 3, '#a84759');
+      box(6, 5 + i * 5, 16, 1, '#f3967c');
+    }
+    for (let i = 0; i < 2; i++) {
+      line(17 - i, 3, 11 - i, 14, butter);
+      line(11 - i, 14, 17 - i, 12, light);
+      line(17 - i, 12, 12 - i, 24, butter);
+    }
+    glint(16, 9, 3, light);
   } else if (kind === 'summon') {
     oval(14, 19, 10, 4, '#a546df');
     oval(14, 19, 8, 3, '#f586fa');

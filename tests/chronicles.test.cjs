@@ -271,12 +271,12 @@ for (const hard of [false, true]) {
       next(s, path[1]);
       const foes = structuredClone(s.foes);
       assert.equal(pages.room(s).id, path[1] === '1' ? 'studio' : 'index');
-      for (const a of path[1] === '1' ? [-58, -62] : [57.5, -56.5]) fire(s, a);
+      for (const a of path[1] === '1' ? [-58, -62] : [58, -56.5]) fire(s, a);
       assert.equal(s.phase, 'loot');
       inventory.take(s, null);
       assert.deepEqual(words.slots(s), ['Узнаёшь', 'мой', 'почерк?']);
       for (const a of hard
-        ? [-62, -62, -58.5, -60.5, 57.5, -62, -59, -62, -52.5, -62, -62, 8, -60.5, -61, -53]
+        ? [-62, -62, -58.5, -60.5, 57.5, -62, -59, -62, 57.5, -62, -62, 48.5, -62, 50.5, 44]
         : [-62, -60.5, -52, -60.5, -61, -62, -61.5, -60.5]) fire(s, a);
       assert.ok(readSave(s));
       assert.equal(s.hp, 3);

@@ -11,6 +11,8 @@ NightEdit.game = (() => {
   function fillPage(state) {
     state.foes = NightEdit.pages.layout(state.seed, state.page, state.path);
     state.seal = state.perks.includes(SEAL);
+    delete state.embers;
+    delete state.waxFreeze;
     state.angle = [52, -24, 36][state.page];
     state.round = 0;
     state.encounters = [];
@@ -36,6 +38,8 @@ NightEdit.game = (() => {
     state.seed = seed;
     state.stats = newStats();
     state.inventory = NightEdit.inventory.start(NightEdit.pages.random(seed, 3));
+    state.audit = { start: state.inventory[0], offered: [], taken: [] };
+    state.stats.losses = 0;
     fillPage(state);
     return state;
   }
@@ -81,7 +85,7 @@ NightEdit.game = (() => {
   }
 
   function isFrozen(state) {
-    return state.perks.includes(FREEZE) && pageTurn(state) % 2 === 0;
+    return !!state.waxFreeze || state.perks.includes(FREEZE) && pageTurn(state) % 3 === 0;
   }
 
   // До конца анимации оставляем все кляксы на исходных местах.
@@ -90,8 +94,13 @@ NightEdit.game = (() => {
     const { item } = aim;
     if (item && (!item.ready || state.inventory[item.slot] !== item.id
         || NightEdit.itemUse.reason(state, item.slot))) return null;
-    const freeze = isFrozen(state) || item?.id === 'candle';
-    const shot = NightEdit.enemies.planTurn(state.foes, aim.hits, freeze, aim.chilled, aim.wounds);
+    const freeze = isFrozen(state) || item?.id === 'candle' || item?.id === 'clock';
+    const shot = NightEdit.enemies.planTurn(state.foes, aim.hits, freeze, aim.chilled, aim.wounds, aim.stripped, item?.id === 'clock');
+    if (state.perks.includes(NightEdit.perk.FIRE)) {
+      const spots = state.foes.filter((f, i) => f.kind === 'bomb' && Number.isFinite(aim.hits[i]));
+      if (item?.id === 'ink') spots.push(item.target);
+      shot.embers = spots.map(({ x, y }) => ({ x, y }));
+    }
     shot.killed = aim.n;
     if (state.page === 2 && state.path?.[1] === '1' && state.round < 2) {
       shot.restored = state.foes.some((f, i) => f.kind === 'healer' && Number.isFinite(aim.hits[i]));
@@ -104,6 +113,7 @@ NightEdit.game = (() => {
     state.phase = 'flow';
     if (item) {
       state.inventory[item.slot] = null;
+      if (!state.inventory.includes('clock')) state.previous = null;
       if (item.id === 'scroll') state.hp = Math.min(3, state.hp + 1);
       shot.used = item.id;
     }
@@ -123,8 +133,14 @@ NightEdit.game = (() => {
     state.turn++;
     state.round++;
     if (saved) state.seal = false;
-    state.hp = Math.max(0, state.hp - drops + saved);
+    if (saved) state.waxFreeze = true;
+    else delete state.waxFreeze;
+    if (shot.embers?.length) state.embers = shot.embers;
+    else delete state.embers;
+    const lost = Math.min(state.hp, drops - saved);
+    state.hp -= lost;
     const stats = state.stats;
+    if (state.audit) stats.losses += lost;
     stats.killed += shot.killed;
     stats.best = Math.max(stats.best, shot.killed);
     stats.blocks += shot.blocks;

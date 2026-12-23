@@ -7,7 +7,8 @@ NightEdit.history = (() => {
     const { page, turn, round, hp, angle, foes } = state;
     return {
       page, turn, round, hp, angle, seal: state.seal,
-      workshop: !!state.workshop,
+      workshop: !!state.workshop, waxFreeze: !!state.waxFreeze, embers: state.embers,
+      losses: state.stats.losses,
       duel: state.duel ? JSON.parse(JSON.stringify(state.duel)) : null,
       counters: {
         killed: state.stats.killed, best: state.stats.best,
@@ -29,6 +30,11 @@ NightEdit.history = (() => {
     const { foes, hp, turn, round, angle } = state.previous;
     if (state.previous.workshop) state.workshop = true;
     else delete state.workshop;
+    if (state.previous.waxFreeze) state.waxFreeze = true;
+    else delete state.waxFreeze;
+    if (state.previous.embers) state.embers = state.previous.embers;
+    else delete state.embers;
+    if (state.previous.losses !== undefined) state.stats.losses = state.previous.losses;
     state.seal = state.previous.seal ?? false;
     if (state.previous.duel) state.duel = state.previous.duel;
     Object.assign(state.stats, state.previous.counters);

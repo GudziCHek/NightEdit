@@ -77,35 +77,84 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery, profil
     return icon;
   }
 
+  const copy = q('.copy-report');
+  const notice = q('.report-notice');
+  const manual = q('.report-text');
+  let reset;
+  let attempt = 0;
+  function resetCopy() {
+    clearTimeout(reset);
+    attempt++;
+    notice.textContent = 'Оба режима · текст';
+    manual.hidden = true;
+  }
+  copy.addEventListener('click', async () => {
+    resetCopy();
+    const id = attempt;
+    const text = records.report(bosses.counts(), hardBoss.counts());
+    try {
+      await navigator.clipboard.writeText(text);
+      if (attempt !== id) return;
+      notice.textContent = '✓ Скопировано';
+      reset = setTimeout(resetCopy, 2200);
+    } catch {
+      if (attempt !== id) return;
+      manual.value = text;
+      manual.hidden = false;
+      notice.textContent = 'Скопируй выделенный текст';
+      manual.focus();
+      manual.select();
+      manual.setSelectionRange(0, text.length);
+    }
+  });
+  panel.addEventListener('close', resetCopy);
+
   function showRecords() {
     const data = records.read(hardStats);
     q('.stats-normal').setAttribute('aria-pressed', String(!hardStats));
     q('.stats-hard').setAttribute('aria-pressed', String(hardStats));
     q('.journal-progress').textContent = (hardStats ? 'Хардкор' : 'Обычный') + ' · Завершено забегов ' + data.total;
     q('.journal-tip').hidden = false;
-    q('.journal-tip').textContent = 'Здесь учтены все завершённые забеги, включая повторы по сиду. Прогресс хранится на этом устройстве.';
-    const list = q('.totals');
-    list.replaceChildren();
+    q('.journal-tip').textContent = 'Завершённые забеги, включая повторы. Подробный учёт предметов и маршрутов с v0.4.4. Данные хранятся на этом устройстве.';
+    const view = q('.tables');
+    view.replaceChildren();
     const boss = (hardStats ? hardBoss : bosses).counts();
-    for (const [label, value] of [...records.rows(data), ['Встречи с боссом', boss.meetings],
-      ['Победы над боссом', boss.wins], ['Лучший бой, ходов', boss.best || '—'],
-      ...(boss.beforeLocks ? [['Лучший бой до v0.4.2, ходов', boss.beforeLocks]] : [])]) {
-      const dt = document.createElement('dt');
-      dt.textContent = label;
-      const dd = document.createElement('dd');
-      dd.textContent = value;
-      list.append(dt, dd);
-    }
-    const choices = q('.choices');
-    choices.replaceChildren();
-    for (const id of powers.ids) {
-      const row = document.createElement('tr');
-      for (const value of [powers.entry(id).name, data.offered[id], data.picked[id]]) {
-        const cell = document.createElement('td');
-        cell.textContent = value;
-        row.append(cell);
+    for (const [name, columns, rows] of records.tables(hardStats, boss, i => powers.entry(i).name)) {
+      if (!columns) {
+        const heading = document.createElement('h3');
+        heading.textContent = name;
+        const dl = document.createElement('dl');
+        dl.className = 'stats totals';
+        for (const [label, value] of rows) {
+          const term = document.createElement('dt');
+          term.textContent = label;
+          const val = document.createElement('dd');
+          val.textContent = value;
+          dl.append(term, val);
+        }
+        view.append(heading, dl);
+        continue;
       }
-      choices.append(row);
+      const table = document.createElement('table');
+      table.createCaption().textContent = name;
+      const head = table.createTHead().insertRow();
+      for (const title of columns) {
+        const cell = document.createElement('th');
+        cell.scope = 'col';
+        cell.textContent = title;
+        head.append(cell);
+      }
+      const body = table.createTBody();
+      for (const values of rows) {
+        const row = body.insertRow();
+        values.forEach((value, i) => {
+          const cell = row.insertCell();
+          cell.dataset.label = columns[i];
+          cell.textContent = value;
+        });
+      }
+      if (columns.length > 3) table.className = 'supplies';
+      view.append(table);
     }
   }
 
@@ -161,6 +210,7 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery, profil
 
   function render(name, index) {
     active = name;
+    resetCopy();
     for (const [id, tab] of Object.entries(tabs)) {
       tab.button.setAttribute('aria-pressed', String(id === name));
     }

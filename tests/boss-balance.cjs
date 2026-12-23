@@ -28,6 +28,7 @@ function options(s) {
         key |= 2048 << i;
       }
     }
+    key = [key, a.stripped].join('/');
     if (!paths.has(key)) paths.set(key, { angle, value });
   }
   return [...paths.values()].sort((a, b) => b.value - a.value);
@@ -39,7 +40,7 @@ function route(s, limit = s.hard ? 26 : 13, budget = Infinity) {
     if (!state.hp || state.hp !== s.hp) return null;
     if (state.phase === 'end') return [];
     if (state.foes[0].hp + (state.hard ? 3 : 2) - state.duel.locks > left) return null;
-    const token = JSON.stringify([left, state.seal, state.duel, state.foes]);
+    const token = JSON.stringify([left, state.seal, state.waxFreeze, state.embers, state.duel, state.foes]);
     if (visited.has(token) || visited.size >= budget) return null;
     visited.add(token);
     for (const { angle } of options(state)) {
@@ -61,7 +62,8 @@ if (require.main === module) {
     for (const perks of builds) {
       const s = duel(seed, perks, [null, null], hard);
       s.hp = 1;
-      const path = route(s, hard ? 26 : 13, hard ? 100 : Infinity);
+      // При длинной бесплодной ветке ищем более короткий путь с жёсткой отсечкой по здоровью.
+      const path = hard ? route(s, 26, 800) || route(s, 18, 3000) || route(s, 20, 3000) : route(s, 13);
       if (!path) {
         failures.push([seed, ...perks]);
         continue;
@@ -75,6 +77,7 @@ if (require.main === module) {
           assert.equal(run.hp, hp);
           assert.ok(run.foes.length <= (hard ? 9 : 5));
           if (hard && run.foes.length) {
+            assert.ok(run.foes.length - 1 <= N.binder.capacity(run.foes[0].hp, true));
             assert.ok([2, 3].includes(run.duel.combo.length));
             assert.ok(!run.duel.thread || run.duel.thread.x !== run.duel.wall?.x);
           }

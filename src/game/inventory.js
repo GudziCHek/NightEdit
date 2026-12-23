@@ -37,20 +37,59 @@ NightEdit.inventory = (() => {
   function offer(state, power, random = NightEdit.pages.random(state.seed, 6 + state.page)) {
     if (state.phase !== 'pick' || state.page > 2) return false;
     if (state.page === 2 ? power !== null : !powers(state.page, state.seed).includes(power)) return false;
-    const pool = ids.filter(id => {
+    const choices = rollLoot(state, power, random);
+    state.reward = { power, choices };
+    state.audit?.offered.push(...choices);
+    state.phase = 'loot';
+    return true;
+  }
+
+  function poolFor(state, power) {
+    return ids.filter(id => {
       if (state.inventory.every(held => held === id)) return false;
       if (id === 'feather') return power !== PIERCE && !state.perks.includes(PIERCE);
       if (id === 'scroll') return state.hp < 3;
       return true;
     });
+  }
+
+  function rollLoot(state, power, random, previous) {
+    const pool = poolFor(state, power);
     const choices = [];
     while (choices.length < 3) {
-      const id = draw(pool, random, state.inventory, state.page === 1 && state.path === '1');
+      // При обновлении в первую очередь показываем ещё не предложенные вещи.
+      const fresh = previous ? pool.filter(id => !previous.includes(id)) : [];
+      const id = draw(fresh.length ? fresh : pool, random, state.inventory, state.page === 1 && state.path === '1');
       choices.push(id);
       pool.splice(pool.indexOf(id), 1);
     }
-    state.reward = { power, choices };
-    state.phase = 'loot';
+    return choices;
+  }
+
+  function canRefresh(state) {
+    return state.phase === 'loot' && state.page === 1 && state.path === '0' && !state.refreshed
+      && poolFor(state, state.reward.power).length > 3;
+  }
+
+  function refresh(state) {
+    if (!canRefresh(state)) return false;
+    const { power, choices } = state.reward;
+    const next = rollLoot(state, power, NightEdit.pages.random(state.seed, 106), choices);
+    state.reward = { power, choices: next };
+    state.audit?.offered.push(...next);
+    state.refreshed = true;
+    return true;
+  }
+
+  function canSwap(state) {
+    return state.phase === 'loot' && state.page === 2 && state.path?.[1] === '0' && !state.exchange;
+  }
+
+  function swap(state, index, power) {
+    if (!canSwap(state) || ![0, 1].includes(index) || !group(index).includes(power)
+        || state.perks[index] === power) return false;
+    state.exchange = { index, before: state.perks[index] };
+    state.perks[index] = power;
     return true;
   }
 
@@ -61,6 +100,7 @@ NightEdit.inventory = (() => {
       if (!state.reward.choices.includes(id) || ![0, 1].includes(slot)) return false;
       if (state.inventory[slot] === id || (state.inventory[slot] && state.inventory.includes(null))) return false;
       state.inventory[slot] = id;
+      state.audit?.taken.push(id);
     }
     if (state.page === 2) NightEdit.binder.enter(state);
     else if (state.path === undefined) NightEdit.game.choosePower(state, state.reward.power);
@@ -83,5 +123,5 @@ NightEdit.inventory = (() => {
     return true;
   }
 
-  return { start, group, powers, offer, take, enterRoom };
+  return { start, group, powers, offer, take, enterRoom, canRefresh, refresh, canSwap, swap };
 })();
