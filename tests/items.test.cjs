@@ -8,9 +8,8 @@ const vm = require('node:vm');
 
 const context = vm.createContext({});
 const root = path.join(__dirname, '..');
-const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-for (const [, file] of html.matchAll(/<script defer src="([^"]+)"/g)) {
-  if (file !== 'src/main.js') vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, { filename: file });
+for (const file of require('./scripts.cjs')) {
+  vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, { filename: file });
 }
 require('./classic.cjs')(vm.runInContext('NightEdit', context));
 const { game, inventory, itemUse, history, items, perk, createCollection, bestiary, widget } =

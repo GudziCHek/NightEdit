@@ -45,10 +45,11 @@
 .entry small,.skill small{margin-top:5px;color:#cfc1d4;display:block;line-height:1.4;font-size:15px}
 .entry b,.skill b{color:#ffdd9e;font:700 18px/1.2 var(--serif)}
 .bindgrid{display:grid;grid-template-columns:40.5% minmax(0,1fr);gap:38px;align-items:start;padding:5px 0 2px}
-.bindpic{width:100%;aspect-ratio: .88;background-color:#21182c;background-position:center;background-size:cover;position:relative;border-radius:4px;box-shadow:0 10px 33px #0808186b}
-.bindcovertext{position:absolute;inset:auto 0 0;background:linear-gradient(transparent,#120c20e0 84%);padding:48px 0 15px;text-align:center}
+.bindpic{width:100%;position:relative;border-radius:4px;box-shadow:0 10px 33px #0808186b}
+.bindcovertext{position:absolute;inset:auto 0 0;background:linear-gradient(transparent,#120c20e0 84%);text-align:center}
 .bindcovertext .flag{font-size:15px}
-.bossrecord{display:flex;justify-content:space-around;align-items:center;gap:10px;text-align:center;margin-top:30px;padding:0 8px}
+.bossrecord{display:flex;justify-content:space-around;align-items:flex-start;gap:8px;text-align:center;margin-top:20px;padding:0 6px}
+.bossrecord>div{flex:1}
 .bossrecord strong{font:700 26px/1.2 var(--serif);color:var(--gold)}
 .bossrecord small{display:block;margin-top:4px}
 .bindarticle h2{font-size:34px;margin:9px 0 11px}
@@ -116,12 +117,27 @@ dialog.archive-panel{background:transparent;overflow:visible;border:none;padding
 .story-card.waiting,.story-card.sealed{color:#ad9eae}
 .story-card.waiting strong{color:var(--gold)}
 .journal-tip{margin:0 0 14px;padding:10px 14px;background:#4233448a;border-left:2px solid var(--brass)}
-.bindpic{aspect-ratio:1.07}
-.bindpic[data-phase="unknown"]{background:radial-gradient(#38243d,#140d20)}
-.bindpic[data-phase="unknown"]:before{content:'?';position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font:700 64px var(--serif)}
-.bindpic[data-phase="1"],.bindpic[data-phase="2"]{background-image:url('../art/portraits.webp');background-size:202% auto;background-position:1% 3%}
-.bindpic[data-phase="2"]{background-position:99% 3%}
-.bindpic[data-phase="3"]{background-image:url('../art/binder.webp')}
+/* Окно и печать не зависят от фазы. В атласе три колонки по 640 × 420. */
+.bindpic{aspect-ratio:1.07;background:#1f102c url('../art/library.webp?v=0.4.7') center/100% 100% no-repeat}
+.bindfigure{width:100%;aspect-ratio:640/420;position:absolute;top:47%;left:0;transform:translateY(-50%);pointer-events:none}
+.bindfigure::after,.bindfigure::before{content:'';position:absolute;inset:0}
+.bindfigure::after{background:url('../art/binder-phases.webp?v=0.4.7') 0 center/300% auto no-repeat;filter:drop-shadow(0 3px 6px #0e0429)}
+.bindfigure::before{inset:14% 11%;border:1px solid #f393637d;border-radius:50%;box-shadow:0 0 7px #c8486e4a,inset 0 0 22px #d762582b}
+[data-phase="2"] .bindfigure::after{background-position:50% center}
+[data-phase="2"] .bindfigure::before{transform:rotate(-12deg);border-color:#ff774e96}
+[data-phase="3"] .bindfigure::after{background-position:100% center;filter:drop-shadow(0 0 10px #e1124b66)}
+[data-phase="3"] .bindfigure::before{inset:5% 13%;border-color:#fd826db0}
+.bindthreads{position:absolute;inset:0}
+.bindthreads::before,.bindthreads::after{content:'';position:absolute;inset:23% 2%;border-radius:50%;border:1.5px solid #ff3d61;box-shadow:0 0 6px #eb123982;transform:rotate(15deg)}
+.bindthreads::after{transform:rotate(-22deg)}
+[data-phase="sealed"] .bindfigure{filter:drop-shadow(0 0 2px #c099ff) drop-shadow(0 0 15px #8650edbf)}
+[data-phase="sealed"] .bindfigure::before{display:none}
+[data-phase="sealed"] .bindfigure::after{background:linear-gradient(180deg,#100827,#080516 72%);filter:none;inset:16.5% 19.5% 13%;clip-path:polygon(0 8%,2% 8%,2% 5%,7% 5%,7% 3%,39% 3%,39% 0,61% 0,61% 3%,93% 3%,93% 5%,98% 5%,98% 8%,100% 8%,100% 86%,98% 86%,98% 89%,84% 89%,84% 100%,80% 95%,76% 100%,76% 89%,59% 89%,59% 91%,41% 91%,41% 89%,2% 89%,2% 86%,0 86%)}
+.bindlegend{margin:12px 0 0;text-align:center;color:var(--lila);font:italic 17px/1.35 var(--serif);text-wrap:balance}
+.bindseal{display:flex;align-items:center;gap:12px;margin:20px 0 0;padding:16px 0;color:var(--light);border-block:1px solid var(--line);font-size:15px;line-height:1.45}
+.bindseal svg{color:var(--brass)}
+.bindcovertext{padding:18px 0 8px;text-shadow:0 1px 5px #0e041b}
+.bindcovertext .flag{background:#130e20dc;border:1px solid #f2b36b36;padding:3px 12px;border-radius:20px}
 .boss-extras{display:flex;align-items:center;justify-content:space-evenly;flex-wrap:wrap;gap:6px;margin-top:14px;border-top:1px solid var(--line);padding-top:7px}
 .boss-extras .bare{gap:6px;font-size:14px}
 .boss-modes{margin:0 0 12px}

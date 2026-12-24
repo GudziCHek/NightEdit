@@ -234,12 +234,6 @@
 .p .chronicle{gap:11px}
 .p .tilegrid{grid-template-columns:1fr}
 .p .bindgrid,.p .relicgrid{grid-template-columns:1fr}
-.p .bindpic{aspect-ratio:2.1;background-position:center 50%}
-.p .bindcovertext{padding:15px 0 3px}
-.p .bindcovertext .flag{font-size:12px}
-.p .bossrecord{margin-top:10px}
-.p .bossrecord strong{font:600 16px/1.1 var(--sans)}
-.p .bossrecord small{margin:0}
 .p .bindarticle h2{font-size:24px}
 .p .gems{grid-template-columns:repeat(3,minmax(0,1fr))}
 .p .stattools{align-items:stretch;gap:6px}
@@ -270,6 +264,8 @@
 .l .letterlist{margin:14px 0}
 .l .bindgrid{grid-template-columns:34% 1fr}
 .l .bindpic{aspect-ratio:1.15}
+.l .bindpic[data-phase="sealed"]{max-width:calc((var(--vh) - 224px) * 1.15);margin-inline:auto}
+.l .bindercover .bossrecord{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 3px;margin-top:8px}
 .l .bossrecord small{font-size:10px}
 .l .bossrecord strong{font-size:17px}
 .l .statline{padding:7px}
@@ -319,10 +315,6 @@
 .p .statbar{min-height:51px}
 .p .highlights .summary{padding:7px 0 0;margin-top:8px}
 .p .bindgrid{gap:12px}
-.p .bindpic{aspect-ratio:2.22}
-.p .bossrecord{margin-top:11px;gap:4px}
-.p .bossrecord>div{display:flex;align-items:baseline;gap:4px}
-.p .bossrecord small{font-size:11px}
 .p .phasetabs{margin:9px 0}
 .p .bindarticle p{font-size:13.5px}
 .p .skill{padding:6px 0;min-height:68px}
@@ -399,10 +391,17 @@
 :is(.l,.p) .boss-extras{margin:6px 0 0;padding-top:0}
 :is(.l,.p) .boss-extras button{font-size:12px;min-height:37px}
 :is(.l,.p) .boss-modes{margin:5px 0 10px}
-:is(.l,.p) .bindpic[data-phase="1"]{background-position:0 15%}
-:is(.l,.p) .bindpic[data-phase="2"]{background-position:100% 15%}
-.l .bindpic[data-phase="1"]{background-position:1% 4%}
-.l .bindpic[data-phase="2"]{background-position:99% 4%}
+.p .bindercover{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);align-items:center;gap:9px}
+.p .bindpic{aspect-ratio:1.08}
+.p .bindercover .bossrecord{flex-direction:column;align-items:center;justify-content:center;gap:10px;margin:0}
+.p .bindercover .bossrecord>div{display:block;line-height:1.25}
+.p .bindercover .bossrecord strong{font:700 20px/1.1 var(--serif)}
+.p .bindercover .bossrecord small{font-size:11.5px}
+.p .bindercover :is(.bindlegend,.boss-extras){grid-column:1/-1;margin:0}
+:is(.l,.p) .bindlegend{font-size:15px;margin-top:8px}
+:is(.l,.p) .bindseal{margin:12px 0 0;padding:10px 0;font-size:13px}
+:is(.l,.p) .bindcovertext{padding:14px 0 4px}
+:is(.l,.p) .bindcovertext .flag{padding:1px 10px;font-size:12px}
 :is(.l,.p) .skilllist{min-height:215px}
 :is(.l,.p) .fitting{flex-direction:column;gap:8px;margin:5px 0 14px}
 :is(.l,.p) .fitting span{max-width:100%;font-size:13px}

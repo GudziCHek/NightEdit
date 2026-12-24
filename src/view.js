@@ -124,6 +124,14 @@ NightEdit.view = (() => {
     corners(q('.bookframe'));
     corners(q('.chapterpic>div'));
     NightEdit.icons.stamp(q('.railmark canvas'));
+
+    // Нельзя открыть книгу до расчёта масштаба, даже если скрипты уже загружены.
+    const frame = mount.getBoundingClientRect();
+    const field = book.getBoundingClientRect();
+    return !!book.style.transform && field.width > 0 && field.height > 0 &&
+      field.width <= frame.width + 1 && field.height <= frame.height + 1 &&
+      Math.abs(field.left + field.right - frame.left - frame.right) < 2 &&
+      Math.abs(field.top + field.bottom - frame.top - frame.bottom) < 2;
   }
   return {el,icon,sprite,corners,info,mount};
 })();

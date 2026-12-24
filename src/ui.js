@@ -524,7 +524,7 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
       ['Сложность', state.hard ? 'Проклятый переплёт' : 'Обычный'],
       ['Письмо', numberOf(state) + ' / 12'],
       ['Маршрут', Array.from(state.path || '', (choice, i) => NightEdit.pages.rooms[i + 1][choice].name).join(' → ') || 'Вестибюль'],
-      ['Правила', 'v0.4.6'],
+      ['Правила', 'v' + NightEdit.version],
       ['Реликвия', NightEdit.relics.list(state)],
       ...(state.traces && state.relics?.length ? [['Срабатываний', Object.values(state.traces.used).reduce((a, b) => a + b, 0)]] : []),
       ...(state.academy ? [['Печать Академии', powers[state.academy.before][0] + ' → ' + powers[state.academy.after][0]]] : []),

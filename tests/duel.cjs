@@ -4,8 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
-const scripts = [...read('index.html').matchAll(/<script defer src="([^"]+)"/g)]
-  .map(match => match[1]).filter(file => file !== 'src/main.js');
+const scripts = require('./scripts.cjs');
 const N = new Function(scripts.map(read).join('\n') + '\nreturn NightEdit;')();
 const { game, binder, perk } = N;
 

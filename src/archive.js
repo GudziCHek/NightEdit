@@ -15,12 +15,7 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery, profil
   const reader = NightEdit.createReader(q, actions, badge);
   const tabs = {
     chronicles: { button: q('.tab-chronicles') },
-    bosses: {
-      button: q('.tab-bosses'), ids: bosses.ids, source: bosses,
-      labels: ['Неизвестен', 'Встречен', '✦ Побеждён'],
-      counts: ['Встречено', bosses.found, 'Побеждено', bosses.won],
-      tip: 'На четвёртом листе тебя ждёт хранитель. Победи его, чтобы открыть подробности боя.',
-    },
+    bosses: { button: q('.tab-bosses') },
     heritage: { button: q('.tab-heritage') },
     stats: { button: q('.tab-stats') },
     foes: {
@@ -44,7 +39,7 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery, profil
   };
   let active = 'chronicles';
   let category = 'foes';
-  const encyclopedia = NightEdit.createEncyclopedia(q, profile, portrait);
+  const encyclopedia = NightEdit.createEncyclopedia(q, profile, portrait, badge);
   const statistics = NightEdit.createStatistics(q, records, profile, powers);
   const relicView = NightEdit.createRelicView(q, actions, badge, () => render('heritage'));
   const relics = actions.relicBook;
@@ -182,7 +177,7 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery, profil
 
   function render(name, index) {
     active = name;
-    const catalog = !!tabs[name].source;
+    const catalog = name === 'bosses' || !!tabs[name].source;
     if (catalog) category = name;
     q('.tab-pedia').setAttribute('aria-pressed', String(catalog));
     q('.catalogtabs').hidden = !catalog;
@@ -204,6 +199,7 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery, profil
     q('.lifetime').hidden = !stats;
     panel.scrollTop = 0;
     if (name === 'chronicles') return reader.show(index);
+    if (name === 'bosses') return encyclopedia(name);
     if (stats) return showRecords();
     if (treasures) return relicView.draw();
     if (name === 'heritage') return showHeritage();
@@ -215,7 +211,6 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery, profil
     q('.journal-tip').textContent = tip;
     list.replaceChildren();
     encyclopedia(name, tabs[name]);
-    if (name === 'bosses') hardBoss.markRead();
     source.markRead?.();
     badge();
     panel.scrollTop = 0;
@@ -248,13 +243,14 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery, profil
   q('.journal-close').addEventListener('click', () => panel.close());
 
   function update(state, spent, triggers) {
-    const known = bosses.found.size + bosses.won.size;
+    const currentBoss = state.hard ? hardBoss : bosses;
+    const known = currentBoss.found.size + currentBoss.won.size;
     const { fresh, learned } = book.observe(state);
     profile.observe(state);
     relics.observe(state);
     relicView.socket(state, triggers);
     hardStats = !!state.hard;
-    if (fresh.length || learned.length || known < bosses.found.size + bosses.won.size) onDiscovery?.();
+    if (fresh.length || learned.length || known < currentBoss.found.size + currentBoss.won.size) onDiscovery?.();
     collection.observe(state.inventory, spent);
     powers.observe(state);
     badge();

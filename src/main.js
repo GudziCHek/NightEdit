@@ -1,9 +1,9 @@
 'use strict';
 
-(() => {
+NightEdit.start = function start() {
   const { game, widget, clamp, itemUse, inventory, items, history } = NightEdit;
   const root = document.getElementById('nocturne-letters');
-  NightEdit.view.mount(root);
+  if (!NightEdit.view.mount(root)) throw new Error('Поле не поместилось в рамку');
   let storage;
   try { storage = window.localStorage; } catch { /* Вкладка без хранилища. */ }
   const audio = NightEdit.createAudio(root, storage);
@@ -421,4 +421,4 @@
       show();
     }
   });
-})();
+};

@@ -1,7 +1,7 @@
 'use strict';
 
 // Общая точка доступа для обычных скриптов, в том числе при запуске с диска.
-const NightEdit = {};
+const NightEdit = { version: '0.4.7', title: 'За чернильной завесой' };
 
 NightEdit.clamp = (n, min, max) => Math.max(min, Math.min(n, max));
 NightEdit.perk = { MIRROR: 0, WIDE: 1, PIERCE: 2, FREEZE: 3, TRIPLE: 4, SEAL: 5, FIRE: 6, COLD: 7 };

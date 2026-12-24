@@ -21,53 +21,92 @@ NightEdit.phaseGuide = function phaseGuide(tips, hard, stage) {
   });
 };
 
-NightEdit.createEncyclopedia = function createEncyclopedia(q, profile, portrait) {
+// Между сложностями переносится знакомство, но не победа и не тактика.
+NightEdit.bossPage = function bossPage(profile, hard) {
+  const source = hard ? profile.cursed : profile.ordinary;
+  const other = hard ? profile.ordinary : profile.cursed;
+  const entry = source.entry();
+  if (entry.stage === 'unknown' && other.found.size) {
+    const known = other.entry();
+    entry.name = known.name;
+    entry.description = known.description;
+  }
+  const stats = source.counts();
+  const unlocked = entry.stage === 'studied';
+  const status = unlocked ? '✓ Побеждён' : stats.meetings ? 'Встречен' : 'Не встречен';
+  const progress = 'Встречено ' + source.found.size + '/' + source.ids.length +
+    ' · Побеждено ' + source.won.size + '/' + source.ids.length;
+  return { entry, stats, status, progress, phases: unlocked ? (hard ? 3 : 2) : 0 };
+};
+
+NightEdit.createEncyclopedia = function createEncyclopedia(q, profile, portrait, badge) {
   const {el, icon, sprite, info, corners} = NightEdit.view;
   const list = q('.entries');
   let difficulty, phase = 1;
   function showBoss() {
-    const ordinary = profile.ordinary, cursed = profile.cursed;
-    const entry = (ordinary.won.size ? ordinary : cursed.won.size ? cursed : ordinary.found.size ? ordinary : cursed).entry();
     const hard = difficulty ?? profile.hard();
-    const unlocked = entry.stage==='studied';
-    const stats = (hard ? cursed : ordinary).counts();
-    if (!unlocked) phase = 1;
+    const source = hard ? profile.cursed : profile.ordinary;
+    const { entry, stats, status, progress, phases } = NightEdit.bossPage(profile, hard);
+    q('.journal-progress').textContent = progress;
+    q('.journal-tip').hidden = true;
     const grid = el('div','bindgrid');
     const left = el('div','bindercover');
     const art = el('div','bindpic');
     art.setAttribute('role','img');
     corners(art);
+    const figure = el('div','bindfigure');
+    art.append(figure);
     const label = el('div','bindcovertext');
     const record = el('div','bossrecord');
-    for (const [value,name] of [[stats.wins,'Побед'],[stats.perfect,'Идеальных'],[stats.best || '—','Лучший бой, ходов']]) {
+    const pairs = [[stats.meetings,'Встреч'],[stats.wins,'Побед']];
+    if (phases) pairs.push([stats.perfect,'Идеальных'],[stats.best || '—','Лучший бой, ходов']);
+    for (const [value,name] of pairs) {
       const pair = el('div');
       pair.append(el('strong','',value),el('small','',name));
       record.append(pair);
     }
-    label.append(el('span','flag '+(stats.wins?'mint':'gold'), stats.wins?'✓ Побеждён':stats.meetings?'Встречен':'Не встречен'));
+    label.append(el('span','flag '+(stats.wins?'mint':'gold'), status));
     art.append(label);
     left.append(art,record);
+    if (!phases) {
+      left.append(el('div','bindlegend',hard ? 'Проклятие всё ещё хранит его тайну.' : 'Эта страница ещё запечатана.'));
+    }
     const right = el('article','bindarticle');
     const modes = el('div','tabline boss-modes');
     ['Обычный','Хардкор'].forEach((name,i)=>{
       const tab=el('button','',name);
       tab.setAttribute('aria-pressed',String(!!i===hard));
       tab.disabled=!!i && !profile.unlocked();
+      if (!!i !== hard && (i ? profile.cursed : profile.ordinary).unread.size) tab.classList.add('unread');
+      if (tab.disabled) tab.title = 'Сначала одержи победу в обычном режиме.';
       tab.onclick=()=>{
         difficulty=!!i;
-        phase=Math.min(phase,i?3:2);
+        phase=1;
         showBoss();
         q('.boss-modes').children[i].focus({preventScroll:true});
       };
       modes.append(tab);
     });
-    right.append(modes,el('h2','',entry.name),el('p','',entry.description));
+    right.append(modes,el('h2','',entry.name));
+    if (entry.description !== '???') right.append(el('p','',entry.description));
     grid.append(left,right);
-    list.replaceChildren(grid);
-    if(!unlocked) {
-      art.dataset.phase = entry.stage==='unknown' ? 'unknown' : '1';
-      art.setAttribute('aria-label',entry.name);
-      return;
+
+    function display() {
+      list.replaceChildren(grid);
+      source.markRead();
+      badge();
+    }
+    if (!phases) {
+      phase = 1;
+      art.dataset.phase = 'sealed';
+      const name = entry.name === '???' ? 'Неизвестный хранитель' : entry.name;
+      art.setAttribute('aria-label',name + ' · силуэт · ' + status);
+      const hint = el('div','bindseal');
+      hint.append(icon('lock',24),el('span','',hard
+        ? 'Победи Переплётчика в Хардкоре, чтобы открыть его портреты и приёмы.'
+        : 'Победи хранителя четвёртого листа в обычном режиме, чтобы открыть портреты и приёмы.'));
+      right.append(hint);
+      return display();
     }
     const tabs=el('div','tabline phasetabs');
     const head=el('div','row between phaseinfo');
@@ -78,7 +117,9 @@ NightEdit.createEncyclopedia = function createEncyclopedia(q, profile, portrait)
     function switchPhase(stage) {
       phase=stage;
       art.dataset.phase=stage;
-      art.setAttribute('aria-label','Переплётчик · фаза '+roman[stage-1]);
+      figure.replaceChildren();
+      if (stage === 3) figure.append(el('i','bindthreads'));
+      art.setAttribute('aria-label','Переплётчик · фаза '+roman[stage-1]+' · '+status);
       [...tabs.children].forEach((tab,i)=>tab.setAttribute('aria-pressed',String(stage===i+1)));
       count.textContent=(hard?['12–9','8–5','4–1']:['6–4','3–1'])[stage-1]+' ОЗ · '+
         (hard?['два действия','2–3 действия','три действия'][stage-1]:'одно действие');
@@ -93,7 +134,7 @@ NightEdit.createEncyclopedia = function createEncyclopedia(q, profile, portrait)
         abilities.append(row);
       }
     }
-    for(let i=0;i<(hard?3:2);i++){
+    for(let i=0;i<phases;i++){
       const b=el('button','','Фаза '+roman[i]);
       b.onclick=()=>switchPhase(i+1);
       tabs.append(b);
@@ -109,10 +150,18 @@ NightEdit.createEncyclopedia = function createEncyclopedia(q, profile, portrait)
     }
     left.append(extra);
     right.append(tabs,head,abilities);
-    switchPhase(Math.min(phase,hard?3:2));
+    switchPhase(Math.min(phase,phases));
+    display();
   }
   return function show(name,tab){
-    if(name==='bosses')return showBoss();
+    if (name === 'bosses') {
+      // При открытии Архива покажем непрочитанную запись её сложности.
+      const { ordinary, cursed } = profile;
+      if (!!ordinary.unread.size !== !!cursed.unread.size) difficulty = !!cursed.unread.size;
+      else difficulty = profile.hard();
+      phase = 1;
+      return showBoss();
+    }
     const labels=['unknown','seen','studied'];
     for(const id of tab.ids){
       const entry=tab.source.entry(id);

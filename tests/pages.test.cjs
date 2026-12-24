@@ -8,10 +8,9 @@ const vm = require('node:vm');
 const { route, builds } = require('./balance.cjs');
 const { route: duelRoute } = require('./boss-balance.cjs');
 const root = path.join(__dirname, '..');
-const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const context = vm.createContext({});
-for (const [, file] of html.matchAll(/<script defer src="([^"]+)"/g)) {
-  if (file !== 'src/main.js') vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, { filename: file });
+for (const file of require('./scripts.cjs')) {
+  vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, { filename: file });
 }
 const N = vm.runInContext('NightEdit', context);
 const { game, inventory, pages, perk, history, widget, createPowerCollection } = N;

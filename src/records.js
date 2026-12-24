@@ -148,7 +148,7 @@ NightEdit.createRecords = function createRecords(storage) {
   }
 
   function report(normal, hard, { mode: selected, brief = false } = {}) {
-    const lines = ['Ночная правка · v0.4.6 · Всё по полочкам'];
+    const lines = ['Ночная правка · v' + NightEdit.version + ' · ' + NightEdit.title];
     if (!brief) lines.push('Стартовые вещи учитываются отдельно от наград. В сумке — остаток при завершении забега.');
     for (const [mode, boss] of [[false, normal], [true, hard]]) {
       if (selected !== undefined && selected !== mode) continue;

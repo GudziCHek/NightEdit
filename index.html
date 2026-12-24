@@ -1,67 +1,156 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" data-boot="loading" data-version="0.4.7">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Ночная правка · v0.4.6 «Всё по полочкам»</title>
-  <link rel="stylesheet" href="styles/base.css">
-  <link rel="stylesheet" href="styles/fight.css">
-  <link rel="stylesheet" href="styles/archive.css">
-  <link rel="stylesheet" href="styles/choices.css">
-  <link rel="stylesheet" href="styles/mobile.css">
-  <link rel="stylesheet" href="styles/dialogs.css">
-  <script defer src="src/content.js"></script>
-  <script defer src="src/chronicles.js"></script>
-  <script defer src="src/bestiary.js"></script>
-  <script defer src="src/items.js"></script>
-  <script defer src="src/item-collection.js"></script>
-  <script defer src="src/power-collection.js"></script>
-  <script defer src="src/boss-collection.js"></script>
-  <script defer src="src/records.js"></script>
-  <script defer src="src/profile.js"></script>
-  <script defer src="src/game/verified.js"></script>
-  <script defer src="src/game/relics.js"></script>
-  <script defer src="src/game/pages.js"></script>
-  <script defer src="src/game/enemies.js"></script>
-  <script defer src="src/game/history.js"></script>
-  <script defer src="src/game/inventory.js"></script>
-  <script defer src="src/game/items.js"></script>
-  <script defer src="src/game/binder.js"></script>
-  <script defer src="src/game/beam.js"></script>
-  <script defer src="src/game/run.js"></script>
-  <script defer src="src/render/pixels.js"></script>
-  <script defer src="src/render/library.js"></script>
-  <script defer src="src/render/icons.js"></script>
-  <script defer src="src/render/relics.js"></script>
-  <script defer src="src/relic-view.js"></script>
-  <script defer src="src/render/abilities.js"></script>
-  <script defer src="src/render/enemies.js"></script>
-  <script defer src="src/render/items.js"></script>
-  <script defer src="src/render/effects.js"></script>
-  <script defer src="src/render/binder.js"></script>
-  <script defer src="src/render/scene.js"></script>
-  <script defer src="src/render/story.js"></script>
-  <script defer src="src/story-view.js"></script>
-  <script defer src="src/view.js"></script>
-  <script defer src="src/statistics.js"></script>
-  <script defer src="src/encyclopedia.js"></script>
-  <script defer src="src/archive.js"></script>
-  <script defer src="src/pack.js"></script>
-  <script defer src="src/seed-menu.js"></script>
-  <script defer src="src/ui.js"></script>
-  <script defer src="src/input.js"></script>
-  <script defer src="src/widget.js"></script>
-  <script defer src="src/audio/effects.js"></script>
-  <script defer src="src/audio/cues.js"></script>
-  <script defer src="music/tracks.js"></script>
-  <script defer src="src/audio/score.js"></script>
-  <script defer src="src/audio/instruments.js"></script>
-  <script defer src="src/audio/music.js"></script>
-  <script defer src="src/audio/player.js"></script>
-  <script defer src="src/main.js"></script>
+  <title>Ночная правка · v0.4.7 «За чернильной завесой»</title>
+  <!-- Заставка и повтор доступны, даже если сеть потеряла main.js или стили. -->
+  <style>
+    html{background:#100c19}
+    html[data-boot] #mount{visibility:hidden!important;pointer-events:none}
+    #opening{position:fixed;inset:0;display:grid;place-items:center;overflow:auto;text-align:center;padding:16px;
+      background:radial-gradient(ellipse at 50% 40%,#37213e,#130e20 65%);color:#ffe0a2;font:16px/1.45 'Segoe UI',system-ui,sans-serif}
+    #opening .keeper{margin:auto;width:min(88vw,460px,85vh);aspect-ratio:2.35;
+      background:radial-gradient(ellipse at center,transparent 58%,#160e26a8),url('art/cat.webp?v=0.4.7') center/cover;
+      border-radius:8px;box-shadow:0 12px 45px #09041466,0 0 0 1px #dca35b55}
+    #opening .ornament{display:flex;align-items:center;justify-content:center;gap:12px;margin:12px auto;color:#f6bf7d}
+    #opening .ornament::before,#opening .ornament::after{content:'';height:1px;width:94px;background:linear-gradient(90deg,transparent,#d49755)}
+    #opening .ornament::after{transform:rotate(180deg)}
+    #opening h2{margin:0;font:700 clamp(21px,4vw,27px)/1.2 Georgia,serif;text-wrap:balance}
+    #opening p{margin:10px auto 16px;max-width:36ch;color:#ddcfe0;text-wrap:balance}
+    #opening button{background:#ffd287;color:#331923;border:1px solid #ffdc92;padding:11px 22px;
+      font:600 16px 'Segoe UI',system-ui,sans-serif;border-radius:9px;cursor:pointer;box-shadow:0 3px #935635}
+    #opening button:focus-visible{outline:2px solid #ffda92;outline-offset:5px}
+    [data-boot="loading"] #lost,[data-boot="error"] #opening-title{display:none}
+    @media(max-height:460px){#opening .keeper{width:min(60vw,65vh)}#opening .ornament{margin:4px auto}}
+    @media(max-height:390px){[data-boot="error"] #opening .keeper{display:none}}
+  </style>
+  <script>
+    (() => {
+      const root = document.documentElement;
+      const timer = setTimeout(() => fail('Время ожидания истекло'), 30000);
+      let parsed = false;
+
+      function finish() {
+        clearTimeout(timer);
+        window.removeEventListener('error', onError, true);
+        document.removeEventListener('load', onStyle, true);
+        window.removeEventListener('resize', start);
+      }
+      function fail(reason) {
+        if (root.dataset.boot !== 'loading') return;
+        finish();
+        root.dataset.boot = 'error';
+        console.error('Ночная правка · ошибка запуска', reason);
+      }
+      function onError(event) {
+        const node = event.target;
+        if (node.tagName === 'SCRIPT' || node.rel === 'stylesheet') fail(node.src || node.href);
+        else if (node === window && event.filename && [...document.scripts].some(s => s.src === event.filename)) {
+          fail(event.error || event.message);
+        }
+      }
+      function onStyle(event) {
+        const link = event.target;
+        if (link.rel !== 'stylesheet') return;
+        link.media = 'all';
+        start();
+      }
+      function start() {
+        if (!parsed || root.dataset.boot !== 'loading' || document.querySelector('link[media="print"]')) return;
+        const mount = document.getElementById('mount');
+        if (!mount.clientWidth || !mount.clientHeight) return;
+        try {
+          const version = root.dataset.version;
+          if (NightEdit.version !== version || getComputedStyle(root).getPropertyValue('--edition').trim() !== version) {
+            throw new Error('Версии страницы, стилей и игры различаются');
+          }
+          NightEdit.start();
+          finish();
+          mount.removeAttribute('inert');
+          document.getElementById('opening').remove();
+          delete root.dataset.boot;
+        } catch (error) {
+          fail(error);
+        }
+      }
+      window.addEventListener('error', onError, true);
+      window.addEventListener('resize', start);
+      document.addEventListener('load', onStyle, true);
+      document.addEventListener('DOMContentLoaded', () => { parsed = true; start(); }, { once: true });
+    })();
+  </script>
+  <link rel="stylesheet" media="print" href="styles/base.css?v=0.4.7">
+  <link rel="stylesheet" media="print" href="styles/fight.css?v=0.4.7">
+  <link rel="stylesheet" media="print" href="styles/archive.css?v=0.4.7">
+  <link rel="stylesheet" media="print" href="styles/choices.css?v=0.4.7">
+  <link rel="stylesheet" media="print" href="styles/mobile.css?v=0.4.7">
+  <link rel="stylesheet" media="print" href="styles/dialogs.css?v=0.4.7">
+  <script defer src="src/content.js?v=0.4.7"></script>
+  <script defer src="src/chronicles.js?v=0.4.7"></script>
+  <script defer src="src/bestiary.js?v=0.4.7"></script>
+  <script defer src="src/items.js?v=0.4.7"></script>
+  <script defer src="src/item-collection.js?v=0.4.7"></script>
+  <script defer src="src/power-collection.js?v=0.4.7"></script>
+  <script defer src="src/boss-collection.js?v=0.4.7"></script>
+  <script defer src="src/records.js?v=0.4.7"></script>
+  <script defer src="src/profile.js?v=0.4.7"></script>
+  <script defer src="src/game/verified.js?v=0.4.7"></script>
+  <script defer src="src/game/relics.js?v=0.4.7"></script>
+  <script defer src="src/game/pages.js?v=0.4.7"></script>
+  <script defer src="src/game/enemies.js?v=0.4.7"></script>
+  <script defer src="src/game/history.js?v=0.4.7"></script>
+  <script defer src="src/game/inventory.js?v=0.4.7"></script>
+  <script defer src="src/game/items.js?v=0.4.7"></script>
+  <script defer src="src/game/binder.js?v=0.4.7"></script>
+  <script defer src="src/game/beam.js?v=0.4.7"></script>
+  <script defer src="src/game/run.js?v=0.4.7"></script>
+  <script defer src="src/render/pixels.js?v=0.4.7"></script>
+  <script defer src="src/render/library.js?v=0.4.7"></script>
+  <script defer src="src/render/icons.js?v=0.4.7"></script>
+  <script defer src="src/render/relics.js?v=0.4.7"></script>
+  <script defer src="src/relic-view.js?v=0.4.7"></script>
+  <script defer src="src/render/abilities.js?v=0.4.7"></script>
+  <script defer src="src/render/enemies.js?v=0.4.7"></script>
+  <script defer src="src/render/items.js?v=0.4.7"></script>
+  <script defer src="src/render/effects.js?v=0.4.7"></script>
+  <script defer src="src/render/binder.js?v=0.4.7"></script>
+  <script defer src="src/render/scene.js?v=0.4.7"></script>
+  <script defer src="src/render/story.js?v=0.4.7"></script>
+  <script defer src="src/story-view.js?v=0.4.7"></script>
+  <script defer src="src/view.js?v=0.4.7"></script>
+  <script defer src="src/statistics.js?v=0.4.7"></script>
+  <script defer src="src/encyclopedia.js?v=0.4.7"></script>
+  <script defer src="src/archive.js?v=0.4.7"></script>
+  <script defer src="src/pack.js?v=0.4.7"></script>
+  <script defer src="src/seed-menu.js?v=0.4.7"></script>
+  <script defer src="src/ui.js?v=0.4.7"></script>
+  <script defer src="src/input.js?v=0.4.7"></script>
+  <script defer src="src/widget.js?v=0.4.7"></script>
+  <script defer src="src/audio/effects.js?v=0.4.7"></script>
+  <script defer src="src/audio/cues.js?v=0.4.7"></script>
+  <script defer src="music/tracks.js?v=0.4.7"></script>
+  <script defer src="src/audio/score.js?v=0.4.7"></script>
+  <script defer src="src/audio/instruments.js?v=0.4.7"></script>
+  <script defer src="src/audio/music.js?v=0.4.7"></script>
+  <script defer src="src/audio/player.js?v=0.4.7"></script>
+  <script defer src="src/main.js?v=0.4.7"></script>
 </head>
 <body>
-  <main id="mount">
+  <div id="opening">
+    <div>
+      <div class="keeper" aria-hidden="true"></div>
+      <div class="ornament" aria-hidden="true">✦</div>
+      <h2 id="opening-title" role="status">Открываем Библиотеку…</h2>
+      <div id="lost" role="alert">
+        <h2>Кажется, несколько страниц потерялись…</h2>
+        <p>Не удалось полностью загрузить игру. Попробуй ещё раз.</p>
+        <button type="button" onclick="location.reload()">Открыть книгу заново</button>
+      </div>
+      <noscript><style>#opening-title{display:none}</style><p>Чтобы открыть Библиотеку, включи JavaScript и обнови страницу.</p></noscript>
+    </div>
+  </div>
+  <main id="mount" inert>
     <section id="nocturne-letters" lang="ru" aria-label="Ночная правка. Бой за три слова">
       <div class="sky" aria-hidden="true"></div>
       <div class="book">
@@ -210,7 +299,7 @@
           <button type="button" class="help-menu outline">Управление</button>
         </div>
         <p class="fine mode-message"></p>
-        <small class="fine">Ночная правка · v0.4.6</small>
+        <small class="fine">Ночная правка · v0.4.7</small>
       </dialog>
       <dialog class="modal quick-info" aria-labelledby="info-title">
         <button class="dismiss iconbtn" aria-label="Закрыть" autofocus>×</button>
