@@ -3,6 +3,7 @@
 (() => {
   const { game, widget, clamp, itemUse, inventory, items, history } = NightEdit;
   const root = document.getElementById('nocturne-letters');
+  NightEdit.view.mount(root);
   let storage;
   try { storage = window.localStorage; } catch { /* Вкладка без хранилища. */ }
   const audio = NightEdit.createAudio(root, storage);
@@ -25,9 +26,8 @@
   let animation = 0;
   let shotId = 0;
   let cinema = false;
-  const book = root.querySelector('.book');
   const reduce = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  let resize;
+
   const ui = NightEdit.createUI(root, {
     slot, cancel, retarget, rewind, choosePower, take, replay, acceptLoss, mode, state: () => state,
     chronicles, enterRoom, revisit, memory, renew, exchange, stopClock, sound: audio.ui, relicBook, save,
@@ -35,7 +35,7 @@
   }, records, profile);
   const scene = NightEdit.createScene(ui.scene, profile.equipped);
   root.querySelector('.archive-panel').addEventListener('close', () => {
-    NightEdit.icons.seals(root.querySelector('.letters'), state.hp, profile.equipped.seal);
+    ui.refreshLook(state);
     if (canAim()) aimAt(state.angle);
     else if (!cinema && state.phase !== 'flow') scene.drawIdle(state);
   });
@@ -87,15 +87,14 @@
     setTargeting(false);
     const pageKey = [state.run, state.replay, state.seed, state.page, state.path, state.letter].join('/');
     const changed = pageKey !== currentPage;
-    const previousHeight = currentPage && book.getBoundingClientRect().height;
-    resize?.cancel();
+    const previousPage = currentPage;
     if (changed) {
       if (state.page < 3 && !state.legacy && !state.replay) pages.remember(state.seed, state.page);
       currentPage = pageKey;
     }
     audio.sync(state);
     ui.showPage(state, shot);
-    if (changed && previousHeight) {
+    if (changed && previousPage) {
       audio.ui('page');
       if (state.page === 1 || state.page === 2) {
         audio.schedule([{ id: NightEdit.pages.room(state).id, at: 110 }], 'room');
@@ -114,12 +113,7 @@
       scene.drawIdle(state);
       ui.showCover(state, focus);
     }
-    if (previousHeight && !reduce()) {
-      const height = book.getBoundingClientRect().height;
-      if (Math.abs(height - previousHeight) > 1) {
-        resize = book.animate?.([{ height: previousHeight + 'px' }, { height: height + 'px' }],
-          { duration: 220, easing: 'ease-out' });
-      }
+    if (previousPage && !reduce()) {
       if (changed || state.phase !== 'aim') {
         const layer = root.querySelector(state.phase === 'aim' ? '.stage' : '.slip');
         layer.animate?.([{ opacity: .15 }, { opacity: 1 }], 220);
@@ -237,7 +231,7 @@
     const id = state.inventory[index];
     const reason = itemUse.reason(state, index);
     if (choice) cancel();
-    if (reason) return ui.pack.message(id ? items.catalog[id].action + ' ' + reason : reason);
+    if (reason) return ui.pack.explain(reason);
     if (id === 'clock') return ui.pack.askClock(index);
     choice = { id, slot: index };
     if (items.catalog[id].target) return retarget();

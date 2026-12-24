@@ -1,0 +1,92 @@
+dialog{margin:auto;color:var(--txt);overscroll-behavior:contain}
+dialog::backdrop{background:#090619ca;backdrop-filter:blur(4px)}
+dialog:not(.archive-panel){
+  width:min(484px,100%);max-width:calc(100vw - 24px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));
+  max-height:calc(100% - 24px);max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+  border:1px solid #bc9364;border-radius:14px;padding:24px;
+  background:radial-gradient(ellipse at 50% 0,#452d46aa,transparent 65%),#231d30;
+  box-shadow:0 12px 70px #080718cc,inset 0 0 0 4px #251d2e,inset 0 0 0 5px #b183552e;
+  overflow:auto;scroll-padding-block:20px;text-align:center
+}
+dialog:not(.archive-panel) h2{color:#ffeacb}
+dialog:not(.archive-panel) p{color:#ded3e4;text-wrap:pretty;margin:12px auto}
+dialog:not(.archive-panel) button:not(.outline,.iconbtn,.solid,.bare,.export-modes button){min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:10px 15px;border-radius:9px;border:1px solid #b3987780;color:var(--gold);font-weight:600;background:#231b2f99}
+dialog:not(.archive-panel) button.send.send{background:linear-gradient(#ffda98,#ffbb64);color:#281821;border-color:#ffe0a2;box-shadow:0 2px #ad622e}
+.journal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;text-align:left}
+.journal-head button,.quick-info button.dismiss{width:44px;font:24px/1 var(--sans);flex-shrink:0}
+.run-menu-list,.modes,.seed-fields,.seed-relic,.clock-panel[open]{display:grid;gap:12px}
+.run-menu-list .mode-open{flex-wrap:wrap;column-gap:5px;row-gap:2px}
+.mode-open canvas{width:22px;margin-right:5px}
+.run-menu small{display:block;margin-top:12px}
+.modes button{flex-direction:column;text-align:center;line-height:1.55}
+.modes strong{font:bold 20px/1.26 var(--serif);color:var(--txt)}
+.modes button[aria-pressed=true]{border-color:var(--gold)!important;background:#f7b26412!important}
+.mode-tip,.seed-warning,.letter-action,.clock-tip{font-size:14px;color:var(--muted)}
+.seed-fields input,.seed-fields select,.report-text{width:100%;background:#15101f;color:var(--light);border:1px solid #82634f;border-radius:8px;min-height:48px;padding:8px;font-size:16px;text-align:center;user-select:text}
+#seed-input{font:bold 23px/1.6 var(--sans);letter-spacing:.2em}
+.seed-error,.sound-unavailable{color:var(--red)}
+.quick-info .feature{color:var(--gold)}
+.quick-info .feature canvas{width:68px;height:auto}
+.quick-info .feature svg{width:48px;height:48px}
+.quick-info em{color:var(--light);display:block;text-wrap:pretty}
+.quick-info .feature:empty{height:28px}
+.mixer{display:grid;grid-template-columns:1fr minmax(110px,1.35fr) 44px;gap:8px;align-items:center;text-align:left;margin:16px 0}
+.mixer output{text-align:right;font-variant-numeric:tabular-nums;color:var(--gold)}
+.mixer input,.sound-pause{accent-color:var(--gold);margin:0;width:100%;height:44px;cursor:pointer}
+.sound-pause{width:20px;height:20px;flex-shrink:0}
+.pause-row,.mute-row,.reread>div,.letter-reader footer,.memory-actions{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:18px}
+.pause-row{flex-wrap:nowrap;cursor:pointer}
+.mute-row kbd{color:#dbbb9a}
+:is(.l,.p) .mute-row kbd{display:none}
+.export-panel[open]{display:grid;gap:12px;width:490px}
+.export-panel .journal-head{margin:0}
+.export-modes{display:grid;grid-template-columns:1fr 1fr 1.22fr;gap:5px;margin-bottom:5px}
+.export-modes button{font-size:14px;padding:6px;min-height:44px}
+.export-panel .report-notice{min-height:2.9em}
+.report-text{text-align:left;height:128px}
+.export-panel .save-report{text-decoration:underline;text-underline-offset:4px}
+dialog.results,dialog.exchange,dialog.letter-reader{width:min(624px,96%)}
+.result-code,.letter-number,.memory-copy small{color:var(--gold);font-weight:650;font-size:14px}
+.run-stats{margin:0;padding:0;display:grid;grid-template-columns:auto auto;text-align:left;overflow-wrap:anywhere}
+.run-stats dt,.run-stats dd{padding:10px 0;margin:0;border-bottom:1px solid var(--line);align-content:center}
+.run-stats dd{text-align:right;padding-left:12px;color:var(--gold);font-weight:600}
+.record{text-align:left}.record strong{display:block;color:var(--gold);font:bold 21px var(--serif);margin:15px 0 8px}
+.record span{display:inline-flex;align-items:center;gap:9px;margin:6px 12px 0 0}
+.record canvas{width:32px}
+.letter-paper,.memory-copy{padding:16px 0;border-bottom:1px solid var(--line)}
+.letter-paper h2,.memory h2{margin:14px auto 10px}
+.letter-ending,.memory-copy p{font:20px/1.55 var(--serif)}
+dialog.memory{width:min(680px,95vw);padding:0 0 24px;overflow-x:hidden}
+.memory canvas{width:100%;height:auto}.memory-copy{padding:20px}
+.memory-actions{padding:0 14px}
+.exchange-list{display:grid;gap:9px;margin-bottom:16px}
+.exchange-list h3{margin-top:7px;color:var(--gold)}
+dialog.exchange .exchange-list button{display:grid;grid-template-columns:40px 1fr;text-align:left;row-gap:6px}
+.exchange-list button span{font-weight:400;font-size:14px;color:var(--txt)}
+.exchange-list canvas{grid-row:span 2;width:38px}
+@media(max-width:520px),(max-height:500px){
+  dialog:not(.archive-panel,.memory){padding:17px;font-size:15px}
+  dialog:not(.archive-panel) h2{font-size:23px}
+  .journal-head{margin-bottom:10px}
+  .mixer{grid-template-columns:minmax(0,1.07fr) minmax(0,1fr) 40px;gap:6px;font-size:14px}
+  .export-panel .solid{font-size:15px;padding-inline:8px}
+  .export-modes button{font-size:13px;padding:4px}
+  .export-panel[open]{gap:7px}
+  .letter-reader footer>button{width:100%}
+  .record span{font-size:14px}
+  .quick-info .feature{height:70px}
+}
+@media(orientation:landscape) and (max-height:500px){
+  dialog.memory[open]{display:grid;grid-template-columns:1fr 1fr;align-items:center;width:870px;padding:15px}
+  .memory canvas{grid-row:span 2}.memory-copy{padding:6px}.memory-copy p{font-size:17px}
+  .memory-actions{margin-top:10px}
+  .export-panel[open]{width:590px;grid-template-columns:.92fr 1.28fr}
+  .export-panel>:not(.copy-brief,.copy-report){grid-column:1/-1}
+  .export-panel .copy-brief,.export-panel .copy-report{font-size:14px;gap:6px}
+  .export-panel .report-notice{min-height:1.5em}
+  .export-panel .save-report{min-height:35px}
+  .letter-reader footer>button{width:auto}
+  .run-menu-list{grid-template-columns:1.2fr 1fr}
+  .run-menu-list .copy-current{grid-column:1/-1;grid-row:1}
+  .run-menu-list .help-menu{grid-column:1/-1}
+}

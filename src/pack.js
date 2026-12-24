@@ -8,10 +8,19 @@ NightEdit.createPack = function createPack(q, actions) {
   const cancel = q('.cancel-item');
   const change = q('.retarget');
   const confirm = q('.clock-panel');
-  let clockSlot;
+  let clockSlot, timeout;
+  const info = q('.pack-info');
+  function explain(text) {
+    message(text);
+    info.classList.add('notice');
+    timeout = setTimeout(() => message(), 3400);
+  }
 
   function message(text = '', active = false, changeable = false) {
     guide.hidden = !!text;
+    clearTimeout(timeout);
+    info.classList.remove('notice');
+    info.classList.toggle('using', active);
     if (feedback.textContent !== text) {
       feedback.textContent = text;
       feedback.scrollTop = 0;
@@ -42,6 +51,7 @@ NightEdit.createPack = function createPack(q, actions) {
       const id = state.inventory[i];
       const key = document.createElement('kbd');
       key.textContent = i + 1;
+      key.className = 'desk';
       button.replaceChildren(key);
       button.classList.remove('spent', 'unavailable');
       button.classList.toggle('thread-ready', id === 'feather' && !!state.duel?.thread && !state.rewound && state.phase === 'aim');
@@ -107,5 +117,5 @@ NightEdit.createPack = function createPack(q, actions) {
     confirm.showModal();
   }
 
-  return { refresh, decorate, message, select, lock, askClock };
+  return { refresh, decorate, message, explain, select, lock, askClock };
 };

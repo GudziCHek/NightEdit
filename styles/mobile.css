@@ -1,0 +1,437 @@
+
+.p .modal,.l .modal{padding:22px;border-radius:12px}
+.p .modal h2,.l .modal h2{font-size:23px}
+.p .modal p,.l .modal p{font-size:15px}
+.p .modal .dismiss,.l .modal .dismiss{right:7px;top:7px}
+:is(.p,.l) .game{width:100%;padding:0 10px 10px}
+:is(.p,.l) .brand span,:is(.p,.l) .journal-link span,:is(.p,.l) .level i,:is(.p,.l) .identity,:is(.p,.l) .desktopturn,:is(.p,.l) .forecast .sidehead,:is(.p,.l) .now .sidehead,:is(.p,.l) .queue span{display:none}
+:is(.p,.l) .level,:is(.p,.l) .turn{font-size:14px;white-space:nowrap}
+:is(.p,.l) .hcrumb{gap:9px}
+:is(.p,.l) .hbrand{gap:10px}
+:is(.p,.l) .brand canvas{width:31px}
+:is(.p,.l) .gamehead .actions{gap:4px}
+:is(.p,.l) .gamehead button{width:40px;height:40px;min-height:40px;padding:0}
+:is(.p,.l) .words{gap:6px}
+:is(.p,.l) .piece{font-size:15px;min-width:72px;height:32px;padding:0 9px;gap:6px}
+:is(.p,.l) .words small{font-size:13px;margin-left:2px}
+:is(.p,.l) .piece .sprite{width:14px}
+:is(.p,.l) .bossbar{gap:9px;padding:5px 9px;min-height:0;height:100%}
+:is(.p,.l) .fieldhead{grid-area:head;border-radius:9px 9px 0 0}
+:is(.p,.l) .bossbar .boss{width:48px}
+:is(.p,.l) .room{width:72px}
+:is(.p,.l) .simple .cap{font:600 10px/1.1 var(--sans);letter-spacing:1.2px;margin-bottom:3px}
+:is(.p,.l) .leafCount{font-size:13px}
+:is(.p,.l) .bossbar h2{font-size:16px}
+:is(.p,.l) .bossname{gap:6px}
+:is(.p,.l) .bossbar>strong{font-size:17px;margin:0;align-self:center}
+:is(.p,.l) .bossbar strong small{font-size:13px}
+:is(.p,.l) .phase{font-size:11px;padding:0 5px}
+:is(.p,.l) .life{height:7px;gap:2px;margin-top:5px}
+:is(.p,.l) .life i:nth-child(4n):not(:last-child){margin-right:3px}
+:is(.p,.l) .lock{font-size:0;gap:0}
+:is(.p,.l) .canvasarea{grid-area:canvas}
+:is(.p,.l) .combat{display:contents}
+:is(.p,.l) .controls{grid-area:controls;flex-direction:column;align-items:stretch;justify-content:center;gap:10px;padding:8px 10px 11px;border-radius:12px}
+:is(.p,.l) .aimpart{flex:none}
+:is(.p,.l) .rangelabel{gap:4px;margin-bottom:4px}
+:is(.p,.l) .angleword,:is(.p,.l) .stepsize{font-size:13px;gap:4px}
+:is(.p,.l) .rangelabel output{font-size:21px}
+:is(.p,.l) .shoot{width:100%;font-size:18px;height:48px}
+:is(.p,.l) .shoot svg{width:20px;height:20px}
+:is(.p,.l) .nudger{flex-shrink:0;width:44px}
+:is(.p,.l) .scaleline i{width:25px;height:25px}
+:is(.p,.l) .sidehead{font-size:10px;letter-spacing:1.2px;margin:0}
+:is(.p,.l) .intent{font-size:13px;gap:7px;padding:3px 4px;line-height:1.1}
+:is(.p,.l) .intent small{font-size:12px;margin-top:3px}
+:is(.p,.l) .intent .sprite{width:32px}
+:is(.p,.l) .future{margin:0}
+:is(.p,.l) .queue{display:flex;align-items:center}
+:is(.p,.l) .queue .intent{width:40px;min-height:42px;justify-content:center;border:none;padding:0}
+:is(.p,.l) .active+.active,:is(.p,.l) .itemslot+.itemslot,:is(.p,.l) .gearbtn+.gearbtn{margin:0}
+:is(.p,.l) .urgent .fine{font-size:12px}
+:is(.p,.l) .urgent:has(.active+.active){display:flex;gap:6px}
+:is(.p,.l) .urgent:has(.active+.active) .active{justify-content:center}
+:is(.p,.l) .urgent:has(.active+.active) .active span{display:none}
+:is(.p,.l) .intents{grid-area:intent}
+:is(.p,.l) .forecast{grid-area:pred}
+:is(.p,.l) #pred{display:flex;align-items:center;justify-content:space-around;gap:6px;color:#f0e2e0;font-size:14px}
+.p .gamehead{height:101px;grid-template-columns:1fr auto;grid-template-rows:52px 44px}
+.p .words{grid-row:2;grid-column:1/-1;align-self:start;margin-top:1px}
+.p .piece{flex:1;max-width:108px;height:35px;font-size:16px}
+.p .holder,.p .tactic{display:contents}
+.p .fieldgrid{--extras:calc(var(--vh) - 101px - 10px - 52px - (var(--vw) - 20px)*.706);grid-template-columns:auto 1fr;grid-template-areas:'head head' 'canvas canvas' 'intent intent' 'gear inventory' 'pred pred' 'controls controls';grid-template-rows:52px auto 1fr 1.08fr .52fr minmax(148px,.4fr);gap:0;padding:7px 0 0;align-items:stretch}
+.p .canvasarea{align-self:start;border-radius:0 0 6px 6px}
+.p .canvasarea .scene{width:min(114%,calc((var(--vh) - 470px)*1.616));min-width:100%;position:relative;left:50%;transform:translateX(-50%)}
+.p .intents{display:flex;align-items:center;gap:8px;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0}
+.p .intents .now,.p .tasks{flex:1}
+.p .intent.active{font-size:14px;padding:5px 7px}
+.p .queue .intent{width:40px}
+.p .future{display:flex;align-items:center;gap:4px}
+.p .future .sidehead::after,.p .gear .sidehead,.p .inventory .sidehead,.p .gearbtn span{display:none}
+.p .gear,.p .inventory{display:flex;align-items:center;gap:3px}
+.p .gear{grid-area:gear;padding-right:10px}
+.p .inventory{grid-area:inventory;gap:7px;justify-content:end}
+.p .gearbtn{justify-content:center;width:39px;height:44px;min-height:44px;padding:0}
+.p .gearbtn .sprite{width:36px}
+.p .itemslot{width:50%;min-height:49px;justify-content:center;font-size:12px;line-height:1.12;gap:3px;padding:4px}
+.p .itemslot canvas{width:32px}
+.p .forecast{border-top:1px solid var(--line);display:flex;align-items:center}
+.p #pred{width:100%;font-size:13px}
+.p .controls{margin-top:5px}
+.p.short .gamehead{height:84px;grid-template-rows:46px 37px}
+.p.short .piece{height:30px}
+.p.short .fieldgrid{grid-template-rows:42px minmax(0,auto) 55px 57px 31px 138px;align-content:space-evenly;padding:0}
+.p.short .canvasarea{align-self:center}
+.p.short .canvasarea .scene{width:min(110%,calc((var(--vh) - 417px)*1.616));min-width:0}
+.p.short .controls{padding:4px 8px 8px;gap:4px;margin:0}
+.p.short .shoot{height:43px;min-height:42px}
+.p.short .intent.active{padding:4px}
+.p.short .inventory .itemslot{min-height:46px}
+.l .game{padding:0 8px 6px}
+.l .gamehead{height:48px}
+.l .words .piece{min-width:63px;font-size:14px}
+.l .fieldgrid{grid-template-areas:'holder head intent' 'holder canvas intent' 'holder canvas pred' 'holder canvas controls';grid-template-columns:minmax(0,1fr) min(calc((var(--vh) - 102px)*1.616),calc(100% - 306px)) minmax(0,1fr);gap:0 10px;grid-template-rows:43px 1fr 61px 135px;padding:5px 0 0;align-items:stretch}
+.l .fieldhead{align-self:end;height:43px}
+.l .holder{grid-area:holder;justify-content:space-evenly;gap:6px}
+.l .gear,.l .inventory{display:flex;flex-direction:column;gap:3px}
+.l .gear .second{margin-top:5px}
+.l .gearbtn,.l .itemslot{min-height:39px;font-size:12.5px;line-height:1.15;gap:6px;padding:2px 3px}
+.l .gearbtn small{display:none}
+.l .gearbtn .sprite,.l .itemslot canvas{width:32px}
+.l .itemslot{min-height:46px;padding:3px 6px}
+.l .inventory{gap:5px}
+.l .tactic{display:contents}
+.l .intents{display:flex;flex-direction:column;justify-content:space-evenly;gap:4px}
+.l .queue{justify-content:space-between}
+.l .future .sidehead{margin-bottom:2px}
+.l .forecast{display:flex;align-items:center;border-top:1px solid var(--line)}
+.l #pred{width:100%;gap:2px 6px;font-size:12.5px;flex-wrap:wrap}
+.l #pred>:first-child{width:100%;text-align:center}
+.l .controls{padding:4px 0;gap:7px;background:transparent;border:0;box-shadow:none}
+.l .angleword span,.l .stepsize{display:none}
+.l .rangelabel{justify-content:center;gap:6px}
+.l .rangelabel output{font-size:18px}
+.l .scalebox{gap:8px}
+.l .scaleline i{height:17px;width:17px;border-width:2px}
+.l .controls .nudger{width:38px;min-height:40px}
+.l .controls .shoot{font-size:16px;height:45px;padding:6px 4px}
+.l .canvasarea{align-self:center;border-radius:0 0 7px 7px}
+.l .bossname .lock{font-size:11px;gap:4px}
+.l.narrow .fieldgrid{grid-template-rows:43px 1fr 47px 125px}
+.l.narrow .intents{gap:0}
+.l.narrow .future .sidehead{display:none}
+.l.narrow .itemslot{min-height:41px}
+.l.narrow .intent.active{min-height:41px}
+.l.narrow .controls{gap:3px}
+.l.narrow .rangelabel{margin-bottom:1px}
+.l.narrow .holder{gap:2px}
+
+.l .aimpart{display:grid;grid-template-columns:42px 1fr 42px;grid-template-areas:'minus deg plus' 'bar bar bar';grid-template-rows:40px 37px;align-items:center}
+.l .rangelabel{grid-area:deg;margin:0}
+.l .angleword{display:none}
+.l .scalebox{display:contents}
+.l .scaleline{width:calc(100% - 24px);justify-self:center;height:37px;grid-area:bar}
+.l .scaleline i{height:21px;width:21px}
+.l .controls .nudger{width:42px}
+.l .nudger:first-child{grid-area:minus}
+.l .nudger:last-child{grid-area:plus}
+.l.narrow .aimpart{grid-template-rows:39px 33px}
+.l.narrow .scaleline{height:33px}
+.l .controls{gap:4px}
+.p .fieldgrid{grid-template-columns:111px minmax(0,1fr)}
+.p .inventory,.p .itemslot,.p .itemslot strong{min-width:0}
+.p .itemslot{flex:1}
+.p .inventory{container-type:inline-size}
+@container(max-width:232px){.p .inventory .itemslot{font-size:11.5px}.p .itemslot canvas{width:26px}}
+.l .bossname{container-type:inline-size}
+@container(max-width:262px){.l .bossname .lock{font-size:0}}
+
+.d .statbar{min-height:44px}
+.d .highlights .summary{padding:10px 0 0;margin-top:12px}
+.d .stattitle{margin:18px 0 6px}
+:is(.l,.p) .archive-panel{padding:0}
+:is(.l,.p) .bookframe{height:100%;width:100%;border:none;border-radius:0}
+:is(.l,.p) .bookframe>.corners{display:none}
+:is(.l,.p) .volume{padding:0 15px 10px;gap:12px;min-height:0}
+:is(.l,.p) .agetop{min-height:56px}
+:is(.l,.p) .agetop h1{font-size:23px}
+:is(.l,.p) .tools{gap:0}
+:is(.l,.p) .tools .fine{font-size:12px;gap:5px;margin-right:6px}
+:is(.l,.p) .tools .iconbtn{width:39px;min-height:39px}
+:is(.l,.p) .tabline{gap:5px}
+:is(.l,.p) .tabline button{padding:7px 10px;font-size:13px;border-radius:7px;min-height:39px}
+:is(.l,.p) .tabline button[aria-pressed=true]{box-shadow:none}
+:is(.l,.p) .chapterpic{gap:17px;margin:2px 0 4px}
+:is(.l,.p) .chapterpic h3{font-size:21px;margin-bottom:8px}
+:is(.l,.p) .chapterpic p{font-size:15px;line-height:1.42}
+:is(.l,.p) .chronicle{gap:15px;justify-content:flex-start}
+:is(.l,.p) .letterlist>.row{padding:0 30px 8px 0}
+:is(.l,.p) .post{gap:8px;min-height:53px;padding:8px 1px}
+:is(.l,.p) .post strong{font-size:16px}
+:is(.l,.p) .post .redseals{gap:4px}
+:is(.l,.p) .post .redseals .sprite{width:15px}
+:is(.l,.p) .volume small{font-size:12px}
+:is(.l,.p) .cap{font-size:11px;letter-spacing:1.4px}
+:is(.l,.p) .unlock{font-size:13px}
+:is(.l,.p) .bindgrid{gap:18px}
+:is(.l,.p) .bossrecord{padding:0;margin-top:14px;gap:4px}
+:is(.l,.p) .bossrecord strong{font-size:22px}
+:is(.l,.p) .bossrecord small{font-size:11px}
+:is(.l,.p) .bindarticle h2{font-size:25px;margin:6px 0}
+:is(.l,.p) .bindarticle p{font-size:14px;line-height:1.4}
+:is(.l,.p) .phasetabs{margin:13px 0}
+:is(.l,.p) .skill,:is(.l,.p) .entry{min-height:75px;gap:9px;padding:9px 0}
+:is(.l,.p) .skill .sprite,:is(.l,.p) .entry .sprite{width:40px}
+:is(.l,.p) .entry b,:is(.l,.p) .skill b{font-size:16px}
+:is(.l,.p) .entry small,:is(.l,.p) .skill small{margin-top:4px;font-size:13px}
+:is(.l,.p) .tilegrid{gap:0 17px}
+:is(.l,.p) .relicgrid{gap:16px;align-items:start}
+:is(.l,.p) .gems{gap:6px;margin:9px 0 0}
+:is(.l,.p) .gembox{min-height:95px;gap:3px;padding:6px 2px}
+:is(.l,.p) .gembox b{font-size:12px}
+:is(.l,.p) .gembox .sprite{width:46px}
+:is(.l,.p) .inspect{padding:14px;min-height:0}
+:is(.l,.p) .orbit{width:84px;height:84px;margin:0 auto 10px}
+:is(.l,.p) .orbit canvas{width:66px}
+:is(.l,.p) .inspect h2{font-size:19px}
+:is(.l,.p) .inspect em{font-size:15px;margin:8px 0;line-height:1.3}
+:is(.l,.p) .inspect p{font-size:14px}
+:is(.l,.p) .inspect .earned{font-size:12px;margin:9px 0 13px}
+:is(.l,.p) .inspect button{font-size:14px}
+:is(.l,.p) .stattools .outline{font-size:13px;padding:7px 11px;min-height:39px}
+:is(.l,.p) .statline{padding:13px 2px}
+:is(.l,.p) .statline>div{grid-template-columns:1fr;text-align:center;padding:0 2px}
+:is(.l,.p) .statline>div svg{display:none}
+:is(.l,.p) .statline>div small{grid-column:1;font-size:12px;line-height:1.3}
+:is(.l,.p) .statline>div b{font-size:24px}
+:is(.l,.p) .stattitle{margin:14px 0 3px}
+:is(.l,.p) .lighttabs{gap:10px}
+:is(.l,.p) .lighttabs button{padding:0 5px;border-radius:0;font-size:14px}
+:is(.l,.p) .statbar{grid-template-columns:28px 155px minmax(0,1fr) 56px 33px;min-height:44px;gap:8px;font-size:13px}
+:is(.l,.p) .statbar .sprite{width:28px}
+:is(.l,.p) .statbar b{font-size:14px}
+:is(.l,.p) .highlights .summary{flex-wrap:wrap;gap:7px;justify-content:flex-start;margin-top:10px;padding-top:10px}
+:is(.l,.p) .highlights .summary>span{font-size:13px}
+:is(.l,.p) .highlights .summary .sprite{width:30px}
+.p .bookframe{grid-template-columns:100%;grid-template-rows:minmax(0,1fr) 65px}
+.p .rail{grid-row:2;padding:0;border-top:1px solid #615066}
+.p .shelf{grid-template-columns:.94fr 1.22fr 1fr 1.05fr;height:100%;gap:0}
+.p .shelf button{padding:4px 0;align-items:center;justify-content:center;flex-direction:column;gap:3px;border:0;border-radius:0;font-size:12px}
+.p .shelf [aria-pressed=true]:before{inset:-1px 5px auto;width:auto;height:2px}
+.p .volume{grid-row:1}
+.p .tabline button{flex:1}
+.p .catalogtabs{gap:3px}
+.p .catalogtabs button{font-size:12.5px;flex:auto;padding:7px 5px}
+.p .chapterpic{flex-direction:column;gap:13px}
+.p .chapterpic>div:first-child{width:100%;max-height:calc(var(--vh) * .211);display:grid;place-items:center;overflow:hidden;border-radius:6px}
+.p .chapterpic>div:first-child .sprite{position:relative;top:50%;transform:translateY(-50%)}
+.p .chapterpic h3{font-size:22px}
+.p .chapterpic p{font-size:15px;line-height:1.48}
+.p .post .numb{display:none}
+.p .post svg{width:18px}
+.p .post .redseals .sprite{width:14px}
+.p .post{min-height:51px;gap:9px}
+.p .chronicle{gap:11px}
+.p .tilegrid{grid-template-columns:1fr}
+.p .bindgrid,.p .relicgrid{grid-template-columns:1fr}
+.p .bindpic{aspect-ratio:2.1;background-position:center 50%}
+.p .bindcovertext{padding:15px 0 3px}
+.p .bindcovertext .flag{font-size:12px}
+.p .bossrecord{margin-top:10px}
+.p .bossrecord strong{font:600 16px/1.1 var(--sans)}
+.p .bossrecord small{margin:0}
+.p .bindarticle h2{font-size:24px}
+.p .gems{grid-template-columns:repeat(3,minmax(0,1fr))}
+.p .stattools{align-items:stretch;gap:6px}
+.p .stattools button.outline{font-size:12px;gap:5px;flex:0 0 auto;padding:5px 7px}
+.p .stattools .tabline{flex:1}
+.p .stattools .tabline button{padding:6px 5px}
+.p .statline>div small{font-size:11px}
+.p .stattitle{flex-direction:column;align-items:stretch;margin:8px 0 0;border:0}
+.p .stattitle>small{align-self:flex-end}
+.p .lighttabs{gap:4px;border-bottom:1px solid var(--line)}
+.p .statbar{grid-template-columns:28px minmax(0,1fr) 56px 38px;grid-template-areas:'icon name ratio pct' 'icon meter meter meter';gap:5px 8px;min-height:54px;padding:6px 0}
+.p .statbar .sprite{grid-area:icon}
+.p .statbar b{grid-area:name}
+.p .statbar strong{grid-area:ratio}
+.p .statbar small{grid-area:pct}
+.p .statbar span{grid-area:meter;height:5px}
+.l .bookframe{grid-template-columns:143px minmax(0,1fr)}
+.l .rail{padding:12px 6px;justify-content:center}
+.l .shelf{gap:8px}
+.l .shelf button{padding:10px 7px;min-height:49px;gap:7px;font-size:13px}
+.l .shelf button svg{width:17px}
+.l .volume{gap:8px}
+.l .agetop{min-height:48px}
+.l .chapterpic>div:first-child{width:31%}
+.l .chapterpic p{font-size:14px}
+.l .chapterpic h3{font-size:19px}
+.l .chronicle{display:block}
+.l .letterlist{margin:14px 0}
+.l .bindgrid{grid-template-columns:34% 1fr}
+.l .bindpic{aspect-ratio:1.15}
+.l .bossrecord small{font-size:10px}
+.l .bossrecord strong{font-size:17px}
+.l .statline{padding:7px}
+.l .statline>div b{font-size:20px}
+.l .highlights .summary{justify-content:space-between}
+.l .relicgrid{grid-template-columns:42% 1fr}
+.l .gembox b{display:none}
+.l .gembox{min-height:78px}
+.l .gembox .sprite{width:52px}
+.l .inspect .orbit{display:none}
+.l .inspect p{font-size:13px}
+
+.p .piece.longpiece{min-width:max-content;max-width:none;padding:0 6px;font-size:13px;gap:3px}
+.p .piece.longpiece .sprite,.l .piece.longpiece .sprite{display:none}
+.l .piece.longpiece{padding:0 6px;min-width:auto;font-size:13px}
+.p .piece:not(.longpiece){min-width:50px;padding:0 5px}
+.p .words:has(.longpiece) .piece{font-size:13px}
+.p .words:has(.longpiece) .piece .sprite{display:none}
+.l .words:has(.longpiece) .piece{padding:0 6px}
+.l .words:has(.longpiece) .piece .sprite{display:none}
+.l .words:has(.longpiece){gap:4px}
+.l .intents .tasks button{height:auto}
+.p .queue .intent{min-width:36px}
+.l .tasks .intent,.p .tasks .intent{padding:4px 7px;background:#192b35;border:1px solid #477078;border-radius:7px}
+.p .tasks .intent{width:auto;margin-left:auto}
+.d .gearbtn,.d .itemslot,.d .intent{overflow-wrap:break-word}
+.p .shelf button{font-size:11.5px}
+.p .shelf{grid-template-columns:1fr 1.26fr 1fr 1.05fr}
+.l .tarot{justify-content:flex-start;padding-top:calc(var(--vh) * .063)}
+.l.narrow .tarot{padding-top:13px}
+.p .fieldgrid{grid-template-rows:52px auto 1fr 1.08fr .52fr 155px}
+.p.short .fieldgrid{grid-template-rows:42px minmax(0,auto) 55px 57px 31px 138px}
+.p .chapterpic>div:first-child{display:block}
+.p .chapterpic>div:first-child .sprite{top:0;transform:none}
+.l .modal.info .feature{height:56px;margin:0 auto 10px}
+.l .modal.info .feature .sprite{width:53px}
+.l .info .endcap{margin:9px auto 0}
+.p #pred{font-variant-numeric:tabular-nums}
+.l .controls:has(#angleSlider:active) .rangelabel,.p .controls:has(#angleSlider:active) .rangelabel{color:var(--gold)}
+
+.p.short .fieldgrid{align-content:start;grid-template-rows:42px auto minmax(53px,1fr) minmax(55px,1fr) minmax(31px,.6fr) 138px}
+.l .canvasarea{align-self:start}
+.l .fieldgrid{grid-template-columns:minmax(0,1fr) min(calc((var(--vh) - 102px)*1.616),calc(100% - 306px)) minmax(0,1fr)}
+.p .inventory .itemslot{overflow:hidden}
+.l .statbar b{overflow-wrap:anywhere}
+
+.p .statbar{min-height:51px}
+.p .highlights .summary{padding:7px 0 0;margin-top:8px}
+.p .bindgrid{gap:12px}
+.p .bindpic{aspect-ratio:2.22}
+.p .bossrecord{margin-top:11px;gap:4px}
+.p .bossrecord>div{display:flex;align-items:baseline;gap:4px}
+.p .bossrecord small{font-size:11px}
+.p .phasetabs{margin:9px 0}
+.p .bindarticle p{font-size:13.5px}
+.p .skill{padding:6px 0;min-height:68px}
+.p .skill small{line-height:1.32}
+
+:is(.l,.p) .empty-powers{display:none}
+:is(.l,.p) .gametail{height:0;width:100%;position:relative;z-index:3}
+:is(.l,.p) .pack-info:not(.using,.notice){display:none}
+:is(.l,.p) .pack-info:is(.using,.notice){background:#292338;border:1px solid #896862;border-radius:8px;display:flex;align-items:center;gap:6px;padding:4px 6px;font-size:12px;line-height:1.24;align-self:center}
+:is(.l,.p) .pack-info button{min-height:39px;max-width:62px;color:var(--gold);padding:3px 4px;line-height:1.2}
+:is(.l,.p) .feedback{max-height:44px;overflow:auto;text-align:center}
+.p .pack-info{grid-area:intent;width:100%;min-height:48px}
+.p .fieldgrid .feedback{max-height:42px}
+.p.short .fieldgrid .feedback{font-size:11.5px}
+.p .fieldgrid:has(.pack-info:is(.using,.notice)) .intents{display:none}
+.l .holder{display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:100%;align-items:center;align-self:stretch}
+.l .holder:has(.pack-info:is(.using,.notice)) .gear{display:none}
+.l .pack-info:is(.using,.notice){flex-wrap:wrap}
+.l .pack-info button{min-width:52px}
+.l .pack-info .feedback{width:100%;max-height:84px}
+.l .holder:has(.empty-powers) .gear .sidehead:first-child{display:none}
+.p .gear{justify-content:center;gap:1px;padding-right:4px}
+.p .gear .gearbtn,.p .gear .relic-socket{width:35px}
+.p .gear .sprite{width:32px}
+.p .itemslot{padding:3px;letter-spacing:-.15px}
+.p .itemslot strong{text-align:center}
+@container(max-width:258px){.p .inventory .itemslot{font-size:11.5px;line-height:1.18}.p .inventory .itemslot canvas{width:23px}}
+.p .gearbtn,.p .relic-socket{width:39px;height:44px}
+.p .relic-socket canvas,.l .relic-socket canvas{width:34px}
+.p .relic-socket.vacant{color:var(--brass)}
+.p .fieldgrid:not(:has(.known-powers button)){grid-template-columns:56px minmax(0,1fr)}
+.p .fieldgrid:not(:has(.known-powers button)) .itemslot{font-size:13px;gap:6px}
+.p .itemslot{overflow-wrap:anywhere}
+.l .gearbtn span{font-size:12px}
+.l .gearbtn{justify-content:flex-start}
+.l .gearbtn .sprite{width:32px}
+.p .tasks,.p .room-task{justify-content:center}
+.l .room-task{font-size:13px;line-height:1.3}
+.p .tasks .room-task{width:100%;text-align:center;min-height:44px}
+.p .intent small{white-space:normal}
+.p .forecast{min-height:0}
+.p .wax{width:16px}
+.p .manuscript{flex:1}
+.l .wax{width:17px}
+.l .words small{font-size:12px}
+:is(.l,.p) .vignette{padding:4px 8px 8px;gap:6px;background:linear-gradient(transparent 27%,#100d1cb3 79%,#100e22)}
+:is(.l,.p) .inscription{gap:4px}
+:is(.l,.p) .chapter{font-size:16px}
+:is(.l,.p) .subtitle{font-size:14px}
+:is(.l,.p) .skip-scene{min-height:36px;font-size:13px;padding:5px 16px}
+:is(.l,.p) dialog.archive-panel{width:calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+:is(.l,.p) .shelf button{justify-content:center}
+.l .shelf button{justify-content:flex-start}
+:is(.l,.p) .volume .scroll{scrollbar-gutter:auto}
+:is(.l,.p) .chronicle{min-height:0}
+:is(.l,.p) .continue-row{flex-wrap:wrap;gap:7px}
+:is(.l,.p) .continue-row button{font-size:13px;padding:6px 13px}
+:is(.l,.p) .journal-tip{font-size:13px;margin:0 0 7px;padding:6px 10px}
+:is(.l,.p) .entry .discovery{font-size:11px}
+:is(.l,.p) .statbar:has(.relic){grid-template-columns:28px 155px minmax(0,1fr) 56px 33px}
+.p .statbar:has(.relic){grid-template-columns:28px minmax(0,1fr) 56px 38px}
+.p .statbar:has(.relic) strong{grid-column:3/5}
+.p .tools .journal-progress{display:none}
+.l .tools .journal-progress{font-size:11px}
+.p .shelf button{font-size:clamp(10px,2.95vw,12px)}
+.p .shelf{grid-template-columns: .95fr 1.24fr 1fr 1.1fr}
+.p .catalogtabs{display:grid;grid-template-columns:repeat(4,1fr)}
+.p .catalogtabs button{padding:6px 1px;font-size:clamp(11px,3.2vw,14px)}
+:is(.l,.p) .gembox canvas{width:49px}
+:is(.l,.p) .orbit canvas{width:64px}
+:is(.l,.p) .gembox i{font-size:13px}
+:is(.l,.p) .gemwrap p{margin:8px 0 0;font-size:12px}
+:is(.l,.p) .inspect button{margin-top:10px}
+:is(.l,.p) .boss-extras{margin:6px 0 0;padding-top:0}
+:is(.l,.p) .boss-extras button{font-size:12px;min-height:37px}
+:is(.l,.p) .boss-modes{margin:5px 0 10px}
+:is(.l,.p) .bindpic[data-phase="1"]{background-position:0 15%}
+:is(.l,.p) .bindpic[data-phase="2"]{background-position:100% 15%}
+.l .bindpic[data-phase="1"]{background-position:1% 4%}
+.l .bindpic[data-phase="2"]{background-position:99% 4%}
+:is(.l,.p) .skilllist{min-height:215px}
+:is(.l,.p) .fitting{flex-direction:column;gap:8px;margin:5px 0 14px}
+:is(.l,.p) .fitting span{max-width:100%;font-size:13px}
+:is(.l,.p) .fitting canvas{width:260px;max-width:95%}
+:is(.l,.p) .wardrobe>div{grid-template-columns:39px 1fr auto;gap:8px;font-size:13px}
+:is(.l,.p) .wardrobe canvas{width:38px}
+:is(.l,.p) .wardrobe strong{font-size:15px;flex-wrap:wrap;gap:3px}
+:is(.l,.p) .wardrobe strong span{font-size:11px}
+:is(.l,.p) .wear{min-width:68px;font-size:13px;padding:4px}
+:is(.l,.p) .tables table{font-size:13px}
+.p .tables table{font-size:12px;table-layout:fixed}
+.p .tables th{overflow-wrap:anywhere}
+.p .tables .supplies{display:block}
+.p .tables .supplies caption{display:block}
+.p .supplies tbody{display:grid;grid-template-columns:1fr}
+.p .supplies tr,.p .supplies td{display:block}
+.p .supplies thead{display:none}
+.p .supplies td:first-child{font-weight:bold;font-size:14px}
+.p .supplies td:not(:first-child){padding:4px;display:flex;justify-content:space-between}
+.p .supplies td:not(:first-child)::before{content:attr(data-label);color:var(--txt)}
+.p .tables table:not(.supplies) tr>:first-child{width:42%}
+@media(max-width:1060px) and (min-height:555px){
+.d .bookframe{grid-template-columns:190px minmax(0,1fr)}
+.d .rail{padding:0 6px 15px}
+.d .shelf button{font-size:14px;gap:7px}
+.d .volume{padding:0 18px 18px}
+.d .agetop h1{font-size:23px}
+.d .tiles,.d .tilegrid,.d .relicgrid{grid-template-columns:1fr}
+.d .volume .journal-progress{font-size:12px}
+.d .bindgrid{gap:18px}
+.d .tabline button{padding:8px}
+}

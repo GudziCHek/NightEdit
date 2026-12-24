@@ -1,6 +1,9 @@
 # Однофайловый прототип может лежать рядом с index.html.
 /night-proof.html
 
+# Концепт мира и сюжет игры
+NightEdit-Concept/
+
 # Локальные настройки и файлы ОС
 .idea/
 .vscode/

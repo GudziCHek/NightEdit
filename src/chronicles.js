@@ -68,9 +68,13 @@ NightEdit.createChronicles = function createChronicles(storage) {
     results.set(state, result);
     const bit = 1 << (state.hp - 1);
     if (improved || !(endings[i] & bit)) {
-      if (improved) best[i] = state.hp;
+      // Сохраняем все открытые развязки для совместимости. В Архиве видна
+      // только лучшая строка, поэтому худший повтор не зажигает значок.
+      if (improved) {
+        best[i] = state.hp;
+        unread.add(i);
+      }
       endings[i] = (endings[i] || 0) | bit;
-      unread.add(i);
       save();
     }
     return result;

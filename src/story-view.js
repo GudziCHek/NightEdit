@@ -1,13 +1,22 @@
 'use strict';
 
+// Описание на корешке и в окне чтения относится к одному лучшему забегу.
+NightEdit.bestLetter = function bestLetter(index, best) {
+  const { sequence, mail } = NightEdit.content;
+  const count = best[index];
+  const note = mail[sequence[index]];
+  if (!note || !count) return null;
+  const words = note[0].slice(-count).join(' ');
+  return { count, title: (count < note[0].length ? '… ' : '') + words, ending: note[count] };
+};
+
 NightEdit.createReader = function createReader(q, actions, badge) {
-  const { sequence, chapters, mail } = NightEdit.content;
+  const { sequence, chapters } = NightEdit.content;
   const { chronicles, sound } = actions;
   const { unread, best } = chronicles;
   const confirm = q('.reread');
   const panel = q('.archive-panel');
-  const back = q('.prev-leaf');
-  const ahead = q('.next-leaf');
+  const tabs = [...q('.leaf-controls').children];
   const scene = q('.remember');
   const reader = q('.letter-reader');
   const resume = q('.continue-book');
@@ -41,62 +50,51 @@ NightEdit.createReader = function createReader(q, actions, badge) {
 
   function read(i) {
     pending = i;
-    const note = mail[sequence[i]];
-    const count = best[i];
-    const editions = q('.letter-editions');
+    const { count, title, ending } = NightEdit.bestLetter(i, best);
     const canStart = ['aim', 'end'].includes(actions.state().phase);
-    q('.letter-number').textContent = 'Письмо №' + (i + 1) + '  ·  ' +
-      (count === 3 ? '✦ Восстановлено' : 'Спасено слов ' + count + '/3');
+    q('.letter-number').textContent = 'Письмо №' + (i + 1) + ' · Лучший результат ' + count + '/3';
     const button = q('.read-again');
     button.disabled = !canStart;
     button.textContent = count === 3 ? 'Повторить письмо' : 'Восстановить письмо';
     q('.letter-action').textContent = canStart
       ? 'Повтор начнёт новый забег с письмом №' + (i + 1) + '. Лучший результат сохранится.'
       : 'Заверши текущий выбор, чтобы начать повтор.';
-    function display(n) {
-      q('#read-title').textContent = '«' + (n < 3 ? '… ' : '') + note[0].slice(3 - n).join(' ') + '»';
-      q('.letter-ending').textContent = note[n];
-      for (const el of editions.children) el.setAttribute('aria-pressed', String(+el.value === n));
-    }
-    editions.replaceChildren();
-    for (let n = 1; n <= 3; n++) {
-      if (!(chronicles.endings[i] & (1 << (n - 1)))) continue;
-      const tab = document.createElement('button');
-      tab.type = 'button';
-      tab.value = n;
-      tab.textContent = n + (n === 1 ? ' слово' : ' слова');
-      tab.addEventListener('click', () => display(n));
-      editions.append(tab);
-    }
-    editions.hidden = editions.childElementCount < 2;
-    display(count);
+    q('#read-title').textContent = '«' + title + '»';
+    q('.letter-ending').textContent = ending;
     reader.showModal();
     sound('page');
   }
 
   function card(i, highlight) {
-    const letter = mail[sequence[i]];
-    const count = best[i];
+    const letter = NightEdit.bestLetter(i, best);
+    const count = letter?.count;
     const row = document.createElement(count ? 'button' : 'div');
-    row.className = 'story-card';
+    row.className = 'story-card post';
     const head = document.createElement('small');
     const words = document.createElement('strong');
-    head.textContent = String(i + 1).padStart(2, '0') + '  ·  ';
+    head.className = 'numb';
+    head.textContent = String(i + 1).padStart(2, '0');
     if (count) {
       row.type = 'button';
       row.classList.toggle('whole', count === 3);
       row.classList.toggle('fresh', unread.has(i) || highlight === i);
-      head.textContent += count === 3 ? '✦ Восстановлено' : count + '/3  ·  Читать';
-      words.textContent = (count < 3 ? '… ' : '') + letter[0].slice(3 - count).join(' ');
+
+      words.textContent = letter.title;
       row.setAttribute('aria-haspopup', 'dialog');
       row.addEventListener('click', () => read(i));
     } else {
       const next = i === best.length;
       row.classList.add(next ? 'waiting' : 'sealed');
-      head.textContent += next ? '✦ Следующее письмо' : 'Запечатано';
-      words.textContent = next && i ? letter[0][0] + ' …' : '—   ✧   —';
+      words.textContent = next ? 'Следующее письмо' : 'Запечатано';
     }
-    row.append(head, words);
+    const seals = NightEdit.view.el('span', 'redseals');
+    for (let j = 0; j < 3; j++) {
+      const seal = NightEdit.view.sprite('seal', '', 20);
+      if (j >= (count || 0)) seal.classList.add('lost');
+      seals.append(seal);
+    }
+    row.append(head, NightEdit.view.icon(count ? 'mail' : 'lock'), words, seals, NightEdit.view.icon(count ? 'next' : 'lock', 17));
+    if (count) row.setAttribute('aria-label', 'Читать письмо №' + (i + 1) + '. ' + words.textContent + '. Спасено слов ' + count + ' из 3.');
     return row;
   }
 
@@ -107,9 +105,7 @@ NightEdit.createReader = function createReader(q, actions, badge) {
     const locked = best.length < current * 4;
     q('.journal-tip').hidden = true;
     q('.journal-progress').textContent = 'Писем ' + best.length + '/12  ·  Целых ' + best.filter(h => h === 3).length + '/12';
-    q('.leaf-number').textContent = 'Книга I   ✦   Глава ' + (current + 1) + ' из 3';
-    back.disabled = current === 0;
-    ahead.disabled = current === 2;
+    tabs.forEach((tab, i) => tab.setAttribute('aria-pressed', String(current === i)));
     q('.story-page h3').textContent = locked ? 'Под печатью' : chapter.title;
     q('.story-page p').textContent = complete ? chapter.text :
       locked ? 'Прочти предыдущую главу, чтобы снять печать.' : [
@@ -128,8 +124,6 @@ NightEdit.createReader = function createReader(q, actions, badge) {
     resume.hidden = best.length === sequence.length;
     resume.disabled = !playing && !['aim', 'end'].includes(state.phase);
     resume.textContent = 'Продолжить историю · №' + (best.length + 1);
-    q('.leaf-help').textContent = !best.length ? 'Спаси хотя бы одно слово. Каждые четыре письма откроют иллюстрацию и воспоминание.'
-      : 'В книге сохраняется лучшая строка и все прочитанные развязки.';
     chronicles.markRead(current);
     badge();
   }
@@ -139,7 +133,7 @@ NightEdit.createReader = function createReader(q, actions, badge) {
     current += delta;
     sound('page');
     draw();
-    panel.scrollTop = 0;
+    q('.archive-panel .scroll').scrollTop = 0;
     if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
       const page = delta > 0 ? q('.story-page') : q('.letter-page');
       page.animate?.([{ transform: 'perspective(700px) rotateY(' + delta * 58 + 'deg)', filter: 'brightness(.68)' },
@@ -147,13 +141,12 @@ NightEdit.createReader = function createReader(q, actions, badge) {
     }
   }
 
-  back.addEventListener('click', () => turn(-1));
-  ahead.addEventListener('click', () => turn(1));
+  tabs.forEach((tab, i) => tab.addEventListener('click', () => turn(i - current)));
   function show(index) {
     const target = index ?? [...unread].at(-1) ?? Math.min(best.length, 11);
     current = Math.floor(target / 4);
     draw(index);
-    panel.scrollTop = 0;
+    q('.archive-panel .scroll').scrollTop = 0;
   }
   return { show };
 };

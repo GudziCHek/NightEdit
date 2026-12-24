@@ -147,11 +147,14 @@ NightEdit.createRecords = function createRecords(storage) {
     ];
   }
 
-  function report(normal, hard) {
-    const lines = ['Ночная правка · v0.4.5 · Забытые реликвии', 'Стартовые вещи учитываются отдельно от наград. В сумке — остаток при завершении забега.'];
+  function report(normal, hard, { mode: selected, brief = false } = {}) {
+    const lines = ['Ночная правка · v0.4.6 · Всё по полочкам'];
+    if (!brief) lines.push('Стартовые вещи учитываются отдельно от наград. В сумке — остаток при завершении забега.');
     for (const [mode, boss] of [[false, normal], [true, hard]]) {
+      if (selected !== undefined && selected !== mode) continue;
       lines.push('', mode ? 'ХАРДКОР · Проклятый переплёт' : 'ОБЫЧНЫЙ');
-      for (const [name, columns, rows] of tables(mode, boss)) {
+      const data = tables(mode, boss);
+      for (const [name, columns, rows] of (brief ? data.slice(0, 1) : data)) {
         lines.push('', name);
         if (columns) lines.push(columns.join(' | '));
         for (const row of rows) lines.push(row.join(columns ? ' | ' : ' · '));

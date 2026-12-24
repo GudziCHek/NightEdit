@@ -6,6 +6,7 @@ NightEdit.bestiary = (() => {
   const entries = {
     plain: {
       name: 'Клякса',
+      hint: 'Спускается на одну клетку за ход.',
       clue: 'Пока ты читал первую строку, на полях проступили крошечные следы.',
       detail: 'Спускается на одну клетку за ход. Красная и фиолетовая одинаково уязвимы для прямого луча.',
     },
@@ -17,6 +18,7 @@ NightEdit.bestiary = (() => {
     },
     guard: {
       name: 'Клякса в броне',
+      hint: 'Щит блокирует прямой удар. Поможет рикошет.',
       clue: 'На золотом щите ни царапины. Лишь по краям видны следы ожогов.',
       detail: 'Золотой щит блокирует прямой удар. Луч проходит дальше. Используй отскок, взрыв или «Золотое перо».',
     },
@@ -34,6 +36,7 @@ NightEdit.bestiary = (() => {
     },
     small: {
       name: 'Капля',
+      hint: 'Отделяется от Двойника и движется со следующего хода.',
       clue: 'Она едва крупнее точки. Но буквы рядом с ней уже бледнеют.',
       detail: 'Начинает двигаться со следующего хода после распада Двойника. Каждая капля за чертой стирает целое слово.',
     },
@@ -116,8 +119,8 @@ NightEdit.bestiary = (() => {
     function entry(kind) {
       if (!seen.has(kind)) return { stage: 'unknown', name: '???', description: '???' };
       const { name, clue, detail, hint } = entries[kind];
-      if (!studied.has(kind)) return { stage: 'seen', name, description: clue, hint: hint && clue };
-      return { stage: 'studied', name, description: detail, hint };
+      if (!studied.has(kind)) return { stage: 'seen', name, description: clue, hint: clue };
+      return { stage: 'studied', name, description: detail, hint: hint || detail };
     }
 
     function markRead() {

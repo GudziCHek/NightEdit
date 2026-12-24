@@ -1,5 +1,34 @@
 'use strict';
 
+// Обе попытки выполняются по клику. В открытом dialog остальная страница
+// инертна, поэтому временное поле должно принадлежать этому же окну.
+NightEdit.copyText = async function copyText(text, parent, valid = () => true) {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch { /* В локальных файлах доступ к Clipboard API может быть закрыт. */ }
+  if (!valid() || typeof document === 'undefined' || !document.execCommand) return false;
+  const previous = document.activeElement;
+  const field = document.createElement('textarea');
+  field.value = text;
+  field.readOnly = true;
+  field.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;font-size:16px';
+  try {
+    (parent || document.body).append(field);
+    field.focus({ preventScroll: true });
+    field.select();
+    field.setSelectionRange(0, text.length);
+    return document.execCommand('copy') === true;
+  } catch { return false; }
+  finally {
+    field.remove();
+    previous?.focus?.({ preventScroll: true });
+  }
+};
+
+
 NightEdit.createSeedMenu = function createSeedMenu(q, actions) {
   const { parseSeed, formatSeed } = NightEdit.pages;
   const panel = q('.seed-panel');
@@ -65,18 +94,49 @@ NightEdit.createSeedMenu = function createSeedMenu(q, actions) {
     if (state.phase === 'end' && !state.legacy) actions.replay(state.seed, true);
   });
 
+  const live = q('.copy-live');
+  const current = q('.copy-current');
+  let liveTimer, sequence = 0;
+  function showCode(state) {
+    sequence++;
+    clearTimeout(liveTimer);
+    const code = formatSeed(state.seed);
+    live.textContent = 'Сид · ' + code;
+    current.textContent = 'Копировать сид · ' + code;
+    live.hidden = current.hidden = !!state.legacy;
+  }
+  for (const button of [live, current]) {
+    button.addEventListener('click', async () => {
+      const state = actions.state();
+      const code = formatSeed(state.seed);
+      const dialog = button.closest('dialog');
+      showCode(state);
+      const id = sequence;
+      const valid = () => id === sequence && actions.state() === state && (!dialog || dialog.open);
+      const done = await NightEdit.copyText(code, dialog, valid);
+      if (!valid()) return;
+      clearTimeout(liveTimer);
+      button.textContent = done ? '✓ Сид скопирован' : code;
+      if (!done) {
+        const range = document.createRange();
+        range.selectNodeContents(button);
+        window.getSelection()?.removeAllRanges();
+        window.getSelection()?.addRange(range);
+        if (dialog) q('.mode-message').textContent = 'Браузер заблокировал копирование. Сид выделен.';
+      }
+      liveTimer = setTimeout(() => showCode(state), done ? 2000 : 6500);
+    });
+  }
   copy.addEventListener('click', async () => {
     const state = actions.state();
     clearCopy();
     const request = stamp;
     const code = formatSeed(state.seed);
     let message;
-    let copied = false;
-    try {
-      await navigator.clipboard.writeText(code);
-      copied = true;
+    const copied = await NightEdit.copyText(code, null, () => stamp === request && actions.state() === state);
+    if (copied) {
       message = 'Сид скопирован';
-    } catch {
+    } else {
       if (stamp !== request || actions.state() !== state) return;
       // При открытии с диска браузер может запретить доступ к буферу.
       const selection = window.getSelection?.();
@@ -100,6 +160,7 @@ NightEdit.createSeedMenu = function createSeedMenu(q, actions) {
 
   function refresh(state) {
     clearCopy();
+    showCode(state);
     open.disabled = !['aim', 'end'].includes(state.phase);
     open.textContent = state.replay ? 'Повтор · ' + formatSeed(state.seed) : 'По сиду';
     open.classList.toggle('is-replay', !!state.replay);

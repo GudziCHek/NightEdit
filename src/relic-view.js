@@ -9,7 +9,7 @@ NightEdit.createRelicView = function createRelicView(q, actions, badge, refresh)
   const looks = q('.looks-tab');
   const relics = q('.relic-tab');
   const found = q('.relic-prize');
-  let active = false;
+  let active = true;
   const el = (tag, cls, label) => {
     const node = document.createElement(tag);
     node.className = cls;
@@ -43,86 +43,84 @@ NightEdit.createRelicView = function createRelicView(q, actions, badge, refresh)
     return show && active;
   }
 
+
   function socket(s, triggered = []) {
     const id = s.relics?.[0];
-    const boss = !q('.opponent').hidden;
-    const empty = !id && (!book.earned.size || !canEquip(s));
-    const host = q(boss ? '.boss-title' : '.known-powers');
-    if (!boss && !s.perks.length && !empty) host.replaceChildren();
-    slot.hidden = empty || s.phase === 'end';
-    if (slot.hidden) {
-      slot.remove();
-      if (!boss && !s.perks.length) host.textContent = '✦';
-      return;
-    }
-    const charge = ready(s, id);
+    const host = q('.relic-home');
+    const charge = ready(s,id);
+    slot.className = 'relic-socket gearbtn';
     slot.disabled = s.phase === 'flow' || q('.journal-open').disabled;
-    slot.replaceChildren(art(id));
-    slot.classList.toggle('faded', !!id && !charge);
-    slot.classList.toggle('vacant', !id);
-    const text = id ? catalog[id].name + '. ' + catalog[id].detail + (charge ? '' : ' Уже сработала.')
-      : 'Выбрать реликвию в Наследии';
-    slot.title = text;
-    slot.setAttribute('aria-label', text);
-    host.append(slot);
-    if (triggered.includes(id) && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      slot.animate?.([{ filter: 'brightness(2.4)', boxShadow: '0 0 16px #fbc763' }, { filter: 'none' }], 620);
-    }
+    const label = el('span','');
+    label.append(el('b','',id ? catalog[id].name : 'Без реликвии'));
+    if(id) label.append(el('small','',charge ? 'Активна' : 'Сработала'));
+    slot.replaceChildren(id ? art(id) : NightEdit.view.icon('gem',30),label);
+    slot.classList.toggle('faded',!!id && !charge);
+    slot.classList.toggle('vacant',!id);
+    slot.title = id ? catalog[id].name + '. ' + catalog[id].detail + (charge ? '' : ' Уже сработала.')
+      : 'Реликвии в Наследии';
+    slot.setAttribute('aria-label',slot.title);
+    host.replaceChildren(slot);
+    if(triggered.includes(id) && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+      slot.animate?.([{filter:'brightness(2.4)'},{filter:'none'}],620);
   }
 
+  let focus;
   function draw() {
     const s = actions.state();
     const available = canEquip(s);
     const worn = () => s.phase === 'end' ? book.selected() : s.relics || [];
-    const entries = [];
-    q('.journal-progress').textContent = 'Забытые реликвии · ' + book.earned.size + ' / ' + ids.length;
     const tip = q('.journal-tip');
-    tip.hidden = false;
-    rack.replaceChildren();
-    function sync() {
-      const current = worn();
-      const names = current.map(id => catalog[id].name).join(' · ');
-      tip.textContent = (s.phase === 'end' ? 'Следующее письмо' : 'Сейчас') + ' · ' + (names || 'Без реликвии') + '. ' +
-        (available ? 'Можно выбрать одну реликвию или оставить ячейку пустой.' : 'Смена доступна после забега и до первого выстрела.');
-      for (const { id, button, row } of entries) {
-        const on = current.includes(id);
-        row.classList.toggle('worn', on);
-        button.textContent = on ? available ? 'Снять' : 'Надета' : 'Экипировать';
-        button.hidden = !available && !on;
-        button.disabled = !available;
-        button.setAttribute('aria-pressed', String(on));
-        button.setAttribute('aria-label', button.textContent + ' · ' + catalog[id].name);
+    tip.hidden = true;
+    q('.journal-progress').textContent = 'Реликвий ' + book.earned.size + ' / ' + ids.length;
+    focus = [...book.unread][0] || focus || worn()[0] || [...book.earned][0] || ids[0];
+    const grid=el('div','relicgrid');
+    const wrap=el('div','gemwrap');
+    const gems=el('div','gems');
+    const detail=el('article','inspect');
+    const helper=el('p','fine',available ? 'Можно надеть одну реликвию. Выбор сохраняется между забегами.' : 'Смена доступна после забега и до первого выстрела.');
+    wrap.append(el('div','cap','Коллекция'),gems,helper);
+    grid.append(wrap,detail);
+    rack.replaceChildren(grid);
+    function inspect(id){
+      focus=id;
+      const item=catalog[id], on=worn().includes(id), known=book.earned.has(id);
+      for(const b of gems.children){
+        const picked=b.dataset.relic===id;
+        b.classList.toggle('viewing',picked);
+        b.setAttribute('aria-pressed',String(picked));
+        b.querySelector('i').hidden=!worn().includes(b.dataset.relic);
       }
+      const pic=el('div','orbit');
+      pic.append(art(id,!known));
+      detail.replaceChildren(pic,el('h2','',known ? item.name : 'Под печатью'));
+      NightEdit.view.corners(detail);
+      if(!known) return detail.append(el('p','',item.goal));
+      detail.append(el('em','','«'+item.lore+'»'),el('p','',item.detail));
+      const button=el('button',on?'outline worn':'solid',on ? available?'Снять':'Надета' : s.phase==='end'?'Взять в следующий забег':'Экипировать');
+      button.disabled=!available;
+      button.setAttribute('aria-pressed',String(on));
+      button.onclick=()=>{
+        if(!book.toggle(s,id))return;
+        actions.sound('select');
+        actions.save();
+        socket(s);
+        inspect(id);
+        detail.querySelector('button').focus({preventScroll:true});
+      };
+      detail.append(button);
     }
-    const ordered = ids.slice().sort((a, b) => Number(worn().includes(b)) - Number(worn().includes(a)));
-    for (const id of ordered) {
-      const item = catalog[id];
-      const known = book.earned.has(id);
-      const row = el('article', 'case-piece' + (known ? '' : ' sealed-piece'));
-      row.dataset.relic = id;
-      const frame = el('div', 'case-frame');
-      frame.append(art(id, !known));
-      const info = el('div', 'case-info');
-      info.append(el('small', 'case-status', !known ? 'Под печатью' : book.unread.has(id) ? '✦ Новая находка' : 'В коллекции'));
-      info.append(el('h3', '', known ? item.name : '???'));
-      info.append(el('p', '', known ? item.detail : item.goal));
-      row.append(frame, info);
-      if (known) {
-        info.append(el('em', '', '«' + item.lore + '»'), el('small', 'case-goal', item.goal));
-        const button = el('button', 'minor');
-        button.addEventListener('click', () => {
-          if (!book.toggle(s, id)) return;
-          actions.sound('select');
-          actions.save();
-          socket(s);
-          sync();
-        });
-        row.append(button);
-        entries.push({ id, button, row });
-      }
-      rack.append(row);
-    }
-    sync();
+    ids.forEach((id,i)=>{
+      const known=book.earned.has(id);
+      const b=el('button','gembox');
+      b.dataset.relic=id;
+      b.title=known?catalog[id].name:'Реликвия №'+(i+1);
+      b.setAttribute('aria-label',b.title);
+      b.append(art(id,!known),el('b','',known?catalog[id].name:'???'),el('i','','✓'));
+      b.classList.toggle('unread',book.unread.has(id));
+      b.onclick=()=>inspect(id);
+      gems.append(b);
+    });
+    inspect(focus);
     book.markRead();
     badge();
   }

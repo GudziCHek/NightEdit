@@ -42,7 +42,10 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery, profil
       tip: 'Выбери усиление, чтобы открыть его. Спаси хотя бы одно слово в финале, чтобы освоить выбранные усиления.',
     },
   };
-  let active = 'foes';
+  let active = 'chronicles';
+  let category = 'foes';
+  const encyclopedia = NightEdit.createEncyclopedia(q, profile, portrait);
+  const statistics = NightEdit.createStatistics(q, records, profile, powers);
   const relicView = NightEdit.createRelicView(q, actions, badge, () => render('heritage'));
   const relics = actions.relicBook;
 
@@ -57,6 +60,7 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery, profil
     q('.badge').hidden = !fresh;
     open.setAttribute('aria-label', fresh ? 'Архив, новые записи' : 'Архив');
     tabs.bosses.button.classList.toggle('unread', !!(bosses.unread.size || hardBoss.unread.size));
+    q('.tab-pedia').classList.toggle('unread', !!(bosses.unread.size || hardBoss.unread.size || book.unread.size));
     tabs.foes.button.classList.toggle('unread', !!book.unread.size);
   }
 
@@ -65,11 +69,7 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery, profil
     icon.width = icon.height = active === 'powers' ? 24 : 26;
     icon.setAttribute('aria-hidden', 'true');
     const g = icon.getContext('2d');
-    if (active === 'bosses') {
-      icon.width = 72;
-      icon.height = 52;
-      NightEdit.binderPortrait(icon, bosses.won.size ? 3 : 6, !bosses.won.size);
-    } else if (active === 'heritage') NightEdit.icons.gift(icon, id);
+    if (active === 'heritage') NightEdit.icons.gift(icon, id);
     else if (active === 'items') NightEdit.drawItem(icon, id);
     else if (active === 'powers') NightEdit.icons.reward(icon, id);
     else NightEdit.createSprites(g)[id](13, 13);
@@ -81,45 +81,13 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery, profil
     return icon;
   }
 
-  const copy = q('.copy-report');
-  const notice = q('.report-notice');
-  const manual = q('.report-text');
-  let reset;
-  let attempt = 0;
-  function resetCopy() {
-    clearTimeout(reset);
-    attempt++;
-    notice.textContent = 'Оба режима · текст';
-    manual.hidden = true;
-  }
-  copy.addEventListener('click', async () => {
-    resetCopy();
-    const id = attempt;
-    const text = records.report(bosses.counts(), hardBoss.counts());
-    try {
-      await navigator.clipboard.writeText(text);
-      if (attempt !== id) return;
-      notice.textContent = '✓ Скопировано';
-      reset = setTimeout(resetCopy, 2200);
-    } catch {
-      if (attempt !== id) return;
-      manual.value = text;
-      manual.hidden = false;
-      notice.textContent = 'Скопируй выделенный текст';
-      manual.focus();
-      manual.select();
-      manual.setSelectionRange(0, text.length);
-    }
-  });
-  panel.addEventListener('close', resetCopy);
-
   function showRecords() {
+    statistics(hardStats);
     const data = records.read(hardStats);
     q('.stats-normal').setAttribute('aria-pressed', String(!hardStats));
     q('.stats-hard').setAttribute('aria-pressed', String(hardStats));
     q('.journal-progress').textContent = (hardStats ? 'Хардкор' : 'Обычный') + ' · Завершено забегов ' + data.total;
-    q('.journal-tip').hidden = false;
-    q('.journal-tip').textContent = 'Завершённые забеги, включая повторы. Подробный учёт предметов и маршрутов с v0.4.4. Данные хранятся на этом устройстве.';
+    q('.journal-tip').hidden = true;
     const view = q('.tables');
     view.replaceChildren();
     const boss = (hardStats ? hardBoss : bosses).counts();
@@ -182,7 +150,7 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery, profil
       }
     }
     for (const gift of profile.gifts) {
-      const row = document.createElement('li');
+      const row = document.createElement('div');
       const info = document.createElement('div');
       const title = document.createElement('strong');
       const status = document.createElement('span');
@@ -214,7 +182,16 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery, profil
 
   function render(name, index) {
     active = name;
-    resetCopy();
+    const catalog = !!tabs[name].source;
+    if (catalog) category = name;
+    q('.tab-pedia').setAttribute('aria-pressed', String(catalog));
+    q('.catalogtabs').hidden = !catalog;
+    q('.leaf-controls').hidden = name !== 'chronicles';
+    q('.stattools').hidden = name !== 'stats';
+    q('#journal-title').textContent = catalog ? 'Энциклопедия' : tabs[name].button.textContent;
+    q('.archive-panel .scroll').scrollTop = 0;
+    list.classList.toggle('tilegrid', catalog && name !== 'bosses');
+    list.classList.toggle('wardrobe', name === 'heritage');
     for (const [id, tab] of Object.entries(tabs)) {
       tab.button.setAttribute('aria-pressed', String(id === name));
     }
@@ -230,80 +207,22 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery, profil
     if (stats) return showRecords();
     if (treasures) return relicView.draw();
     if (name === 'heritage') return showHeritage();
-    const { ids, source, counts, labels: [unknown, seen, studied], tip } = tabs[name];
-    const labels = { unknown, seen, studied };
+    const { ids, source, counts, tip } = tabs[name];
     const [first, found, second, completed] = counts;
     const total = '/' + ids.length;
     q('.journal-progress').textContent = first + ' ' + found.size + total + ' · ' + second + ' ' + completed.size + total;
     q('.journal-tip').hidden = completed.size === ids.length;
     q('.journal-tip').textContent = tip;
     list.replaceChildren();
-    for (const id of ids) {
-      const row = document.createElement('li');
-      const info = document.createElement('div');
-      const title = document.createElement('strong');
-      const status = document.createElement('span');
-      const entry = source.entry(id);
-      row.dataset.stage = entry.stage;
-      title.textContent = entry.name;
-      status.textContent = labels[entry.stage];
-      if (source.unread?.has(id)) status.textContent = 'Новое · ' + status.textContent;
-      title.append(status);
-      info.append(title);
-      if (entry.tier) {
-        const rarity = document.createElement('small');
-        rarity.dataset.tier = entry.tier;
-        rarity.textContent = entry.rarity;
-        info.append(rarity);
-      }
-      info.append(entry.description);
-      if (entry.quote) {
-        const quote = document.createElement('em');
-        quote.textContent = '«' + entry.quote + '»';
-        info.append(quote);
-      }
-      if (entry.stats) {
-        const tally = document.createElement('dl');
-        tally.className = 'stats boss-stats';
-        const data = hardBoss.counts();
-        const extra = data.meetings ? [
-          ['Хардкор · победы / встречи', data.wins + ' / ' + data.meetings],
-          ['Хардкор · идеальные победы', data.perfect],
-          ['Хардкор · лучший бой, ходов', data.best || '—'],
-        ] : [];
-        for (const [label, value] of [...entry.stats, ...extra]) {
-          const term = document.createElement('dt');
-          const number = document.createElement('dd');
-          term.textContent = label;
-          number.textContent = value;
-          tally.append(term, number);
-        }
-        info.append(tally);
-      }
-      row.append(portrait(id, entry.stage === 'unknown'), info);
-      list.append(row);
-      for (const [name, detail, kind] of entry.tips || []) {
-        const ability = document.createElement('li');
-        ability.className = 'ability';
-        const icon = document.createElement('canvas');
-        icon.width = icon.height = 28;
-        icon.setAttribute('aria-hidden', 'true');
-        if (kind === 'hard') NightEdit.icons.gift(icon, kind);
-        else NightEdit.drawAbility(icon, kind);
-        const description = document.createElement('div');
-        const heading = document.createElement('strong');
-        heading.textContent = name;
-        description.append(heading, detail);
-        ability.append(icon, description);
-        list.append(ability);
-      }
-    }
+    encyclopedia(name, tabs[name]);
     if (name === 'bosses') hardBoss.markRead();
     source.markRead?.();
     badge();
     panel.scrollTop = 0;
   }
 
+  q('.return').onclick = () => panel.close();
+  q('.tab-pedia').onclick = () => render(category);
   q('.stats-normal').addEventListener('click', () => { hardStats = false; render('stats'); });
   q('.stats-hard').addEventListener('click', () => { hardStats = true; render('stats'); });
   let requested;
@@ -317,7 +236,8 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery, profil
     requested = undefined;
     if (i !== undefined || actions.chronicles.unread.size) return render('chronicles', i);
     if (relics.unread.size) return relicView.open();
-    render(profile.unread.size ? 'heritage' : bosses.unread.size || hardBoss.unread.size ? 'bosses' : book.unread.size ? 'foes' : active);
+    if (profile.unread.size) return q('.looks-tab').click();
+    render(bosses.unread.size || hardBoss.unread.size ? 'bosses' : book.unread.size ? 'foes' : active);
   });
   for (const [name, tab] of Object.entries(tabs)) {
     tab.button.addEventListener('click', () => {
