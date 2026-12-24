@@ -35,6 +35,7 @@ NightEdit.createBossCollection = function createBossCollection(storage, hard = f
 
   load();
   function observe(state) {
+    if (state.practice) return;
     if (!state.duel || !!state.hard !== hard) return;
     load();
     const victory = state.phase === 'end' && state.hp > 0 && !state.foes.length;

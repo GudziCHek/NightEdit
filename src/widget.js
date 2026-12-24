@@ -3,6 +3,7 @@
 // Необязательная интеграция исходного прототипа с виджетом ChatGPT.
 NightEdit.widget = (() => {
   function save(state) {
+    if (state.practice) return;
     if (!window.openai?.setWidgetState || state.phase === 'flow') return;
     window.openai.setWidgetState({
       modelContent: {
@@ -58,7 +59,7 @@ NightEdit.widget = (() => {
 
   function read(data) {
     const v = data?.privateContent?.nocturne;
-    if (!v || v.version !== 1 || !['aim', 'pick', 'loot', 'fork', 'chance', 'end'].includes(v.phase)) return null;
+    if (!v || v.practice !== undefined || v.version !== 1 || !['aim', 'pick', 'loot', 'fork', 'chance', 'end'].includes(v.phase)) return null;
     if (![0, 1, 2, 3].includes(v.page) || !Number.isInteger(v.letter) || !NightEdit.content.mail[v.letter]) return null;
     if (v.floor !== undefined && v.floor !== 1) return null;
     if (v.relics !== undefined && !NightEdit.relics.valid(v.relics, v.floor)) return null;

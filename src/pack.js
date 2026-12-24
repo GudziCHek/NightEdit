@@ -54,7 +54,9 @@ NightEdit.createPack = function createPack(q, actions) {
       key.className = 'desk';
       button.replaceChildren(key);
       button.classList.remove('spent', 'unavailable');
-      button.classList.toggle('thread-ready', id === 'feather' && !!state.duel?.thread && !state.rewound && state.phase === 'aim');
+      const useful = id === 'feather' && state.duel?.thread
+        || id === 'eraser' && state.foes.some(f => f.curse && NightEdit.itemUse.erasable(f));
+      button.classList.toggle('thread-ready', !!useful && !NightEdit.itemUse.reason(state, i));
       button.setAttribute('aria-pressed', 'false');
       button.disabled = !id || state.phase !== 'aim';
       button.dataset.tier = '';

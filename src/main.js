@@ -13,12 +13,9 @@ NightEdit.start = function start() {
   const chronicles = NightEdit.createChronicles(storage);
   const relicBook = NightEdit.createRelicBook(storage, profile, chronicles, records);
   const memory = NightEdit.createMemory(root, audio, profile.equipped);
-  function newLetter(...args) {
-    const fresh = chronicles.start(...args);
-    relicBook.apply(fresh);
-    return fresh;
-  }
-  let state = widget.initial() || newLetter(0, pages.next(), profile.hard());
+  const session = NightEdit.createSession({ pages, profile, chronicles, relicBook });
+  const previous = widget.initial();
+  let state = previous ? session.play(previous) : session.start();
   let currentPage;
   let aim;
   let choice = null;
@@ -89,7 +86,7 @@ NightEdit.start = function start() {
     const changed = pageKey !== currentPage;
     const previousPage = currentPage;
     if (changed) {
-      if (state.page < 3 && !state.legacy && !state.replay) pages.remember(state.seed, state.page);
+      if (state.page < 3 && !state.practice && !state.legacy && !state.replay) pages.remember(state.seed, state.page);
       currentPage = pageKey;
     }
     audio.sync(state);
@@ -160,13 +157,13 @@ NightEdit.start = function start() {
     if (cinema || input.dragging() || !['aim', 'end'].includes(state.phase) || !NightEdit.content.mail[NightEdit.content.sequence[i]] || i > chronicles.best.length) return;
     input.reset();
     audio.cancel('shot');
-    state = newLetter(state.run + 1, pages.next(), state.hard, NightEdit.content.sequence[i]);
+    state = session.start({ run:state.run + 1, hard:state.hard, letter:NightEdit.content.sequence[i] });
     show(true);
     save();
   }
 
   function nextLetter(hard) {
-    return newLetter(state.run + 1, pages.next(), hard, state.hp ? undefined : state.letter);
+    return session.start({ run:state.run + 1, hard, letter:state.hp ? undefined : state.letter });
   }
 
   function mode(hard) {
@@ -195,7 +192,7 @@ NightEdit.start = function start() {
     }
     audio.cancel('shot');
     input.reset();
-    state = fresh;
+    state = session.play(fresh);
     show(true);
     save();
   }
@@ -416,7 +413,7 @@ NightEdit.start = function start() {
     if (cinema || state.phase === 'flow' || input.dragging() || root.querySelector('dialog[open]')) return;
     const next = widget.read(data);
     if (next && JSON.stringify(state) !== JSON.stringify(next)) {
-      state = next;
+      state = session.play(next);
       input.reset();
       show();
     }

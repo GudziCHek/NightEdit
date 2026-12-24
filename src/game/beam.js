@@ -5,6 +5,7 @@ NightEdit.predict = (() => {
   const { MIRROR, WIDE, PIERCE, TRIPLE, COLD } = NightEdit.perk;
 
   function path(degrees, wall, scars, scarf = false) {
+    const bounds = wall && NightEdit.binder.wallBounds(wall);
     let golden;
     let x = 160;
     let y = 168;
@@ -24,7 +25,7 @@ NightEdit.predict = (() => {
       len += d;
 
       const torn = scars?.some(s => Math.abs(x - s.x) < 1e-6 && Math.abs(y - s.y) <= NightEdit.binder.scarRadius);
-      const barred = wall && Math.abs(x - wall.x) < 1e-6 && Math.abs(y - wall.y) <= NightEdit.binder.wallRadius;
+      const barred = wall && Math.abs(x - wall.x) < 1e-6 && y >= bounds[0] && y <= bounds[1];
       if (torn || (barred && (!scarf || golden))) return { legs, len, golden, stopped: { x, y } };
       if (barred) golden = { x, y, at: len };
 
@@ -50,6 +51,23 @@ NightEdit.predict = (() => {
     }
     return cut;
   }
+
+  // Проверка при объявлении усиленной стены. Иглу можно достать прямым
+  // лучом, а любой из трёх замков — отскоком от верхнего края. Используем
+  // сетку прицела с шагом 0,5°, без усилений, шарфа и предметов.
+  NightEdit.canReflect = (wall, scars, needle) => {
+    if (needle) {
+      const angle = Math.atan2(needle.x - 160, 168 - needle.y) * 180 / Math.PI;
+      const ray = path(Math.round(angle * 2) / 2, wall, scars);
+      if (!Number.isFinite(cutTime(needle, [ray], false))) return false;
+    }
+    return [-20, 0, 20].every((angle,i) => {
+      const leg = path(angle, wall, scars).legs[1];
+      if (!leg) return false;
+      const d = (46 - leg.y) / leg.vy;
+      return d >= 0 && d <= leg.d && Math.abs(leg.x + leg.vx * d - (96 + 64 * i)) <= 18;
+    });
+  };
 
   // Первый разбитый лучом щит даёт ровно один осколок на весь залп.
   // При равном расстоянии используем стабильный порядок целей на поле.

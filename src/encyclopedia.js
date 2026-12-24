@@ -9,7 +9,9 @@ NightEdit.phaseGuide = function phaseGuide(tips, hard, stage) {
     summon:hard ? 'Призывает ' + ['1–4','2–6','4–8'][stage-1] + ' клякс. На поле до ' + [4,6,8][stage-1] + ' прислужников.'
       : 'Призывает ' + (stage===1?'одного прислужника.':'двух прислужников, если есть место.') + ' На поле до четырёх.',
     thread:'Попади в иглу на стене или используй Серебряное перо.',
-    wall:'Участок стены гасит луч на один ход. Ищи другой отскок.',
+    wall:hard && stage === 3 ? 'Полный запрет гасит всю боковую стену на ход. Дважды подряд не срабатывает.'
+      :hard && stage === 2 ? 'На один ход гаснет верхняя или нижняя половина боковой стены.'
+      :'Участок стены гасит луч на один ход. Ищи другой отскок.',
     curse:'За два хода отмеченная клякса станет Стрелой в броне.',
     scar:'На месте золотой метки стена перестанет отражать луч до конца боя.',
   };
@@ -17,7 +19,7 @@ NightEdit.phaseGuide = function phaseGuide(tips, hard, stage) {
     const [name, detail] = tips.find(entry => entry[2]===kind);
     const text = kind === 'summon' ? descriptions[kind] + ' Взрыв Бомбы рядом с книгой пробивает замок.'
       : kind === 'wall' && hard ? descriptions.wall + ' Поможет Лоскут красного шарфа.' : detail;
-    return { name, kind, description:descriptions[kind], text };
+    return { name:kind==='wall' && hard && stage===3 ? 'Полный запрет' : name, kind, description:descriptions[kind], text };
   });
 };
 
@@ -118,6 +120,7 @@ NightEdit.createEncyclopedia = function createEncyclopedia(q, profile, portrait,
       phase=stage;
       art.dataset.phase=stage;
       figure.replaceChildren();
+      NightEdit.portraits.book(figure,stage,hard);
       if (stage === 3) figure.append(el('i','bindthreads'));
       art.setAttribute('aria-label','Переплётчик · фаза '+roman[stage-1]+' · '+status);
       [...tabs.children].forEach((tab,i)=>tab.setAttribute('aria-pressed',String(stage===i+1)));

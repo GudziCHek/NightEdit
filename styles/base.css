@@ -1,4 +1,4 @@
-:root{--edition:0.4.7;color-scheme:dark;--bg:#141120;--txt:#f9eee2;--muted:#bcafc6;--fine:#a296b2;--line:#cba68e36;--light:#ffe3a2;--gold:#ffca78;--brass:#cca16e;--cyan:#83e5d6;--red:#ff9098;--lila:#caaaff;--panel:#251f34;--serif:Georgia,'Times New Roman',serif;--sans:'Segoe UI',system-ui,Arial,sans-serif}
+:root{--edition:0.4.8;color-scheme:dark;--bg:#141120;--txt:#f9eee2;--muted:#bcafc6;--fine:#a296b2;--line:#cba68e36;--light:#ffe3a2;--gold:#ffca78;--brass:#cca16e;--cyan:#83e5d6;--red:#ff9098;--lila:#caaaff;--panel:#251f34;--serif:Georgia,'Times New Roman',serif;--sans:'Segoe UI',system-ui,Arial,sans-serif}
 *,*:before,*:after{box-sizing:border-box}
 html,body{height:100%;margin:0;overflow:hidden;background:#0e0b17;color:var(--txt);font:16px/1.45 var(--sans);-webkit-font-smoothing:antialiased;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 #mount{position:fixed;inset:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0);display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#2d203b,#100c19 73%)}

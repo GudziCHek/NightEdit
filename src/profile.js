@@ -9,10 +9,9 @@ NightEdit.createProfile = function createProfile(storage) {
 
   function select(state, value) {
     if (value && !unlocked()) return false;
-    if (state.phase !== 'end' && (state.phase !== 'aim' || state.page || state.turn || state.rewound)) return false;
+    if (state.phase !== 'end' && !NightEdit.game.setDifficulty(state, value)) return false;
     hard = value;
     try { storage?.setItem('night-edit.mode.v1', hard ? 'hard' : 'normal'); } catch { /* На эту сессию. */ }
-    if (state.phase !== 'end') state.hard = hard;
     return true;
   }
   const key = 'night-edit.heritage.v1';
@@ -62,6 +61,7 @@ NightEdit.createProfile = function createProfile(storage) {
   // Старые счётчики подтверждают победы, но не расход предметов в конкретном забеге.
   award();
   function observe(state) {
+    if (state.practice) return;
     const counted = state.wonBinder;
     ordinary.observe(state);
     cursed.observe(state);
@@ -104,7 +104,7 @@ NightEdit.createModeMenu = function createModeMenu(q, actions, profile) {
     hard.setAttribute('aria-pressed', String(!!state.hard));
     q('.mode-tip').textContent = hard.disabled ? 'Для открытия Хардкора победи Переплётчика.'
       : state.phase === 'end' ? 'Выбери сложность, чтобы начать новое письмо.'
-        : 'Сид и первые три листа сохранятся. После первого выстрела выбор закроется.';
+        : 'Сид и вещи сохранятся. На Хардкоре все листы сложнее. Выбери режим до выстрела.';
     panel.showModal();
   });
   q('.mode-close').addEventListener('click', () => panel.close());

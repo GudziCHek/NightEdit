@@ -164,6 +164,7 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery, profil
         controls.push({ button, gift });
         button.addEventListener('click', () => {
           profile.toggle(gift.id);
+          if (gift.slot === 'cat') NightEdit.portraits.prepare(profile.equipped.cat);
           refresh();
         });
         row.append(button);
@@ -226,6 +227,7 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery, profil
     open.click();
   }
   open.addEventListener('click', () => {
+    NightEdit.portraits.archive(profile);
     panel.showModal();
     const i = requested;
     requested = undefined;
@@ -243,6 +245,7 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery, profil
   q('.journal-close').addEventListener('click', () => panel.close());
 
   function update(state, spent, triggers) {
+    if (state.practice) return;
     const currentBoss = state.hard ? hardBoss : bosses;
     const known = currentBoss.found.size + currentBoss.won.size;
     const { fresh, learned } = book.observe(state);

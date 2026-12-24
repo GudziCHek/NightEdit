@@ -64,12 +64,15 @@
 .gametail{height:65px;display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--muted);gap:16px}
 .micro{text-align:center}.subtle{display:flex;gap:7px;align-items:center;color:#c4b1b8;white-space:nowrap;padding:10px 0}
 
-.catart,.resultart{background-image:url('../art/cat.webp?v=0.4.7')}
-[data-cat=keeper] :is(.catart,.resultart),[data-cat=supreme] :is(.catart,.resultart){background-image:url('../art/portraits.webp?v=0.4.7');background-repeat:no-repeat;background-size:225% auto;background-position:5% 90%}
+.catart,.resultart{background-image:url('../art/cat.webp?v=0.4.8')}
+[data-cat=keeper] :is(.catart,.resultart),[data-cat=supreme] :is(.catart,.resultart){background-image:url('../art/portraits.webp?v=0.4.8');background-repeat:no-repeat;background-size:225% auto;background-position:5% 90%}
 [data-cat=supreme] :is(.catart,.resultart){background-position:95% 90%}
+:is(.catart,.resultart):has(canvas){background-image:radial-gradient(ellipse,#462947,#1d142c 72%)!important;background-size:cover!important;background-position:center!important}
+:is(.catart,.resultart)>canvas{position:absolute;inset:0;margin:auto;max-width:95%;height:90%;object-fit:contain;image-rendering:pixelated}
 .words,.manuscript,.pack-info{display:flex;align-items:center;justify-content:center}
 .manuscript{gap:inherit}
-.wax{width:23px}
+.wax{width:23px;filter:drop-shadow(0 0 4px #ffb65966)}
+.gearbtn.seal-spent .sprite{filter:grayscale(1);opacity:.52}
 .itemslot .sprite,.itemslot canvas{width:40px;height:auto}
 .itemslot small{display:none}
 .itemslot:disabled{opacity:.73}

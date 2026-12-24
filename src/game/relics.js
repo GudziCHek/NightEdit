@@ -117,6 +117,7 @@ NightEdit.createRelicBook = function createRelicBook(storage, profile, chronicle
   }
   award();
   function observe(s) {
+    if (s.practice) return;
     if (s.phase === 'end' && s.wonBinder && s.hp > 0 && !rewards.has(s)) award(s);
   }
   function apply(s, chosen = selected) {

@@ -47,6 +47,7 @@ NightEdit.createChronicles = function createChronicles(storage) {
 
   // Достижение фиксируем на самом листе, даже если на следующем игрок проиграет.
   function cleared(state) {
+    if (state.practice) return;
     if (vaultCleared || state.page !== 1 || state.path !== '1' || state.phase !== 'pick'
         || state.foes.length || state.hp <= 0) return;
     read();
@@ -55,6 +56,7 @@ NightEdit.createChronicles = function createChronicles(storage) {
   }
 
   function finish(state) {
+    if (state.practice) return;
     if (results.has(state)) return results.get(state);
     if (state.phase !== 'end' || state.page !== 3 || !state.duel || state.foes.length || !state.hp
         || state.legacy || ![1, 2, 3].includes(state.hp)) return null;

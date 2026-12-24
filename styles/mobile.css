@@ -44,6 +44,14 @@
 :is(.p,.l) .intent{font-size:13px;gap:7px;padding:3px 4px;line-height:1.1}
 :is(.p,.l) .intent small{font-size:12px;margin-top:3px}
 :is(.p,.l) .intent .sprite{width:32px}
+/* На телефоне сторона и длина запрета видны даже в очереди без подписей. */
+:is(.p,.l) .intent.wall[data-span]{position:relative}
+:is(.p,.l) .intent.wall[data-span]::after{content:'';position:absolute;top:10%;bottom:10%;width:3px;border-radius:3px;background:#ffb36b}
+:is(.p,.l) .intent.active.wall[data-span]::after{background:#ff4e70;box-shadow:0 0 5px #ff4168}
+:is(.p,.l) .intent.wall[data-side=left]::after{left:0}
+:is(.p,.l) .intent.wall[data-side=right]::after{right:0}
+:is(.p,.l) .intent.wall[data-span=upper]::after{bottom:50%}
+:is(.p,.l) .intent.wall[data-span=lower]::after{top:50%}
 :is(.p,.l) .future{margin:0}
 :is(.p,.l) .queue{display:flex;align-items:center}
 :is(.p,.l) .queue .intent{width:40px;min-height:42px;justify-content:center;border:none;padding:0}

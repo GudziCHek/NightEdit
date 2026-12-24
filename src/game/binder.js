@@ -98,8 +98,30 @@ NightEdit.binder = (() => {
     return added;
   }
 
+  // Одна геометрия для прицела, отрисовки и сохранений. Без span действует
+  // короткая Запретная правка, в том числе в старых незавершённых боях.
+  const wallRadius = 18;
+  function wallBounds(wall) {
+    if (wall.span === 'full') return [18, 168];
+    if (wall.span === 'upper') return [18, 93];
+    if (wall.span === 'lower') return [93, 168];
+    return [wall.y - wallRadius, wall.y + wallRadius];
+  }
+
   function prepare(state, duel, hp) {
     duel.combo = combination(state.seed, duel.seq, hp, duel.scars, duel.beat, duel.streak);
+    const wall = duel.combo.find(a => a.kind === 'wall');
+    const stage = phase(hp, true);
+    if (wall && stage >= 2) {
+      // Не накладываем полный запрет во время появления разрыва или сразу
+      // после полного запрета. Игла всегда на противоположной стороне.
+      const full = stage === 3 && duel.wall?.span !== 'full' && !duel.combo.some(a => a.kind === 'scar');
+      const span = full ? 'full' : wall.y < 76 ? 'upper' : 'lower';
+      const next = { ...wall, span };
+      const needle = duel.combo.find(a => a.kind === 'thread');
+      const scars = (duel.scars || []).concat(duel.combo.filter(a => a.kind === 'scar'));
+      if (NightEdit.canReflect(next, scars, needle)) wall.span = span;
+    }
     duel.intent = duel.combo[0];
   }
 
@@ -207,7 +229,11 @@ NightEdit.binder = (() => {
           victim.curse = 2;
           shot.cursed = victim;
         }
-      } else duel[action.kind] = { x: action.x, y: action.y };
+      } else {
+        const mark = { x: action.x, y: action.y };
+        if (action.kind === 'wall' && action.span) mark.span = action.span;
+        duel[action.kind] = mark;
+      }
     }
     if (state.hard) duel.streak = actions(duel).some(a => a.kind === 'thread') ? (duel.streak || 0) + 1 : 0;
     duel.seq++;
@@ -226,6 +252,10 @@ NightEdit.binder = (() => {
       && value.y >= 28 && value.y <= 115;
   }
 
+  function validWall(wall, hard) {
+    return mark(wall) && (wall.span === undefined || hard && ['upper', 'lower', 'full'].includes(wall.span));
+  }
+
   function validAction(action, hard = false) {
     if (action?.kind === 'summon') {
       return Number.isInteger(action.column) && action.column >= 0 && action.column <= 6
@@ -233,7 +263,8 @@ NightEdit.binder = (() => {
         && action.types.every(id => ['plain', 'guard', 'bomb', 'swift'].includes(id));
     }
     if (action?.kind === 'scar') return hard && mark(action) && [87, 91, 95].includes(action.y);
-    return action?.kind === 'curse' || ['thread', 'wall'].includes(action?.kind) && mark(action);
+    if (action?.kind === 'wall') return validWall(action, hard);
+    return action?.kind === 'curse' || action?.kind === 'thread' && mark(action);
   }
 
   function valid(duel, foes, ended, hard = false) {
@@ -241,7 +272,7 @@ NightEdit.binder = (() => {
       Number.isSafeInteger(duel[id]) && duel[id] >= 0) || duel.locks > (hard ? 3 : 2)) return false;
     const { intent, wall, thread, combo } = duel;
     if ((wall && thread && (!hard || wall.x === thread.x))
-      || (wall !== null && !mark(wall)) || (thread !== null && !mark(thread))) return false;
+      || (wall !== null && !validWall(wall, hard)) || (thread !== null && !mark(thread))) return false;
     if (duel.streak !== undefined && (!hard || ![0, 1, 2].includes(duel.streak)
         || (duel.streak === 2 && Array.isArray(combo) && combo.some(a => a?.kind === 'thread')))) return false;
     if (duel.beat !== undefined && (!hard || !Number.isSafeInteger(duel.beat) || duel.beat < 0)) return false;
@@ -263,6 +294,11 @@ NightEdit.binder = (() => {
           || wave && (wave.types.length < minimum[stage - 1] || wave.types.length > limits[stage - 1])
           || foes.length > 1 + limits[stage - 1]) return false;
       }
+      const stage = phase(foes[0]?.hp, true);
+      const barrier = combo.find(a => a.kind === 'wall');
+      if (stage === 1 && (wall?.span || barrier?.span)
+        || stage !== 3 && (wall?.span === 'full' || barrier?.span === 'full')
+        || wall?.span === 'full' && barrier?.span === 'full') return false;
       const needle = combo.find(a => a.kind === 'thread');
       if (needle && combo.some(a => a.kind === 'wall' && a.x === needle.x)) return false;
     } else if (combo || !validAction(intent) || intent.kind === 'curse') return false;
@@ -275,5 +311,5 @@ NightEdit.binder = (() => {
         && [64, 96, 128, 160, 192, 224, 256].includes(f.x) && [90, 118, 146].includes(f.y));
   }
 
-  return { maxHP, health, phase, actions, position, pattern, enter, resolve, valid, capacity, scarRadius, wallRadius: 18 };
+  return { maxHP, health, phase, actions, position, pattern, enter, resolve, valid, capacity, scarRadius, wallRadius, wallBounds };
 })();

@@ -74,7 +74,7 @@ NightEdit.pages = (() => {
     [{ name: 'Вестибюль', id: 'hall' }],
     [
       { name: 'Читальный зал', id: 'reading', note: 'Свечи ещё горят. На столе рядом лежат две раскрытые книги.', gift: 'Один раз обнови выбор предметов после этого листа.' },
-      { name: 'Закрытый фонд', id: 'vault', note: 'За цепями шуршат страницы. Две Стрелы и четыре щита охраняют старые тайны.', gift: 'Редкие предметы встречаются чаще.' },
+      { name: 'Закрытый фонд', id: 'vault', note: 'За цепями шуршат страницы. Две Стрелы и четыре щита охраняют старые тайны.', hardNote: 'За цепями шуршат страницы. Две Стрелы и усиленная охрана прячут старые тайны.', gift: 'Редкие предметы встречаются чаще.' },
     ],
     [
       { name: 'Картотека', id: 'index', note: 'Кто-то вычеркнул несколько имён. Одно из них кажется тебе знакомым.', gift: 'Перед боем с Переплётчиком можешь сменить одно усиление.' },
@@ -87,7 +87,13 @@ NightEdit.pages = (() => {
     return rooms[state.page][Number(state.path?.[state.page - 1] === '1')];
   }
 
-  function layout(seed, page, path = '') {
+  function layout(seed, page, path = '', hard = false) {
+    const base = original(seed, page, path);
+    if (!hard) return base;
+    return NightEdit.threat.apply(base, page, index(seed, page), path?.[page - 1] === '1');
+  }
+
+  function original(seed, page, path) {
     const foes = generate(NightEdit.verified[page][index(seed, page)], page);
     if (!page || path[page - 1] !== '1') return foes;
     // Отдельный поток не сдвигает ни исходные поля, ни награды за соседние листы.

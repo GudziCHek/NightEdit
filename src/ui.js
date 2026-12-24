@@ -216,7 +216,7 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
   }
 
   function refreshLook(s) {
-    root.dataset.cat=profile.equipped.cat;
+    NightEdit.portraits.show(root,profile.equipped.cat);
     const gift=profile.gifts.find(g=>g.id===profile.equipped.cat);
     q('.identity h3').textContent=gift?.name || 'Кот-архивариус';
     const modeLabel=q('.difficulty');
@@ -235,9 +235,12 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
       const text=el('span');
       text.append(el('b','',powers[id][0]));
       button.append(pic,text);
-      button.title=powers[id].join('. ');
+      const wax = id === NightEdit.perk.SEAL;
+      const status = wax ? state.seal ? 'Печать цела.' : 'Печать погасла до следующего листа.' : '';
+      button.classList.toggle('seal-spent', wax && !state.seal);
+      button.title = [...powers[id],status].filter(Boolean).join(' ');
       button.setAttribute('aria-label',button.title);
-      button.onclick=()=>info(pic,...powers[id]);
+      button.onclick=()=>info(pic,...powers[id],status);
       row.append(button);
     }
   }
@@ -248,12 +251,18 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
     const labels={
       summon:['Призыв','Прибудет до '+(a.types?.length||0),a.types?.map(id=>NightEdit.bestiary.entries[id].name).join(' + ')],
       thread:['Красная нить','Игла '+side,'Попади в иглу на стене или используй Серебряное перо. Если промахнёшься, нить сотрёт слово.'],
-      wall:['Запретная правка','Стена '+side,'Этот участок стены поглощает луч один ход. Ищи другой отскок.'],
+      wall:[a.span==='full'?'Полный запрет':'Запретная правка',
+        (a.span==='full'?'Вся стена':a.span==='upper'?'Верх':a.span==='lower'?'Низ':'Участок')+' '+side,
+        'Красная полоса гасит луч на один ход. Пунктир показывает будущий запрет. Верхняя стена остаётся свободной.'],
       curse:['Проклятие','Метка на два хода','Сотри отмеченную кляксу до превращения в Стрелу в броне.'],
       scar:['Разрыв','Навсегда · '+side,'На месте золотой метки стена перестанет отражать луч до конца боя.'],
     };
     const [name,short,detail]=labels[k];
     const button=el('button','intent '+(now?'active ':'')+k);
+    if (k === 'wall' && a.span) {
+      button.dataset.span = a.span;
+      button.dataset.side = a.x === 36 ? 'left' : 'right';
+    }
     const picture=sprite('ability',k,now?42:36);
     const text=el('span');
     text.append(el('b','',name),el('small','',short));
@@ -286,7 +295,7 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
       const desc=el('span','',text);
       const pic=studio?sprite('foe','healer',40):icon('page',23);
       detail.append(pic,desc);
-      detail.onclick=()=>info(pic,room.name,room.gift||text,studio?'После второго хода чернила высохнут. Забег продолжится без восстановления.':room.note);
+      detail.onclick=()=>info(pic,room.name,room.gift||text,studio?'После второго хода чернила высохнут. Забег продолжится без восстановления.':s.hard && room.hardNote || room.note);
       panel.append(detail);
       intents.append(el('div','sidehead desk','Условие комнаты'),panel);
       return;
@@ -317,6 +326,7 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
   function showTransition(state,kind){
     if(kind==='opened')showBoss(state);
     if(kind==='victory'){
+      NightEdit.portraits.prepare(profile.equipped.cat);
       archive.update(state);
       q('.lock-state').textContent='Книга побеждена';
       q('.boss-hp').textContent='0 / '+NightEdit.binder.health(state.hard);
@@ -425,7 +435,7 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
       const name = document.createElement('strong');
       name.textContent = room.name;
       const note = document.createElement('span');
-      note.textContent = room.note;
+      note.textContent = state.hard && room.hardNote || room.note;
       const gift = document.createElement('small');
       gift.textContent = room.gift;
       button.append(art, name, note, gift);

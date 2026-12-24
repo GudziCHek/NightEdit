@@ -102,6 +102,7 @@ NightEdit.bestiary = (() => {
     if (seen.size > before) save();
 
     function observe(state) {
+      if (state.practice) return { fresh: [], learned: [] };
       load(); // Объединяем записи из нескольких вкладок перед изменением.
       const present = pageKinds(state);
       const cleared = state.hp > 0 && !state.foes.length

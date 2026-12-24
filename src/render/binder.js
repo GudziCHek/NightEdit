@@ -232,8 +232,10 @@ NightEdit.createBinderArt = function createBinderArt(g) {
   function marks(state, aim, t, travel = null) {
     const { wall, thread, scars = [] } = state.duel;
     if (wall) {
-      const { x, y } = wall;
-      const half = NightEdit.binder.wallRadius;
+      const { x } = wall;
+      const [top, bottom] = NightEdit.binder.wallBounds(wall);
+      const y = (bottom + top) / 2;
+      const half = (bottom - top) / 2;
       const dir = x === 36 ? 1 : -1;
       box(x - 3, y - half, 7, half * 2 + 1, '#360a24');
       box(x - 1, y - half, 3, half * 2 + 1, '#9d0f36');
@@ -244,6 +246,13 @@ NightEdit.createBinderArt = function createBinderArt(g) {
         glow(x, y + end * half, 14, '#ff004695');
         glint(x, y + end * half, 3, '#ffab92');
       }
+    }
+    // Тонкий пунктир предупреждает о следующей стене. Активная полоса сплошная.
+    const warning = state.duel.combo?.find(a => a.kind === 'wall' && a.span);
+    if (warning) {
+      const [top, bottom] = NightEdit.binder.wallBounds(warning);
+      const x = warning.x + (warning.x === 36 ? -6 : 6);
+      for (let h = top; h <= bottom; h += 5) box(x, h, 2, 3, '#ff9972');
     }
     const halfScar = NightEdit.binder.scarRadius;
     for (const { x, y } of scars) {

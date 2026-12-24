@@ -9,7 +9,7 @@ NightEdit.game = (() => {
   }
 
   function fillPage(state) {
-    state.foes = NightEdit.pages.layout(state.seed, state.page, state.path);
+    state.foes = NightEdit.pages.layout(state.seed, state.page, state.path, state.hard);
     state.seal = state.perks.includes(SEAL);
     delete state.clipUsed;
     delete state.embers;
@@ -33,18 +33,49 @@ NightEdit.game = (() => {
     }
   }
 
-  function start(run = 0, letter = 0, seed = NightEdit.pages.next(), hard = false) {
+  function initial(run, letter, seed, hard) {
     const floor = 1;
     const state = { version: 1, run, letter, floor, page: 0, hp: NightEdit.relics.capacity(floor).words,
       turn: 0, round: 0, perks: [], powerFloors: [], relics: [], traces: NightEdit.relics.newLog() };
     if (hard) state.hard = true;
     state.seed = seed;
     state.stats = newStats();
-    state.inventory = NightEdit.inventory.start(NightEdit.pages.random(seed, 3), floor);
-    state.audit = { start: state.inventory[0], offered: [], taken: [] };
     state.stats.losses = 0;
+    return state;
+  }
+
+  // Уроки задают фиксированную позицию, независимо от кампании и её наград.
+  function practice({ id, foes, perks = [], inventory = [null, null], angle = 0 }) {
+    if (!id || !foes?.length || foes.some(f => f.kind === 'binder')) throw new TypeError('Нужен учебный лист');
+    const state = initial(0, 0, 0, false);
+    state.practice = id;
+    state.foes = foes.map(f => ({ guard:false, ...f }));
+    state.inventory = inventory.slice();
+    state.perks = perks.slice();
+    state.powerFloors = perks.map(() => 1);
+    state.seal = perks.includes(NightEdit.perk.SEAL);
+    state.angle = angle;
+    state.phase = 'aim';
+    state.encounters = [];
+    return state;
+  }
+
+  function start(run = 0, letter = 0, seed = NightEdit.pages.next(), hard = false) {
+    const state = initial(run, letter, seed, hard);
+    state.inventory = NightEdit.inventory.start(NightEdit.pages.random(seed, 3), state.floor);
+    state.audit = { start: state.inventory[0], offered: [], taken: [] };
     fillPage(state);
     return state;
+  }
+
+  // Меняем расстановку до первого выстрела. Сид, экипировка и письмо остаются.
+  function setDifficulty(state, hard) {
+    if (state.phase !== 'aim' || state.page || state.turn || state.rewound || state.practice) return false;
+    if (!!state.hard !== hard) {
+      state.hard = hard;
+      fillPage(state);
+    }
+    return true;
   }
 
   function restart(state, seed, hard = state.hard) {
@@ -165,7 +196,7 @@ NightEdit.game = (() => {
     if (shot.used) stats.used.push(shot.used);
     if (state.hp === 0) state.phase = state.previous && state.inventory.includes('clock') ? 'chance' : 'end';
     else if (state.foes.length) state.phase = 'aim';
-    else if (state.page === 3) state.phase = 'end';
+    else if (state.practice || state.page === 3) state.phase = 'end';
     else {
       state.phase = 'pick';
       if (state.page === 2) {
@@ -179,5 +210,5 @@ NightEdit.game = (() => {
     if (!['aim', 'chance'].includes(state.phase)) state.previous = null;
   }
 
-  return { start, restart, replay, acceptLoss, choosePower, aimAt, beginShot, finishShot, pageTurn, isFrozen, newStats };
+  return { start, practice, setDifficulty, restart, replay, acceptLoss, choosePower, aimAt, beginShot, finishShot, pageTurn, isFrozen, newStats };
 })();

@@ -300,13 +300,13 @@ test('Победа в Мастерской с восстановлением и 
   inventory.offer(s, perk.TRIPLE);
   inventory.take(s, null);
   inventory.enterRoom(s, 1);
-  play(s, [-57, -62]);
+  play(s, [61, -53.5, -57.5]);
   inventory.offer(s, perk.PIERCE);
   inventory.take(s, null);
   inventory.enterRoom(s, 1);
   s.hp = 2;
   s.stats.losses = 1;
-  play(s, [-58, -62]);
+  play(s, [-58, -51.5, -56.5]);
   assert.ok(s.workshop && s.mended);
   inventory.take(s, null);
   play(s, hard);

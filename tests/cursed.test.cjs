@@ -97,11 +97,13 @@ test('Игла остаётся достижимой одновременно с
   }
 });
 
-test('Сложность хранится при повторе. Сид, первый лист и инвентарь совпадают', () => {
+test('Повтор сохраняет сложность и её первый лист. При смене режима меняются враги, но вещи остаются', () => {
   const a = game.start(0, 0, 712345678);
   const b = game.replay(hard(), a.seed);
   assert.ok(b.hard && game.restart(b, 23).hard);
-  assert.deepEqual(b.foes, a.foes);
+  assert.notDeepEqual(b.foes, a.foes);
+  assert.deepEqual(b.foes, game.start(0, 0, a.seed, true).foes);
+  assert.equal(b.seed, a.seed);
   assert.deepEqual(b.inventory, a.inventory);
   assert.equal(binder.health(b.hard), 12);
   assert.equal(binder.health(a.hard), 6);

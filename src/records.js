@@ -194,7 +194,7 @@ NightEdit.createRecords = function createRecords(storage) {
     }
 
     function finish(state) {
-      if (state.phase !== 'end' || state.legacy || state.awards) return;
+      if (state.practice || state.phase !== 'end' || state.legacy || state.awards) return;
       const d = read();
       const awards = [];
       d.total++;
