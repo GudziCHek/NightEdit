@@ -4,15 +4,16 @@
 // Сложность определяет состав, проходимость проверяет tests/hard-pages.cjs.
 NightEdit.threat = (() => {
   const costs = { plain:1, bomb:1, guard:2, split:2, swift:3, healer:4 };
-  const budgets = [[9,11], [22,25], [33,37]];
-  const value = foes => foes.reduce((sum,f) => sum + costs[f.guard ? 'guard' : f.kind], 0);
+  const budgets = [[9,11], [23,26], [35,39]];
+  const value = foes => foes.reduce((sum,f) => sum + costs[f.guard ? 'guard' : f.kind] + Number(!!f.mark), 0);
   const row = (page, alt) => page === 0 ? 0 : 2 * page - 1 + Number(alt);
 
   function variant(base, page, code, attempt) {
     const roll = NightEdit.pages.random(code, 2000 + attempt);
     const pick = group => group[Math.floor(roll() * group.length)];
     const foes = base.map(f => ({ ...f }));
-    const [min, max] = budgets[page];
+    // По одной единице угрозы резервируем на каждую пометку.
+    const [min, max] = budgets[page].map(n => n - page);
     // Закрытый фонд уже содержит вторую Стрелу. Считаем её в общем бюджете.
     const floor = page === 1 && base.filter(f => f.kind === 'swift').length === 2 ? 24 : min;
     const target = floor + Math.floor(roll() * (max - floor + 1));
@@ -56,6 +57,25 @@ NightEdit.threat = (() => {
       f.guard = kind === 'guard';
       f.kind = f.guard ? 'plain' : kind;
       remaining -= costs[kind] - Number(!add);
+    }
+    // Пометки выдаём из отдельной колоды. Щиты и специальные виды
+    // не совмещаются с ними. Не ставим двойную жизнь на передний край.
+    const marks = Object.keys(NightEdit.enemies.marks);
+    const draw = NightEdit.pages.random(code, 7000 + attempt);
+    for (let n = 0; n < page; n++) {
+      const pool = foes.filter(f => f.kind === 'plain' && !f.guard && !f.mark);
+      const pairs = marks.flatMap(mark => pool.filter(f => {
+        if (mark === 'mirror') return Math.abs(f.x - 160) <= 1.8 * (168 - f.y);
+        if (mark === 'rush' || mark === 'lasting') return f.y <= 90;
+        if (mark === 'grudge') return foes.some(other => other !== f && other.kind !== 'swift'
+          && Math.hypot(f.x - other.x, f.y - other.y) <= NightEdit.enemies.radius);
+        return true;
+      }).map(f => ({ f, mark })));
+      if (!pairs.length) return null;
+      const { f, mark } = pairs[Math.floor(draw() * pairs.length)];
+      f.mark = mark;
+      if (mark === 'lasting') f.hp = 2;
+      marks.splice(marks.indexOf(mark), 1);
     }
     return foes.sort((a,b) => a.y - b.y || a.x - b.x);
   }

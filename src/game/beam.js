@@ -124,6 +124,7 @@ NightEdit.predict = (() => {
       for (const ray of rays) {
         const range = (ray.thin ? 5 : perks.includes(WIDE) ? 18 : 10) + (foe.kind === 'binder' ? 8 : 0);
         ray.legs.forEach(({ x, y, vx, vy, d, len }, i) => {
+          if (i && foe.mark === 'mirror') return;
           const dx = foe.x - x;
           const dy = foe.y - y;
           const t = NightEdit.clamp(dx * vx + dy * vy, 0, d);
@@ -141,12 +142,12 @@ NightEdit.predict = (() => {
     const impact = item?.hits ? direct.map((at, i) => Math.min(at, item.hits[i])) : direct.slice();
     // Восковая волна не ранит книгу напрямую. Задетые Бомбы взрываются как обычно.
     if (wax) foes.forEach((f, i) => {
-      if (f.kind === 'binder') return;
+      if (f.kind === 'binder' || f.mark === 'mirror') return;
       const d = Math.hypot(f.x - wax.x, f.y - wax.y);
       if (d <= wax.radius) impact[i] = Math.min(impact[i], wax.at + d);
     });
     // Угли предыдущего хода догорают до движения. Книга парит над полом.
-    const burning = state.embers?.length ? foes.map(f => f.kind !== 'binder'
+    const burning = state.embers?.length ? foes.map(f => f.kind !== 'binder' && f.mark !== 'mirror'
       && state.embers.some(p => Math.hypot(p.x - f.x, p.y - f.y) <= NightEdit.enemies.radius)) : [];
     const contacts = NightEdit.enemies.detonate(foes,
       burning.length ? impact.map((at, i) => burning[i] ? 0 : at) : impact, radius);

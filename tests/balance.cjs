@@ -21,11 +21,12 @@ const cache = new Map();
 // каждой клетки на всех углах рассчитывает штатный прицел, один раз.
 function contacts(foe, perks, seal) {
   const shape = perks.includes(perk.SEAL) ? -1 : perks[0] ?? -1;
-  const key = [shape, !!seal, perks.includes(perk.PIERCE), foe.x, foe.y, foe.guard, !!foe.coldSpent && perks.includes(perk.COLD)].join('/');
+  const key = [shape, !!seal, perks.includes(perk.PIERCE), foe.x, foe.y, foe.guard, foe.mark === 'mirror', !!foe.coldSpent && perks.includes(perk.COLD)].join('/');
   if (!cache.has(key)) {
     const indices = [];
     for (let i = 0; i < angles.length; i++) {
-      if (N.predict({ angle: angles[i], perks, seal, foes: [foe] }).n) indices.push(i);
+      const aim = N.predict({ angle: angles[i], perks, seal, foes: [foe] });
+      if (aim.n || Number.isFinite(aim.wounds[0])) indices.push(i);
     }
     cache.set(key, indices);
   }
@@ -43,7 +44,7 @@ function masks(foes, perks, embers = [], seal = false) {
         if (Number.isFinite(time)) mask |= 1 << j;
       });
     }
-    if (embers.some(p => Math.hypot(p.x - foe.x, p.y - foe.y) <= enemies.radius)) {
+    if (foe.mark !== 'mirror' && embers.some(p => Math.hypot(p.x - foe.x, p.y - foe.y) <= enemies.radius)) {
       for (let j = 0; j < hits.length; j++) hits[j] |= mask;
     } else for (const index of contacts(foe, perks, seal)) hits[index] |= mask;
   });
@@ -84,7 +85,7 @@ function route(foes, page, perks, seal = perks.includes(perk.SEAL), openingAngle
   while (state.foes.length && path.length < 9) {
     const hits = masks(state.foes, perks, state.embers, state.seal);
     const weights = state.foes.map(foe => {
-      const y = foe.y + (foe.kind === 'swift' ? 28 : 0);
+      const y = foe.y + (foe.kind === 'swift' || foe.quick || foe.mark === 'lasting' || foe.mark === 'scribe' ? 28 : 0);
       return 10 + (y >= 146 ? 100 : y >= 118 ? 8 : y / 30)
         + (foe.kind === 'healer' ? 6 : foe.kind === 'split' ? 2 : 0);
     });
@@ -100,7 +101,7 @@ function route(foes, page, perks, seal = perks.includes(perk.SEAL), openingAngle
     if (!path.length && openingAngle !== undefined) choice = openingAngle;
     const angle = angles[choice];
     const aim = game.aimAt(state, angle);
-    assert.equal(aim.n, count(hits[choice]));
+    assert.equal(aim.n + aim.wounds.filter(Number.isFinite).length, count(hits[choice]));
     game.finishShot(state, game.beginShot(state, aim));
     path.push(angle);
     if (state.hp < 3) return null;

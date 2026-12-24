@@ -60,7 +60,7 @@ NightEdit.createRelicView = function createRelicView(q, actions, badge, refresh)
       : 'Реликвии в Наследии';
     slot.setAttribute('aria-label',slot.title);
     host.replaceChildren(slot);
-    if(triggered.includes(id) && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+    if(triggered.includes(id) && !NightEdit.reduced())
       slot.animate?.([{filter:'brightness(2.4)'},{filter:'none'}],620);
   }
 

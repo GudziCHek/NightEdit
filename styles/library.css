@@ -1,0 +1,184 @@
+/* На столе одна и та же сцена. Название и пункты всегда остаются текстом. */
+.foyer,.title-room,.tale,.workshop{position:absolute;inset:0;overflow:hidden}
+.foyer{background:#160b21;color:#ffefcf;isolation:isolate}
+:where(.foyer,.library-list) canvas{display:block;image-rendering:pixelated}
+.title-room{background:radial-gradient(ellipse at 38% 38%,#301432,transparent 65%),#130a1d}
+.desk-art{position:absolute;inset:0 0 0 31%;overflow:hidden;mask-image:linear-gradient(to right,transparent,#000 17%)}
+.desk-art canvas{position:absolute;width:100%;height:100%;object-fit:cover;object-position:50% 62%}
+.front-copy{position:relative;display:flex;flex-direction:column;justify-content:center;height:100%;width:32%;max-width:620px;margin-left:4%;font:700 min(2.42vw,4.7vh,46px)/1.1 var(--serif)}
+.front-copy h1{font-size:2.86em;line-height:.91;color:#ffdb8d;letter-spacing:-.042em;text-shadow:0 .044em #7d3731,0 0 .45em #fa883421}
+.front-copy h1 span{display:block}
+.flourish{display:flex;align-items:center;gap:.45em;width:88%;color:#ffc474;margin:.6em 0 .98em;font-size:.81em}
+.flourish:before,.flourish:after{content:'';flex:1;height:2px;background:linear-gradient(90deg,transparent,#f3bd77)}
+.flourish:after{transform:rotate(180deg)}
+.front-copy nav{display:grid;align-content:center;gap:.19em}
+.front-copy nav button{display:flex;align-items:center;gap:.57em;padding:.35em .5em;text-align:left;white-space:nowrap;line-height:1.04;min-height:1.78em;text-shadow:1px 2px #1a071f}
+.front-copy nav svg{width:1.05em;height:1.05em;color:var(--gold);stroke-width:1.9}
+.front-copy nav button:not(.begin){border-radius:8px}
+.front-copy nav button:is(:hover,:focus-visible):not(.begin){background:linear-gradient(90deg,#ffdf8222,transparent);color:#ffd893}
+.front-copy nav .begin{color:#301429;text-shadow:none;background:linear-gradient(#ffdc90,#ffc066 88%,#d88b41 89%,#e49c49);width:94%;font-size:1.075em;margin-bottom:.13em;clip-path:polygon(0 21%,3% 21%,3% 0,97% 0,97% 21%,100% 21%,100% 79%,97% 79%,97% 100%,3% 100%,3% 79%,0 79%)}
+.front-copy nav .begin:focus-visible{background:#fff8ce;box-shadow:inset 0 0 0 4px var(--cyan)}
+.front-copy .begin svg{color:#39162d}
+.welcome{display:grid;gap:.7em;font-size:.79em;max-width:100%;line-height:1.2}
+.welcome :is(p,small){text-wrap:balance;font-weight:400;line-height:1.32}
+.welcome small{font-size:.83em;color:#e4bbdd}
+.welcome h2{color:var(--light);font-size:1.28em;display:flex;align-items:center;gap:.4em}
+.welcome h2 svg,.welcome button svg{height:1em;width:1em;color:inherit}
+.welcome button{font:inherit;font-size:1.13em;min-height:2em;padding:.42em}
+.library-list{display:grid;gap:10px}
+.library-list .outline{justify-content:flex-start}
+.library-list .outline svg{color:var(--gold)}
+.library-list p{font-size:16px}
+.motion-switch{display:flex;align-items:center;padding:9px 16px;gap:9px;cursor:pointer;text-align:left}
+.motion-switch input{width:20px;height:20px;accent-color:var(--gold)}
+#nocturne-letters[data-still] *,#nocturne-letters[data-still] :before,#nocturne-letters[data-still] :after{animation:none!important;transition:none!important}
+.home-result{padding:10px}
+.home-result svg{width:21px}
+@media(min-aspect-ratio:2/1),(max-height:554px) and (orientation:landscape){
+ .front-copy{width:36%;margin-left:4%;font-size:min(3vw,6.1vh,42px)}
+ .front-copy h1{font-size:1.53em;white-space:nowrap}
+ .front-copy h1 span{display:inline}
+ .flourish{font-size:.6em;margin:.48em 0 .65em}
+ .front-copy nav{gap:.02em}
+ .front-copy nav button{min-height:1.87em}
+ .front-copy nav .begin{width:91%}
+ .desk-art{left:34%}
+ .desk-art canvas{object-position:50% 67%}
+ .welcome{gap:.58em}
+}
+@media(min-aspect-ratio:23/10) {
+ .desk-art{width:150vh;right:auto;left:40%;mask-image:linear-gradient(to right,transparent,#000 11%,#000 92%,transparent)}
+ .front-copy{left:6%}
+}
+@media(max-aspect-ratio:7/5) and (min-aspect-ratio:1/1){
+ .desk-art{left:27%}
+ .desk-art canvas{object-fit:contain}
+ .front-copy{width:35%;font-size:2.52vw}
+}
+@media(orientation:portrait){
+ .title-room{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#170c23}
+ .front-copy{display:contents;font-size:min(6.6vw,3.55vh,40px)}
+ .front-copy h1{order:-3;font-size:min(11vw,5.45vh);text-align:center;line-height:1.1;z-index:1}
+ .front-copy h1 span{display:inline}
+ .flourish{order:-2;margin:0 auto -.36em;width:62%;font-size:1.8vh;z-index:1}
+ .desk-art{order:-1;position:relative;inset:auto;width:min(100%,68vh);height:min(84vw,42vh);mask-image:linear-gradient(transparent,#000 12%,#000 91%,transparent)}
+ .desk-art canvas{object-fit:cover;object-position:50% 69%}
+ .front-copy nav,.welcome{width:min(86vw,47vh);padding:.38em 0}
+ .front-copy nav{gap:min(.23em,.73vh)}
+ .front-copy nav button{min-height:6.63vh;padding:.27em .64em}
+ .front-copy nav .begin{width:100%;min-height:7.3vh}
+ .welcome{font-size:min(5.3vw,2.7vh);gap:1.14vh}
+ .welcome button{min-height:5.7vh}
+ .welcome small{text-align:center}
+}
+.tale,.workshop{background:radial-gradient(ellipse at 50% 25%,#311b41,#130c20 76%)}
+.tale{display:flex;flex-direction:column;align-items:center;justify-content:center}
+.tale header,.workshop header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 4%;width:100%;color:var(--gold);border-bottom:1px solid var(--line);z-index:1}
+.tale header h2,.workshop header h2,.practice-field h3{display:flex;gap:.5em;align-items:center;font-size:clamp(17px,2.1vw,34px)}
+.tale-skip{color:#ffe7bd;font:700 clamp(16px,1.7vw,25px) var(--serif);min-height:42px}
+.tale-frame{position:relative;width:min(100%,(100vh - 60px)*1.59);flex:1;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 11% 89%,transparent)}
+.tale-art{position:absolute;width:100%;bottom:-13%}
+.tale-frame canvas{width:100%;height:auto}
+.tale footer{display:flex;justify-content:space-between;align-items:center;gap:3vw;padding:2.4vh 5vw;width:100%;min-height:19%;background:linear-gradient(#261634,#180f25);border-top:2px solid #b68646}
+.tale footer p{font:500 clamp(20px,min(2.12vw,4.4vh),37px)/1.32 var(--serif);max-width:52em;text-wrap:pretty}
+.tale footer button{font:700 clamp(17px,1.6vw,28px) var(--serif);min-width:9em;padding:.64em;white-space:nowrap}
+.tale-touch{position:absolute;width:16%;aspect-ratio:1;left:68%;top:69%;transform:translate(-50%,-50%);border-radius:50%}
+.tale-touch[data-target=dot]{left:50%;top:77%}
+.tale-touch:is(:hover,:focus-visible){box-shadow:0 0 18px #ffa75188,inset 0 0 14px #ffa75166}
+@media(max-aspect-ratio:5/4) {
+ .tale{justify-content:space-between}
+ .tale-frame{flex:none;width:100%;aspect-ratio:218/150;max-height:62vh;mask-image:none}
+ .tale-art{bottom:-10%}
+ .tale footer{flex:1;flex-direction:column;gap:1.5vh;justify-content:center;text-align:center;padding:1vh 4vw}
+ .tale footer p{font-size:clamp(16px,2.85vh,26px)}
+}
+@media(max-height:500px) and (orientation:landscape) {
+ .tale header,.workshop header{padding:2px 3%}
+ .tale-frame{width:min(100%,146vh)}
+ .tale footer{padding:1.3vh 3%;min-height:24%}
+ .tale footer p{font-size:clamp(15px,4.6vh,20px)}
+ .tale footer button{min-width:max-content;padding:.55em}
+}
+.workshop{display:flex;flex-direction:column}
+.workshop header h2{font-size:clamp(18px,2vw,29px)}
+.lesson-count{color:#ffebbe;font:700 clamp(16px,1.6vw,26px) var(--serif)}
+.classroom{flex:1;display:grid;grid-template-columns:1fr minmax(0,min(56vw,calc((100vh - 260px)*1.616))) 1fr;grid-template-areas:'portrait field note' 'portrait tools note';align-content:center;justify-items:center;align-items:center;padding:2vh 2.2vw;gap:0 2vw}
+.little-one{grid-area:portrait;width:min(18vw,34vh);border:2px solid #b0864d;border-radius:50% 50% 10px 10px/40% 40% 10px 10px}
+.practice-field{grid-area:field;width:100%;background:#272136;border-radius:12px 12px 0 0;border:1px solid #8e6e5e}
+.practice-title{display:flex;align-items:center;justify-content:space-between}
+.lesson-hint{min-height:36px;font-size:clamp(13px,1.3vw,20px);padding:4px 10px;white-space:nowrap}
+.practice-field h3{padding:.5em .9em;font-size:clamp(17px,1.85vw,30px)}
+.practice-field h3 svg{color:var(--gold)}
+.draft-scene{touch-action:none;width:100%;cursor:crosshair}
+.practice-tools{grid-area:tools;width:100%}
+.practice-tools .controls{gap:12px;padding:9px 14px}
+.practice-tools .shoot{width:30%;font-size:clamp(16px,1.45vw,22px)}
+.practice-tools .scalebox{gap:6px}
+.instruction{grid-area:note;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1.4vh;text-align:center;max-width:20em}
+.instruction p{font:500 clamp(17px,min(1.7vw,3.35vh),32px)/1.3 var(--serif);text-wrap:balance}
+.lesson-icon{color:var(--gold)}
+.lesson-choice{display:grid;gap:5px;width:100%}
+.lesson-choice:empty{display:none}
+.lesson-choice button{font-size:15px;padding:5px;line-height:1.1}
+.lesson-choice [aria-pressed=true]{color:var(--gold);border-color:var(--gold);background:#593631}
+.lesson-reset{font-size:15px;min-height:36px}
+.practice-tools .controls[inert]{opacity:.48}
+@media(max-width:980px),(max-height:665px){
+ .practice-tools .stepsize,.practice-tools .angleword svg,.lesson-icon{display:none}
+ .practice-tools .aimpart{flex:auto}
+ .practice-tools .shoot{padding:5px}
+ .practice-tools .controls{padding:4px 6px}
+ .practice-tools .nudger{width:40px}
+}
+@media(max-aspect-ratio:11/10){
+ .classroom{grid-template-columns:1fr;grid-template-areas:'field' 'note' 'tools';align-content:space-evenly;justify-items:center;align-items:center;padding:3px 3vw;gap:4px}
+ .little-one,.lesson-icon,.practice-tools .stepsize{display:none}
+ .workshop header{padding:3px 3vw;gap:6px}
+ .workshop header h2{font-size:min(4.5vw,25px)}
+ .workshop header button{padding:6px 9px;font-size:14px;min-height:38px}
+ .lesson-count{font-size:13px;white-space:nowrap}
+ .practice-field,.practice-tools{width:min(100%,71vh)}
+ .practice-field h3{padding:.27em .6em;font-size:clamp(15px,2.7vh,26px)}
+ .instruction{display:grid;width:100%;max-width:600px;grid-template-columns:1fr auto;gap:6px 10px}
+ .instruction p{grid-column:1/-1;font-size:clamp(16px,2.58vh,23px)}
+ .lesson-reset{font-size:14px;grid-column:2;justify-self:end}
+ .lesson-choice{display:flex;justify-content:center}
+ .lesson-choice button{flex:1;font-size:13px;gap:2px;padding:3px}
+ .lesson-choice canvas{max-width:23px}
+ .practice-tools .controls{margin:0;gap:4px}
+ .practice-tools .shoot{width:100%}
+ .practice-tools .degrees{font-size:18px}
+}
+@media(max-height:690px) and (min-aspect-ratio:11/10),(min-aspect-ratio:2/1){
+ .classroom{grid-template-columns:min(62vw,calc((100vh - 110px)*1.616)) minmax(0,1fr);grid-template-areas:'field note' 'field tools';grid-template-rows:1fr auto;gap:0 2vw;padding:3px 3vw 7px;align-content:center}
+ .little-one,.lesson-icon{display:none}
+ .practice-field h3{font-size:16px;padding:4px 8px}
+ .workshop header button{min-height:36px;padding:4px 12px}
+ .instruction{display:grid;gap:4px;grid-template-columns:1fr auto}
+ .instruction p{grid-column:1/-1;font-size:clamp(14px,3.95vh,21px)}
+ .lesson-reset{font-size:13px;grid-column:2}
+ .lesson-choice{display:flex;gap:3px}
+ .instruction:has(.lesson-choice button+button) .lesson-choice{grid-column:1/-1}
+ .instruction:has(.lesson-choice button+button) .lesson-reset{display:none}
+ .lesson-choice button{flex:1;padding:3px;gap:3px;font-size:12px}
+ .lesson-choice canvas{max-width:19px}
+ .practice-tools .controls{flex-direction:column;align-items:stretch;padding:4px;gap:3px}
+ .practice-tools .shoot{width:100%;height:42px}
+ .practice-tools .degrees{font-size:17px}
+ .practice-tools .stepsize{display:none}
+ .lesson-next{font-size:14px;min-height:36px;padding:4px 8px}
+}
+@media(max-height:610px) and (orientation:portrait) {
+ .classroom{align-content:space-around;gap:0}
+ .practice-field{max-width:52vh}
+ .practice-tools .controls .shoot{height:40px;min-height:38px}
+ .practice-tools .scaleline,.practice-tools .nudger{height:36px;min-height:36px}
+ .instruction p{font-size:15px}
+ .workshop header h2 svg,.lesson-reset svg,.practice-field h3 svg{display:none}
+ .workshop header h2{font-size:4vw}
+ .practice-field h3{font-size:14px}
+ .lesson-hint{padding:4px 6px}
+}
+.p .resultbuttons{display:grid;grid-template-columns:48px 1fr;gap:7px}
+.p .resultbuttons .again{grid-area:1/1/2/-1}
+.p .resultbuttons .home-result{padding:6px}

@@ -219,6 +219,26 @@ NightEdit.drawLibrary = function drawLibrary(g, cat) {
 NightEdit.drawCat = function drawCat(g, x, y, cat) {
   const { sprite, dot, line, box } = NightEdit.createPixels(g);
   const { ink, butter, light } = NightEdit.palette;
+  if (cat === 'kitten') {
+    sprite(x, y, [
+      '..kk...........kk..',
+      '..kak.........kak..',
+      '..kpakkkkkkkkkapk..',
+      '..kpagaagagaagapk..',
+      '..kggggagggaggggk..',
+      '.kggwwwwgggwwwwggk.',
+      '.kgwwkwwwgwwwkwwgk.',
+      'kkgwwtwwwwwwwtwwgkk',
+      '.kgwwwwwwkwwwwwwgk.',
+      'kkagwwwwwwwwwwwgakk',
+      '..kkaarrrrrraraak..',
+      '..krrrrrrrryrryrk..',
+      '..kddrrrrryrryrdk..',
+      '...kwwkdddddkwwk...',
+      '....kk.......kk....',
+    ], { k:ink, a:'#71394c', p:'#ef9980', g:'#aa6159', w:'#ffe6bc', t:'#79e3d9', r:'#d43349', d:'#84182e', y:butter });
+    return;
+  }
   const colors = cat === 'keeper'
     ? { k: ink, a: '#56569a', g: '#8489d8', h: '#abefff', w: '#edfaff', p: '#fc8f9f', t: '#803b91' }
     : cat === 'supreme'

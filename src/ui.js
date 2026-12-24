@@ -91,7 +91,7 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
   function resultText(state, shot) {
     if (!shot) {
       const remembers = state.duel && state.phase === 'aim' && !state.round && chronicles.complete()
-        && NightEdit.relics.has(state, 'scarf') && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        && NightEdit.relics.has(state, 'scarf') && NightEdit.reduced();
       return remembers ? 'Переплётчик · «Ты всё ещё носишь его?..»' : '';
     }
     const events = [];
@@ -99,7 +99,7 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
       ? 'Ход и действие Переплётчика восстановлены. Повторный выстрел без предметов.'
       : 'Ход возвращён. Повторный выстрел без предметов.';
     if (shot.used === 'clock') events.push('Время остановлено');
-    if (shot.triggered?.includes('clip')) events.push('Скрепка задержала Стрелу');
+    if (shot.triggered?.includes('clip')) events.push('Скрепка задержала второй шаг');
     if (shot.triggered?.includes('scarf')) events.push('Шарф вернул отскок');
     if (shot.autoCut && shot.cut) events.push('Перо перерезало нить');
     if (shot.scar) events.push('Стена испорчена до конца боя');
@@ -110,7 +110,7 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
     if (shot.cut && !shot.autoCut) events.push('Нить перерезана');
     if (shot.torn) events.push('Нить затянулась');
     if (shot.delayed) events.push('Действие босса отложено');
-    if (shot.opened && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) events.push('«Ты уже изменил слишком многое»');
+    if (shot.opened && NightEdit.reduced()) events.push('«Ты уже изменил слишком многое»');
     if (shot.used === 'scroll') events.push('Восстановлено слово');
     if (shot.freeze) events.push('Заморозка');
     const { blocks } = shot;
@@ -136,9 +136,9 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
       : Number.isFinite(aim.blocked[0]) ? 'Блок' : 'Мимо';
     const thread = !state.duel?.thread ? '' : preview.win ? 'Победа' : Number.isFinite(aim.cutAt) ? 'Разрез'
       : aim.item?.id==='clock' ? 'Пауза' : preview.wax ? 'Печать' : 'Потеря слова';
-    const hint = aim.item?.needsShard ? 'Нет цели для осколка' : aim.item?.ready===false ? 'Выбери цель'
+    let hint = aim.item?.needsShard ? 'Нет цели для осколка' : aim.item?.ready===false ? 'Выбери цель'
       : aim.sever ? 'Перо перережет нить' : aim.item?.id==='clock' ? 'Время замрёт'
-      : aim.rays[0].golden ? 'Шарф вернёт отскок' : preview.clipped>=0 ? 'Скрепка задержит Стрелу'
+      : aim.rays[0].golden ? 'Шарф вернёт отскок' : preview.clipped>=0 ? 'Скрепка · стоп'
       : aim.stripped>=0 ? 'Расколет первый щит' : aim.shard ? 'Осколок +1'
       : aim.chilled[0]&&boss ? 'Задержка босса' : aim.rays.some(ray=>ray.stopped) ? 'Луч погаснет'
       : aim.pierced.length ? 'Пробито щитов · '+aim.pierced.length
@@ -146,6 +146,19 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
     // Планируем тот же выстрел на копии, без расхода предмета или записи истории.
     const test = typeof structuredClone === 'function' ? structuredClone(state) : JSON.parse(JSON.stringify(state));
     const shot = NightEdit.game.beginShot(test,aim);
+    if (shot && state.foes.some(f => f.mark)) {
+      aim.doubleSteps = [];
+      const notes = [];
+      state.foes.forEach((f,i) => {
+        if (f.mark === 'lasting' && Number.isFinite(aim.wounds[i])) notes.push('Снимешь кольцо');
+        if (f.mark === 'scribe' && Number.isFinite(aim.hits[i])) notes.push('+1 Капля');
+        if (shot.steps[i] === 2 && (shot.boosted.has(i) || f.quick)) {
+          aim.doubleSteps.push(i);
+          notes.push(shot.boosted.has(i) ? 'Месть ×2' : 'Шаг ×2');
+        }
+      });
+      if (notes.length && preview.clipped == null) hint = notes.join(' · ');
+    }
     const lost = shot ? Math.min(preview.hp,shot.drops-shot.saved) : 0;
     const status = !shot ? hint : lost ? 'Потеря слов · '+lost : preview.wax ? 'Печать спасёт слово' : 'Слова в безопасности';
     const targetCount=targets+' из '+total;
@@ -177,7 +190,7 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
   function lock(index) {
     slider.disabled = fire.disabled = archive.open.disabled = true;
     q('.fieldgrid').inert = q('.vignette').hidden;
-    for(const b of root.querySelectorAll('.nudger,.copy-live,.menu-open,.help-open')) b.disabled=true;
+    for(const b of root.querySelectorAll('.book .nudger,.copy-live,.menu-open,.help-open')) b.disabled=true;
     const socket = q('.relic-socket');
     if (socket) socket.disabled = true;
     seeds.lock();
@@ -285,7 +298,22 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
       const room=NightEdit.pages.room(s);
       q('.where').textContent=(numberOf(s)<=chronicles.best.length?'Повтор №':'Письмо ')+numberOf(s)+' / 12';
       q('.leaf-heading h2').textContent=room.name;
-      q('.leafCount').textContent=s.foes.length+' на поле';
+      const count = q('.leafCount');
+      count.textContent=s.foes.length+' на поле';
+      const marked = s.foes.filter(f => f.mark);
+      if (marked.length) {
+        const key = el('button', 'mark-key');
+        key.setAttribute('aria-label','Пометки на поле. ' + marked.map(f => NightEdit.enemies.marks[f.mark][0]).join(', '));
+        for (const foe of marked) key.append(NightEdit.view.markGlyph(foe.mark));
+        key.append('?');
+        key.onclick = () => {
+          const descriptions=document.createDocumentFragment();
+          descriptions.append(...marked.map(NightEdit.view.markDetails));
+          info(icon('stars',42), 'Кляксы с пометкой', descriptions,
+            'Двойные стрелки под целью предупреждают о двух шагах. Ластик стирает только обычные кляксы.');
+        };
+        count.append(key);
+      }
       NightEdit.storyArt.room(q('.room'),['hall','binder'].includes(room.id)?'reading':room.id);
       const studio=room.id==='studio';
       const text=studio?s.workshop?'Чернила спасены':s.round>=2?'Чернила высохли':'Целитель · осталось ходов '+(2-s.round)
@@ -355,7 +383,7 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
       n.textContent=(frozen?'❄ ':'')+'Ход '+NightEdit.game.pageTurn(state);
       n.classList.toggle('frozen',frozen);
     }
-    for(const b of root.querySelectorAll('.nudger,.copy-live,.menu-open,.help-open')) b.disabled=false;
+    for(const b of root.querySelectorAll('.book .nudger,.copy-live,.menu-open,.help-open')) b.disabled=false;
     q('.wax').hidden = !state.seal;
     seeds.refresh(state);
     mode.refresh(state);

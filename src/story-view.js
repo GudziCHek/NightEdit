@@ -44,7 +44,10 @@ NightEdit.createReader = function createReader(q, actions, badge) {
   q('.read-again').addEventListener('click', () => request(pending));
   resume.addEventListener('click', () => {
     const s = actions.state();
-    if (s.phase !== 'end' && sequence[best.length] === s.letter) panel.close();
+    if (s.phase !== 'end' && sequence[best.length] === s.letter) {
+      panel.close();
+      actions.resume();
+    }
     else request(best.length);
   });
 
@@ -134,7 +137,7 @@ NightEdit.createReader = function createReader(q, actions, badge) {
     sound('page');
     draw();
     q('.archive-panel .scroll').scrollTop = 0;
-    if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    if (!NightEdit.reduced()) {
       const page = delta > 0 ? q('.story-page') : q('.letter-page');
       page.animate?.([{ transform: 'perspective(700px) rotateY(' + delta * 58 + 'deg)', filter: 'brightness(.68)' },
         { transform: 'none', filter: 'none' }], { duration: 310, easing: 'ease-out' });
@@ -177,7 +180,7 @@ NightEdit.createMemory = function createMemory(root, audio, equipped) {
     close.hidden = step === beats.length - 1;
     if (step === 1) audio.schedule([{ id: 'creak', gain: .6 }], 'memory');
     if (step === 3) audio.schedule([{ id: 'tick' }], 'memory');
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const reduced = NightEdit.reduced();
     cancelAnimationFrame(frame);
     const start = performance.now();
     let last = -Infinity;

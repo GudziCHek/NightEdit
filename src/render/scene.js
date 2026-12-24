@@ -58,6 +58,7 @@ NightEdit.createScene = function createScene(canvas, equipped = {}) {
     if (hot) glow(x, y, 19, '#ffbf642e');
     const armoredArrow = foe.kind === 'swift' && foe.guard;
     sprites[armoredArrow ? 'swift' : NightEdit.bestiary.kindOf(foe)](x, y, foe.style);
+    if (foe.mark) NightEdit.drawMark(g, x, y - 11, foe.mark);
     if (armoredArrow) {
       for (const d of [-1, 1]) {
         line(x, y - 10, x + d * 11, y - 7, butter);
@@ -238,6 +239,15 @@ NightEdit.createScene = function createScene(canvas, equipped = {}) {
       }
       const hit = Number.isFinite(aim.hits[i]);
       enemy(foe, hit, 1, aim.shard?.target === i ? 'shard' : !Number.isFinite(aim.direct[i]));
+      if (Number.isFinite(aim.wounds[i])) {
+        line(foe.x - 4, foe.y - 8, foe.x + 4, foe.y - 16, light);
+        glint(foe.x, foe.y + 7, 3, butter);
+      }
+      if (aim.doubleSteps?.includes(i)) {
+        for (const d of [-1, 1]) for (const y of [8, 11]) {
+          line(foe.x + d * 3, foe.y + y, foe.x, foe.y + y + 2, '#ff997c');
+        }
+      }
       if (aim.pierced.includes(i)) glint(foe.x, foe.y - 9, 3, aim.item?.id === 'feather' ? '#cee6ff' : butter);
       if (aim.shard?.target === i) {
         const { x, y } = foe;
@@ -400,8 +410,16 @@ NightEdit.createScene = function createScene(canvas, equipped = {}) {
           line(foe.x + dx, Math.max(foe.y, y - 18), foe.x + dx, y, '#70dbff8c');
         }
       }
-      if (y < rules.line) enemy({ ...foe, y }, false, y > 157 ? (rules.line - y) / 11 : 1);
+      const wounded = foe.mark === 'lasting' && travel >= aim.wounds[i];
+      if (y < rules.line) enemy({ ...foe, y, mark:wounded ? undefined : foe.mark }, false, y > 157 ? (rules.line - y) / 11 : 1);
       else glow(foe.x, 166, 18, '#ff334d88');
+      if (wounded) {
+        const age = (travel - aim.wounds[i])/120;
+        if (age<1) {
+          glow(foe.x,y,16,'#ffb74a54');
+          for(const d of [-1,1]) glint(foe.x+d*(3+age*10),y-11-age*4,2,butter);
+        }
+      }
     });
     if (shot.summoned && progress > 0) {
       for (const minion of shot.remaining.slice(-shot.summoned)) {

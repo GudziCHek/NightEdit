@@ -6,6 +6,13 @@ NightEdit.enemies = (() => {
   const row = 28;
   const line = 168;
   const offset = 9;
+  const marks = {
+    lasting: ['Несмываемая', 'Переживает первый залп с попаданием. Второй снимет её с листа.', '#ffcc63'],
+    rush: ['Спешащая', 'Каждый второй ход спускается сразу на два ряда.', '#72f3cc'],
+    scribe: ['Кляксописец', 'После гибели оставляет на своей клетке одну Каплю.', '#66c4ff'],
+    grudge: ['Злопамятная', 'При гибели ускоряет ближайшего выжившего соседа на один шаг. Пропускает Капли, замёрзших и тех, кто уже спешит.', '#ff8272'],
+    mirror: ['Зеркальная', 'Нужен прямой луч до первого отскока или взрыв. Отражённый луч пройдёт насквозь.', '#eddfff'],
+  };
 
   function distance(a, b) {
     return Math.hypot(a.x - b.x, a.y - b.y);
@@ -50,14 +57,29 @@ NightEdit.enemies = (() => {
   function movement(foes, hits, freeze, chilled, clip) {
     let clipped = -1;
     const steps = foes.map(() => 0);
-    if (freeze) return { steps, clipped };
+    const boosted = new Set();
+    if (freeze) return { steps, clipped, boosted };
+    foes.forEach((source, i) => {
+      if (source.mark !== 'grudge' || !Number.isFinite(hits[i])) return;
+      let neighbor = -1, nearest = Infinity;
+      foes.forEach((target, j) => {
+        if (Number.isFinite(hits[j]) || chilled[j] || target.quick ||
+            ['swift', 'small', 'binder'].includes(target.kind)) return;
+        const d = distance(source, target);
+        if (d <= radius && d < nearest) {
+          nearest = d;
+          neighbor = j;
+        }
+      });
+      if (neighbor >= 0) boosted.add(neighbor);
+    });
     const occupied = new Set();
     const sharedSteps = new Map();
     const order = foes.map((_, i) => i).sort((a, b) => foes[b].y - foes[a].y);
     for (const i of order) {
       const foe = foes[i];
       const killed = Number.isFinite(hits[i]);
-      if (killed && foe.kind !== 'split') continue;
+      if (killed && foe.kind !== 'split' && foe.mark !== 'scribe') continue;
       const column = Math.round((foe.x - 64) / 32);
       const cell = y => column + ':' + y;
       const start = cell(foe.y);
@@ -65,7 +87,8 @@ NightEdit.enemies = (() => {
         steps[i] = sharedSteps.get(start);
         continue;
       }
-      const speed = foe.kind === 'binder' || killed || chilled[i] ? 0 : foe.kind === 'swift' ? 2 : 1;
+      const fast = foe.kind === 'swift' || foe.quick || boosted.has(i);
+      const speed = foe.kind === 'binder' || killed || chilled[i] ? 0 : fast ? 2 : 1;
       let y = foe.y;
       while (steps[i] < speed && !occupied.has(cell(y + row))) {
         if (clip && clipped === -1 && speed === 2 && steps[i] === 1 && y + row >= line) {
@@ -79,7 +102,7 @@ NightEdit.enemies = (() => {
       if (foe.kind === 'small') sharedSteps.set(start, steps[i]);
       if (y < line) occupied.add(cell(y));
     }
-    return { steps, clipped };
+    return { steps, clipped, boosted };
   }
 
   function protect(remaining, stripped) {
@@ -89,7 +112,7 @@ NightEdit.enemies = (() => {
       let target;
       let best = Infinity;
       for (const foe of remaining) {
-        if (foe === stripped || foe.guard || (foe.kind && foe.kind !== 'plain')) continue;
+        if (foe === stripped || foe.guard || foe.mark || (foe.kind && foe.kind !== 'plain')) continue;
         const d = distance(source, foe);
         if (d < best) {
           best = d;
@@ -108,13 +131,18 @@ NightEdit.enemies = (() => {
   // до окончания выстрела, а затем игра принимает уже рассчитанный результат.
   function planTurn(foes, hits, freeze, chilled = [], wounds = [], strip = -1, stop = false, clip = false) {
     let stripped;
-    const { steps, clipped } = movement(foes, hits, freeze, chilled, clip);
+    const { steps, clipped, boosted } = movement(foes, hits, freeze, chilled, clip);
     const remaining = [];
     const births = [];
     let drops = 0;
     let lastEffect = 0;
     foes.forEach((foe, i) => {
       if (Number.isFinite(hits[i])) {
+        if (foe.mark === 'scribe') {
+          const child = { x: foe.x, y: foe.y, kind: 'small', style: foe.style, guard: false };
+          births.push({ child, dx: 0, at: hits[i] });
+          remaining.push(child);
+        }
         if (foe.kind === 'split') {
           for (const dx of [-offset, offset]) {
             const child = { ...foe, kind: 'small', x: foe.x + dx, guard: false };
@@ -123,7 +151,7 @@ NightEdit.enemies = (() => {
           }
         }
         // Даём отыграть даже реакции, начавшейся у самого конца луча.
-        const tail = foe.kind === 'bomb' || foe.kind === 'split' ? 170 : 0;
+        const tail = foe.kind === 'bomb' || foe.kind === 'split' || foe.mark === 'scribe' ? 170 : 0;
         lastEffect = Math.max(lastEffect, hits[i] + tail);
         return;
       }
@@ -131,7 +159,11 @@ NightEdit.enemies = (() => {
       if (y >= line) drops++;
       else {
         const next = { ...foe, y };
-        if (Number.isFinite(wounds[i])) next.hp--;
+        if (foe.mark === 'rush') next.quick = !foe.quick;
+        if (Number.isFinite(wounds[i])) {
+          next.hp--;
+          if (foe.mark === 'lasting') delete next.mark;
+        }
         if (chilled[i]) next.coldSpent = true;
         if (i === strip) {
           stripped = next;
@@ -141,12 +173,12 @@ NightEdit.enemies = (() => {
       }
     });
     const shields = stop ? [] : protect(remaining, stripped);
-    return { steps, clipped, remaining, births, shields, drops, lastEffect, freeze, chilled };
+    return { steps, clipped, boosted, remaining, births, shields, drops, lastEffect, freeze, chilled };
   }
 
   function blastRadius(perks) {
     return perks.includes(NightEdit.perk.FIRE) ? radius * 1.5 : radius;
   }
 
-  return { detonate, damage, planTurn, radius, blastRadius, delay, row, line };
+  return { marks, detonate, damage, planTurn, radius, blastRadius, delay, row, line };
 })();

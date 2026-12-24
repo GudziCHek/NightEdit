@@ -3,7 +3,7 @@
 NightEdit.itemUse = (() => {
   const { catalog } = NightEdit.items;
   const { delay } = NightEdit.enemies;
-  const erasable = foe => (foe.hp ?? 1) === 1 && !foe.guard && (!foe.kind || foe.kind === 'plain');
+  const erasable = foe => (foe.hp ?? 1) === 1 && !foe.guard && !foe.mark && (!foe.kind || foe.kind === 'plain');
 
   function reason(state, slot) {
     const id = state.inventory[slot];
@@ -14,7 +14,7 @@ NightEdit.itemUse = (() => {
     if (id === 'candle' && NightEdit.game.isFrozen(state)) return state.waxFreeze
       ? 'Восковая печать уже остановила клякс.' : '«Закладка» уже остановила клякс.';
     if (id === 'feather' && !state.duel?.thread && !state.foes.some(foe => foe.guard)) return 'На поле нет брони.';
-    if (id === 'eraser' && !state.foes.some(erasable)) return 'Нет обычных клякс без брони.';
+    if (id === 'eraser' && !state.foes.some(erasable)) return 'Нет обычных клякс без брони и пометок.';
     return '';
   }
 

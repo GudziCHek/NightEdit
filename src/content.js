@@ -1,7 +1,9 @@
 'use strict';
 
 // Общая точка доступа для обычных скриптов, в том числе при запуске с диска.
-const NightEdit = { version: '0.4.8', title: 'Вес одного слова' };
+const NightEdit = { version: '0.4.9', title: 'Добро пожаловать в Библиотеку' };
+NightEdit.motionPreference = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+NightEdit.reduced = () => !!(NightEdit.lowMotion || NightEdit.motionPreference?.matches);
 
 NightEdit.clamp = (n, min, max) => Math.max(min, Math.min(n, max));
 NightEdit.perk = { MIRROR: 0, WIDE: 1, PIERCE: 2, FREEZE: 3, TRIPLE: 4, SEAL: 5, FIRE: 6, COLD: 7 };

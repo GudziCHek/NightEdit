@@ -15,7 +15,9 @@ NightEdit.start = function start() {
   const memory = NightEdit.createMemory(root, audio, profile.equipped);
   const session = NightEdit.createSession({ pages, profile, chronicles, relicBook });
   const previous = widget.initial();
-  let state = previous ? session.play(previous) : session.start();
+  let state = previous ? session.play(previous) : null;
+  // Архив и выбор сида доступны и до первого письма.
+  const context = () => state || { phase: 'end', hard: profile.hard(), floor: 1, relics: [], run: -1 };
   let currentPage;
   let aim;
   let choice = null;
@@ -23,15 +25,17 @@ NightEdit.start = function start() {
   let animation = 0;
   let shotId = 0;
   let cinema = false;
-  const reduce = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const reduce = () => NightEdit.reduced();
 
   const ui = NightEdit.createUI(root, {
-    slot, cancel, retarget, rewind, choosePower, take, replay, acceptLoss, mode, state: () => state,
+    slot, cancel, retarget, rewind, choosePower, take, replay, acceptLoss, mode, state: context,
+    resume: () => { if (state && session.screen === 'menu') resume(); },
     chronicles, enterRoom, revisit, memory, renew, exchange, stopClock, sound: audio.ui, relicBook, save,
     onDiscovery: () => audio.ui('discovery'),
   }, records, profile);
   const scene = NightEdit.createScene(ui.scene, profile.equipped);
   root.querySelector('.archive-panel').addEventListener('close', () => {
+    if (session.screen !== 'run') return foyer.redraw();
     ui.refreshLook(state);
     if (canAim()) aimAt(state.angle);
     else if (!cinema && state.phase !== 'flow') scene.drawIdle(state);
@@ -42,11 +46,11 @@ NightEdit.start = function start() {
   });
 
   function canAim() {
-    return !cinema && state.phase === 'aim' && !root.querySelector('dialog[open]');
+    return session.screen === 'run' && !cinema && state?.phase === 'aim' && !root.querySelector('dialog[open]');
   }
 
   function save() {
-    widget.save(state);
+    if (state) widget.save(state);
   }
 
   function aimAt(angle) {
@@ -64,7 +68,7 @@ NightEdit.start = function start() {
   }
 
   function floatBook() {
-    if (!state.duel || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (!state.duel || NightEdit.reduced()) return;
     let last = -Infinity;
     function frame(time) {
       if (state.phase !== 'aim' || !state.duel) return;
@@ -78,6 +82,7 @@ NightEdit.start = function start() {
   }
 
   function show(focus = false, shot = null) {
+    foyer.close();
     cancelAnimationFrame(animation);
     shotId++;
     choice = null;
@@ -154,10 +159,11 @@ NightEdit.start = function start() {
   }
 
   function revisit(i) {
-    if (cinema || input.dragging() || !['aim', 'end'].includes(state.phase) || !NightEdit.content.mail[NightEdit.content.sequence[i]] || i > chronicles.best.length) return;
+    if (cinema || input.dragging() || !['aim', 'end'].includes(context().phase) || !NightEdit.content.mail[NightEdit.content.sequence[i]] || i > chronicles.best.length) return;
     input.reset();
     audio.cancel('shot');
-    state = session.start({ run:state.run + 1, hard:state.hard, letter:NightEdit.content.sequence[i] });
+    const hard = context().phase === 'end' ? profile.hard() : state.hard;
+    state = session.start({ run:context().run + 1, hard, letter:NightEdit.content.sequence[i] });
     show(true);
     save();
   }
@@ -183,8 +189,10 @@ NightEdit.start = function start() {
   }
 
   function replay(seed, repeat, worn) {
-    if (cinema || !['aim', 'end'].includes(state.phase) || input.dragging()) return;
-    const fresh = game.replay(state, seed, repeat);
+    if (cinema || !['aim', 'end'].includes(context().phase) || input.dragging()) return;
+    const base = !state ? chronicles.start(-1, seed, profile.hard())
+      : session.screen === 'menu' && state.phase === 'end' ? { ...state, hard: profile.hard() } : state;
+    const fresh = game.replay(base, seed, repeat);
     if (!fresh) return;
     if (!repeat) {
       if (fresh.path !== undefined) fresh.branches = chronicles.branches();
@@ -279,7 +287,7 @@ NightEdit.start = function start() {
 
   function animate(frame, finish) {
     cancelAnimationFrame(animation);
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return finish();
+    if (NightEdit.reduced()) return finish();
     const id = ++shotId;
     const start = performance.now();
     function tick(time) {
@@ -408,9 +416,36 @@ NightEdit.start = function start() {
     });
   }
 
-  show();
+  function resume() {
+    state = session.resume();
+    show(true);
+  }
+
+  function home() {
+    if (cinema || input.dragging() || state?.phase === 'flow') return;
+    root.querySelector('.run-menu').close();
+    cancelAnimationFrame(animation);
+    audio.cancel('shot');
+    input.reset();
+    session.menu();
+    foyer.open();
+  }
+
+  const foyer = NightEdit.createFoyer(root, {
+    session, profile, chronicles, storage, audio, state: context,
+    resume,
+    start() {
+      state = session.start({ run: context().run + 1 });
+      show(true);
+      save();
+    },
+  });
+  root.querySelector('.home-run').onclick = home;
+  root.querySelector('.home-result').onclick = home;
+  if (state) show();
+  else home();
   widget.subscribe(data => {
-    if (cinema || state.phase === 'flow' || input.dragging() || root.querySelector('dialog[open]')) return;
+    if (cinema || session.screen === 'lesson' || state?.phase === 'flow' || input.dragging() || root.querySelector('dialog[open]')) return;
     const next = widget.read(data);
     if (next && JSON.stringify(state) !== JSON.stringify(next)) {
       state = session.play(next);

@@ -28,6 +28,11 @@ NightEdit.widget = (() => {
     } else if (duel) return false;
     return foes.every(foe =>
       Number.isFinite(foe?.x) && Number.isFinite(foe.y)
+      && (foe.mark === undefined || (hard && (page === 1 || page === 2)
+        && foe.kind === 'plain' && !foe.guard && typeof foe.mark === 'string'
+        && Object.hasOwn(NightEdit.enemies.marks, foe.mark)
+        && (foe.hp ?? 1) === (foe.mark === 'lasting' ? 2 : 1)))
+      && (foe.quick === undefined || (foe.mark === 'rush' && typeof foe.quick === 'boolean'))
       && (foe.hp === undefined || (Number.isSafeInteger(foe.hp) && foe.hp > 0))
       && (foe.coldSpent === undefined || typeof foe.coldSpent === 'boolean')
       && (foe.kind === undefined || kinds.includes(foe.kind)));

@@ -24,7 +24,7 @@ NightEdit.createPack = function createPack(q, actions) {
     if (feedback.textContent !== text) {
       feedback.textContent = text;
       feedback.scrollTop = 0;
-      if (text && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      if (text && !NightEdit.reduced()) {
         feedback.animate?.([{ opacity: .25 }, { opacity: 1 }], 160);
       }
     }

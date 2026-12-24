@@ -285,9 +285,7 @@ NightEdit.storyArt = (() => {
       for (let j = 0; j < 4; j++) glint(54 + j * 12, 66, 2, j < progress ? butter : '#a66b5b');
     } else if (chapter === 0) {
       NightEdit.drawCat(g, 51, 49, '');
-      NightEdit.drawCat(g, 88, 52, '');
-      box(80, 57, 15, 3, '#dd2950');
-      box(89, 57, 2, 3, butter);
+      NightEdit.drawCat(g, 88, 52, 'kitten');
       for (const x of [40, 80]) {
         box(x, 61, 23, 9, '#ffdb95');
         for (let i = 0; i < (x === 40 ? 5 : 3); i++) box(x + 2 + i * (x === 40 ? 4 : 7), 64, 3, x === 40 ? 1 : 3, '#a35542');
@@ -390,5 +388,5 @@ NightEdit.storyArt = (() => {
     }
   }
 
-  return { room, plate, memory, decorate, fitting };
+  return { room, plate, memory, decorate, fitting, shelves };
 })();

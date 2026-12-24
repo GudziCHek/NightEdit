@@ -2,6 +2,10 @@
 
 NightEdit.view = (() => {
   const paths={
+    home:'M2 11 12 3 22 11 M5 9v12h5v-6h4v6h5V9',
+    dice:'M12 2 2 7v10l10 5 10-5V7ZM2 7l10 5 10-5M12 12v10M12 7h.1M6 12h.1M9 16h.1M18 13h.1M16 17h.1',
+    drawer:'M2 3h20v18H2zM2 12h20M10 7h4M10 16h4',
+    info:'M2 12a10 10 0 1 1 20 0 10 10 0 0 1-20 0M10 11h2v6m-2 0h4m-2-10v.4',
     book:'M12 6C8 3 5 3 2 4v15c3-1 6-1 10 2 4-3 7-3 10-2V4c-3-1-6-1-10 2Zm0 0v15',
     books:'M3 4h4v16H3z M9 4h4v16H9z M15 6l4-1 3 14-4 1z M4 8h2m4 8h2',
     seal:'M7 16 6 22l6-3 6 3-1-6 M5 10a7 7 0 1 1 14 0 7 7 0 1 1-14 0ZM12 6v8M8 10h8',
@@ -64,10 +68,25 @@ NightEdit.view = (() => {
     panel.querySelector('.feature').replaceChildren(picture.cloneNode(true));
     if(picture.tagName === 'CANVAS') panel.querySelector('canvas').getContext('2d').drawImage(picture,0,0);
     panel.querySelector('h2').textContent = title;
-    panel.querySelector('p').textContent = description;
+    panel.querySelector('p').replaceChildren(description);
     panel.querySelector('em').textContent = quote;
     panel.showModal();
     panel.scrollTop = 0;
+  }
+  function markGlyph(id) {
+    const glyph=el('canvas');
+    glyph.width=glyph.height=9;
+    NightEdit.drawMark(glyph.getContext('2d'),5,5,id);
+    return glyph;
+  }
+  function markDetails({mark,quick}) {
+    const [name, detail, color]=NightEdit.enemies.marks[mark];
+    const row=el('span','mark-description');
+    const title=el('strong','withpic');
+    title.style.color=color;
+    title.append(markGlyph(mark),name);
+    row.append(title,detail+(mark==='rush' && quick ? ' Сейчас быстрый ход.' : ''));
+    return row;
   }
   function mount(root) {
     const q = selector => root.querySelector(selector);
@@ -133,5 +152,5 @@ NightEdit.view = (() => {
       Math.abs(field.left + field.right - frame.left - frame.right) < 2 &&
       Math.abs(field.top + field.bottom - frame.top - frame.bottom) < 2;
   }
-  return {el,icon,sprite,corners,info,mount};
+  return {el,icon,sprite,corners,info,mount,markGlyph,markDetails};
 })();
