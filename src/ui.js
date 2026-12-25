@@ -157,7 +157,10 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
           notes.push(shot.boosted.has(i) ? 'Месть ×2' : 'Шаг ×2');
         }
       });
-      if (notes.length && preview.clipped == null) hint = notes.join(' · ');
+      if (notes.length && preview.clipped == null) hint = [...new Set(notes)].map(label => {
+        const n = notes.filter(text => text === label).length;
+        return n > 1 ? label+' ('+n+')' : label;
+      }).join(' · ');
     }
     const lost = shot ? Math.min(preview.hp,shot.drops-shot.saved) : 0;
     const status = !shot ? hint : lost ? 'Потеря слов · '+lost : preview.wax ? 'Печать спасёт слово' : 'Слова в безопасности';
@@ -303,12 +306,20 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
       const marked = s.foes.filter(f => f.mark);
       if (marked.length) {
         const key = el('button', 'mark-key');
+        const signs = [...new Set(marked.map(f => f.mark))];
         key.setAttribute('aria-label','Пометки на поле. ' + marked.map(f => NightEdit.enemies.marks[f.mark][0]).join(', '));
-        for (const foe of marked) key.append(NightEdit.view.markGlyph(foe.mark));
-        key.append('?');
+        for (const sign of signs) key.append(NightEdit.view.markGlyph(sign));
+        key.append(marked.length+' ?');
         key.onclick = () => {
           const descriptions=document.createDocumentFragment();
-          descriptions.append(...marked.map(NightEdit.view.markDetails));
+          for (const mark of signs) {
+            const group = marked.filter(f => f.mark === mark);
+            const row = NightEdit.view.markDetails({mark,quick:group.some(f => f.quick)});
+            const names = group.map(f => NightEdit.bestiary.entries[f.guard?'guard':f.kind].name);
+            const label = names[0]===names[1] ? names[0]+' ×2' : names.join(', ');
+            row.querySelector('strong').append(' · '+label);
+            descriptions.append(row);
+          }
           info(icon('stars',42), 'Кляксы с пометкой', descriptions,
             'Двойные стрелки под целью предупреждают о двух шагах. Ластик стирает только обычные кляксы.');
         };

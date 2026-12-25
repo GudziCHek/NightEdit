@@ -12,8 +12,8 @@ NightEdit.drafts = (() => {
       text:'Попади в Бомбу. Взрыв достанет соседей и подожжёт другую Бомбу. Поймай все четыре цели!' },
     { id:'guard', title:'За щитом', foes:[{ ...blob(224,90), guard:true }], angle:0, hint:16,
       text:'Щит держит прямой удар. Отрази луч от потолка так, чтобы золотой отрезок прошёл через щит.' },
-    { id:'item', title:'Свеча забвения', foes:[blob(160,62),blob(128,146)], inventory:['candle',null], hint:0,
-      text:'Клякса у черты сотрёт слово! Выбери Свечу и выстрели в верхнюю кляксу. На один ход все замрут.' },
+    { id:'item', title:'Свеча забвения', foes:[blob(160,62),blob(128,146)], inventory:['candle',null], angle:16.5, hint:0,
+      text:'Выбери Свечу забвения в сумке. Она остановит кляксы на один ход.' },
     { id:'power', title:'Два пера', foes:[blob(96,62),blob(224,62)], angle:0, hint:31,
       text:'Выбери усиление. В забеге оно останется до конца правки. Посмотри, как изменится луч.' },
     { id:'final', title:'Три слова', foes:[blob(96,62),blob(128,62,'bomb'),blob(128,90),{...blob(224,62),guard:true},blob(192,90)],angle:-6,
@@ -35,13 +35,35 @@ NightEdit.drafts = (() => {
   return { lessons, ready };
 })();
 
-NightEdit.createLessons = function createLessons(root, session, finish, shelf) {
+NightEdit.createLessons = function createLessons(root, session, finish, shelf, audio) {
   const { lessons, ready } = NightEdit.drafts;
   const { el, sprite, icon } = NightEdit.view;
   const { game } = NightEdit;
   const room = root.querySelector('.workshop');
   const q = key => room.querySelector(key);
-  // Копируем только разметку прицела. Привязка событий у двух полей независимая.
+  // Управление и ячейки совпадают с забегом, события и состояние независимы.
+  const slots = ['.slot-one','.slot-two'].map(key => root.querySelector('.book '+key).cloneNode(false));
+  const pack = NightEdit.packSlots(slots);
+  q('.draft-slots').append(...slots);
+  slots[0].onclick = candle;
+  q('.lesson-sound').title = 'Настройки звука';
+  const step = q('.lesson-step'), forecast = q('.draft-forecast');
+  const words = q('.draft-words');
+  function wordBar() {
+    const pieces = [];
+    for (let i=0; i<3; i++) pieces.push(el('span','piece'+(i>=state.hp?' missing':''),i>=state.hp?'×':'···'));
+    words.replaceChildren(...pieces,el('b','',state.hp+'/3'));
+    words.setAttribute('aria-label','Сохранено слов · '+state.hp+' из 3');
+  }
+  function gear() {
+    pack.refresh(state);
+    const power = q('.draft-power');
+    power.replaceChildren();
+    for (const id of state.perks) power.append(sprite('power',id,28),NightEdit.content.powers[id][0]);
+    if (!state.perks.length) power.textContent='—';
+    room.toggleAttribute('data-power', !!state.perks.length);
+    wordBar();
+  }
   const tools = root.querySelector('.book .controls').cloneNode(true);
   q('.practice-tools').append(tools);
   const slider = q('input');
@@ -59,7 +81,7 @@ NightEdit.createLessons = function createLessons(root, session, finish, shelf) {
     cancel:() => { if (choice) candle(); },
   });
   function focus() {
-    (choices.querySelector('button') || slider).focus({preventScroll:true});
+    (slots[0].classList.contains('beckon') ? slots[0] : choices.querySelector('button') || slider).focus({preventScroll:true});
   }
   hintButton.onclick=() => {
     const angle=state.round ? Math.round(Math.atan2(state.foes[0].x-160,168-state.foes[0].y)*180/Math.PI)
@@ -74,17 +96,28 @@ NightEdit.createLessons = function createLessons(root, session, finish, shelf) {
     q('.scaleline').style.setProperty('--pos',(62+state.angle)*100/124+'%');
     const allowed=ready(state,aim);
     fire.disabled=!allowed;
-    const hint = state.practice==='item' && choice ? 'Свеча выбрана. Попади в верхнюю кляксу.' : message;
+    const needItem = state.practice==='item' && !state.round;
+    slots[0].classList.toggle('beckon', needItem && !choice);
+    slots[0].setAttribute('aria-pressed',String(!!choice));
+    step.textContent = state.practice==='item'
+      ? 'Шаг '+(state.round ? 3 : choice ? 2 : 1)+' из 3' : 'Задание';
+    const hint = needItem && choice ? 'Свеча выбрана. Попади в верхнюю кляксу.' : message;
+    const plan = game.beginShot({...state, inventory:state.inventory.slice()},aim);
+    const loss = plan ? Math.min(state.hp, plan.drops - plan.saved) : 0;
+    forecast.querySelector('div').textContent = 'В прицеле · '+aim.n+' из '+state.foes.length;
+    forecast.querySelector('b').textContent = choice ? 'Кляксы замрут' : loss ? 'Под угрозой · '+loss+' из 3' : 'Слова в безопасности';
+    forecast.classList.toggle('at-risk', loss>0);
     const feedback = allowed && state.practice!=='final' ? 'Цель в прицеле. Нажми «Выстрел».' : hint;
     if (note.textContent!==feedback) note.textContent=feedback;
     slider.setAttribute('aria-valuetext',state.angle+'°. В прицеле '+aim.n+' из '+state.foes.length);
     paper.drawAim(state,aim);
   }
   function candle() {
-    if (!live()) return;
+    if (!live() || input.dragging() || state.inventory[0]!=='candle') return;
+    audio.ui('select');
     choice=choice?null:{id:'candle',slot:0};
-    choices.firstChild.setAttribute('aria-pressed',String(!!choice));
     aimAt(state.angle);
+    if (choice) slider.focus({preventScroll:true});
   }
   function option(picture, name, click) {
     const button=el('button','outline');
@@ -96,28 +129,34 @@ NightEdit.createLessons = function createLessons(root, session, finish, shelf) {
   function start(n) {
     cancelAnimationFrame(animation);
     input.reset();
+    audio.cancel('practice');
     index=n;
     const spec=lessons[n];
     state=session.practice(spec);
+    audio.sync(state);
+    gear();
+    forecast.hidden=false;
     choice=null;
     message=spec.text;
-    q('.lesson-count').textContent='Урок '+(n+1)+' из '+lessons.length;
+    q('.lesson-count').textContent='Урок '+(n+1)+'/'+lessons.length;
     hintButton.hidden=spec.hint===undefined;
     hintButton.textContent='Подсказка';
-    q('h3').replaceChildren(icon('moon'),spec.title);
-    q('.lesson-icon').replaceChildren(icon(spec.id==='final'?'stars':'cross',38));
+    q('.practice-title h3').replaceChildren(icon('moon'),spec.title);
+
     NightEdit.desk.paint(q('.little-one'),0,{child:true,step:1});
     room.hidden=false;
     choices.replaceChildren();
     next.hidden=true;
     tools.inert=false;
-    if (spec.id==='item') option(sprite('item','candle'),'Свеча',candle).setAttribute('aria-pressed','false');
+
     if (spec.id==='power') {
       for (const id of [NightEdit.perk.MIRROR, NightEdit.perk.WIDE]) {
         const [name, detail]=NightEdit.content.powers[id];
         const pick=option(sprite('power',id),name,() => {
           state.perks.push(id);
           state.powerFloors.push(1);
+          audio.ui('reward');
+          gear();
           choices.replaceChildren();
           message=id===NightEdit.perk.MIRROR ? detail : 'Луч стал шире. Зацепи им кляксу.';
           aimAt(state.angle);
@@ -132,6 +171,7 @@ NightEdit.createLessons = function createLessons(root, session, finish, shelf) {
 
   function result(shot) {
     game.finishShot(state,shot);
+    gear();
     if (shot.used) {
       choice=null;
       choices.replaceChildren();
@@ -147,7 +187,10 @@ NightEdit.createLessons = function createLessons(root, session, finish, shelf) {
       return;
     }
     paper.drawIdle(state);
-    q('.lesson-icon').replaceChildren(icon(state.hp?'stars':'again',38));
+    step.textContent=state.hp ? 'Готово!' : 'Попробуй ещё';
+    forecast.hidden=true;
+    audio.ui(state.hp ? 'reward' : 'loss');
+
     note.textContent=state.hp ? [
       'Есть! Клякса растаяла, а строчка уцелела.',
       'Луч умеет возвращаться. Стены и потолок помогут достать дальние цели.',
@@ -166,10 +209,12 @@ NightEdit.createLessons = function createLessons(root, session, finish, shelf) {
     const shot=game.beginShot(state,aim);
     if(!shot) return;
     tools.inert=true;
+    slots[0].disabled=true;
+    const length=Math.max(aim.length,shot.lastEffect);
+    audio.schedule(NightEdit.cues.shot(state,aim,shot,570*aim.length/length,570,250,NightEdit.reduced()),'practice');
     hintButton.hidden=true;
     if(NightEdit.reduced()) return result(shot);
     const startTime=performance.now();
-    const length=Math.max(aim.length,shot.lastEffect);
     function tick(now) {
       const dt=now-startTime;
       if(dt>820) return result(shot);
@@ -181,6 +226,7 @@ NightEdit.createLessons = function createLessons(root, session, finish, shelf) {
   function close() {
     cancelAnimationFrame(animation);
     input.reset();
+    audio.cancel('practice');
     room.hidden=true;
   }
   next.onclick=() => {

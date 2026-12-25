@@ -46,7 +46,7 @@ NightEdit.start = function start() {
   });
 
   function canAim() {
-    return session.screen === 'run' && !cinema && state?.phase === 'aim' && !root.querySelector('dialog[open]');
+    return session.screen === 'run' && !foyer.busy() && !cinema && state?.phase === 'aim' && !root.querySelector('dialog[open]');
   }
 
   function save() {
@@ -163,9 +163,13 @@ NightEdit.start = function start() {
     input.reset();
     audio.cancel('shot');
     const hard = context().phase === 'end' ? profile.hard() : state.hard;
-    state = session.start({ run:context().run + 1, hard, letter:NightEdit.content.sequence[i] });
-    show(true);
-    save();
+    const enter = () => {
+      state = session.start({ run:context().run + 1, hard, letter:NightEdit.content.sequence[i] });
+      show(true);
+      save();
+    };
+    if (session.screen==='menu') foyer.launch(enter);
+    else enter();
   }
 
   function nextLetter(hard) {
@@ -200,9 +204,13 @@ NightEdit.start = function start() {
     }
     audio.cancel('shot');
     input.reset();
-    state = session.play(fresh);
-    show(true);
-    save();
+    const enter = () => {
+      state = session.play(fresh);
+      show(true);
+      save();
+    };
+    if (session.screen==='menu') foyer.launch(enter);
+    else enter();
   }
 
   function acceptLoss() {
@@ -445,7 +453,7 @@ NightEdit.start = function start() {
   if (state) show();
   else home();
   widget.subscribe(data => {
-    if (cinema || session.screen === 'lesson' || state?.phase === 'flow' || input.dragging() || root.querySelector('dialog[open]')) return;
+    if (cinema || foyer.busy() || session.screen === 'lesson' || state?.phase === 'flow' || input.dragging() || root.querySelector('dialog[open]')) return;
     const next = widget.read(data);
     if (next && JSON.stringify(state) !== JSON.stringify(next)) {
       state = session.play(next);

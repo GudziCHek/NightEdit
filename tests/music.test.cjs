@@ -74,9 +74,9 @@ function readMidi(file) {
   return result;
 }
 
-test('Все шесть MIDI совпадают с партитурой игры, у каждого инструмента своя дорожка', () => {
+test('Все восемь MIDI совпадают с партитурой игры, у каждого инструмента своя дорожка', () => {
   const exportScore = readScore();
-  assert.equal(Object.keys(songs).length, 6);
+  assert.equal(Object.keys(songs).length, 8);
   for (const song of Object.values(songs)) {
     const bytes = midi(exportScore.songs[song.id], exportScore.parts);
     const result = readMidi(bytes);
@@ -193,4 +193,17 @@ test('Подстановка записи, ответ после смены фа
     N.musicFiles = old;
     player.pause(true);
   }
+});
+
+test('Меню и уроки звучат отдельно. После 12 писем в меню вступает шкатулка',()=>{
+  assert.equal(N.audioSettings.song({phase:'menu'}),'menu');
+  assert.equal(N.audioSettings.song({practice:'item',phase:'end'}),'lesson');
+  assert.equal(N.audioSettings.song({phase:'aim'}),'library');
+  const {menu,lesson}=songs;
+  assert.ok(menu.loop && lesson.loop);
+  const answer=menu.notes.filter(n=>n.layer===1);
+  assert.ok(answer.length>8);
+  assert.deepEqual(answer.map(n=>[n.at-32,n.pitch]),lesson.notes.filter(n=>n.part==='box' && n.at<16).map(n=>[n.at,n.pitch]));
+  const pair=[0,1].map(page=>create({...menu,notes:menu.notes.filter(n=>n.at>=32).map(n=>({...n,at:n.at-32}))},{page}).next(rate));
+  assert.notDeepEqual(pair[0][0],pair[1][0]);
 });

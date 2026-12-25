@@ -44,20 +44,25 @@ test('Прямой выстрел и отражение в одну точку �
   assert.equal(final.phase,'end');
 });
 
-test('Пометки есть только на втором и третьем листах Хардкора. Сид задаёт их однозначно', () => {
-  const found = new Set();
+test('Чемпионы на трёх листах Хардкора. Сид задаёт их однозначно', () => {
+  const found = new Set(), kinds = new Set(), amounts = new Set();
   for (const [page,path] of [[0,''],[1,'0'],[1,'1'],[2,'00'],[2,'11']]) {
-    for (let i=0; i<100; i++) {
+    for (let i=0; i<1000; i++) {
       const seed=i*1001001;
-      const marked=pages.layout(seed,page,path,true).filter(f=>f.mark);
-      assert.deepEqual(pages.layout(seed,page,path,true).filter(f=>f.mark),marked);
-      assert.equal(marked.length,page);
-      assert.equal(new Set(marked.map(f=>f.mark)).size,page);
+      const all=pages.layout(seed,page,path,true);
+      const marked=all.filter(f=>f.mark);
+      assert.deepEqual(pages.layout(seed,page,path,true),all);
+      assert.equal(marked.length,N.threat.quota(page,i));
+      assert.ok([[1],[2,3],[4,5,6,7,8,9]][page].includes(marked.length));
+      amounts.add(marked.length);
+      assert.equal(new Set(marked.map(f=>f.mark)).size,Math.min(5,marked.length));
       assert.ok(!pages.layout(seed,page,path).some(f=>f.mark));
+      if(page===2) assert.ok(all.some(f=>!f.mark && !f.guard && f.kind==='plain' && f.y<118));
       for (const f of marked) {
         found.add(f.mark);
-        assert.equal(f.kind,'plain');
-        assert.equal(f.guard,false);
+        kinds.add(f.guard?'guard':f.kind);
+        assert.ok(marked.filter(other=>other.mark===f.mark).length<=2);
+        assert.ok(enemies.accepts(f,f.mark));
         assert.equal(N.itemUse.erasable(f),false);
         if (f.mark === 'lasting' || f.mark === 'rush') assert.ok(f.y<=90);
         if (f.mark === 'mirror') assert.ok(Math.abs(f.x-160)<=(168-f.y)*1.8);
@@ -65,6 +70,8 @@ test('Пометки есть только на втором и третьем �
     }
   }
   assert.deepEqual(found,new Set(['mirror','lasting','rush','grudge','scribe']));
+  assert.deepEqual(kinds,new Set(['plain','guard','swift','bomb','healer','split']));
+  assert.deepEqual(amounts,new Set([1,2,3,4,5,6,7,8,9]));
   assert.ok(!duel(42,[],[null,null],true).foes.some(f=>f.mark));
 });
 
@@ -153,7 +160,7 @@ test('Целитель обходит пометки. Непомеченные �
   assert.equal(shot.remaining[2].guard,true);
   const old=stamped(blob(160,62));
   assert.deepEqual(readSave(old).foes,old.foes);
-  for (const extra of [{guard:true},{kind:'swift'},{mark:'unknown'},{mark:'lasting'},{quick:'yes'}]) {
+  for (const extra of [{guard:true,mark:'mirror'},{kind:'swift'},{kind:'small'},{kind:'split',mark:'scribe'},{mark:'unknown'},{mark:'lasting'},{quick:'yes'}]) {
     assert.equal(readSave(stamped({...f,...extra})),null);
   }
   const ordinary=stamped(f);
@@ -161,5 +168,76 @@ test('Целитель обходит пометки. Непомеченные �
   assert.equal(readSave(ordinary),null);
   const first=game.start(0,0,123,true);
   first.foes=[f];
-  assert.equal(readSave(first),null);
+  assert.deepEqual(readSave(first).foes,first.foes);
+});
+
+test('У Несмываемой Бомбы первый залп снимает кольцо, второй поджигает фитиль', () => {
+  const bomb = {...blob(160,34,'lasting'),kind:'bomb',hp:2};
+  const s=stamped(bomb,blob(192,34));
+  s.perks=[];
+  const aim=game.aimAt(s,0), first=game.beginShot(s,aim);
+  assert.equal(first.explosions,0);
+  const cues=N.cues.shot(s,aim,first,520,520,250,false);
+  assert.ok(!cues.some(c=>c.id==='bomb'));
+  game.finishShot(s,first);
+  assert.equal(s.foes.length,2);
+  assert.equal(s.foes[0].hp,1);
+  assert.equal(fire(s,0).explosions,1);
+  assert.equal(s.foes.length,0);
+});
+
+test('Зеркальный Двойник оставляет две обычные Капли. Целитель с пером оставляет одну', () => {
+  const s=stamped({...blob(160,62,'mirror'),kind:'split'});
+  const split=fire(s,0);
+  assert.equal(split.births.length,2);
+  assert.ok(s.foes.every(f=>f.kind==='small' && !f.mark && !f.quick && !f.guard));
+  assert.ok(readSave(s));
+  const healer=stamped({...blob(160,62,'scribe'),kind:'healer'});
+  healer.path='11';
+  assert.ok(fire(healer,0).restored);
+  assert.equal(healer.foes.length,1);
+  assert.equal(healer.foes[0].kind,'small');
+  assert.equal(healer.foes[0].mark,undefined);
+});
+
+test('Девять Чемпионов переживают сохранение, выстрел и откат Часами', () => {
+  const s=game.start(1,0,358229018,true);
+  s.path='';
+  s.branches=2;
+  for (const [angles,power,room] of [
+    [[-58,-46,-62],perk.MIRROR,1],
+    [[-62,-29,-46,-62],perk.PIERCE,0],
+  ]) {
+    for (const angle of angles) fire(s,angle);
+    assert.ok(N.inventory.offer(s,power));
+    N.inventory.take(s,null);
+    N.inventory.enterRoom(s,room);
+    assert.ok(readSave(s));
+  }
+  assert.equal(s.path,'10');
+  assert.equal(s.foes.filter(f=>f.mark).length,9);
+  s.inventory=['clock',null];
+  const before=structuredClone(s.foes);
+  assert.ok(readSave(s));
+  fire(s,36);
+  const restored=readSave(s);
+  assert.ok(restored);
+  assert.ok(N.history.rewind(restored,0));
+  assert.deepEqual(restored.foes,before);
+  assert.ok(readSave(restored));
+  for (const angle of [-62,-9.5,-18.5]) fire(restored,angle);
+  assert.equal(restored.phase,'loot');
+  assert.equal(restored.hp,3);
+});
+
+test('Спешащая броня, Злопамятная Стрела и две мести не дают больше двух шагов', () => {
+  const guard = {...blob(128,62,'rush'),guard:true,quick:true};
+  const swift = {...blob(96,62,'grudge'),kind:'swift'};
+  const s=stamped(guard,swift,blob(96,90),blob(128,90,'grudge'));
+  assert.ok(readSave(s));
+  const plan=enemies.planTurn(s.foes,[Infinity,1,Infinity,1],false);
+  assert.equal(plan.steps[0],2);
+  assert.equal(plan.steps[2],2);
+  assert.equal(plan.remaining[0].guard,true);
+  assert.equal(plan.remaining[0].quick,false);
 });

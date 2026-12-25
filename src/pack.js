@@ -1,37 +1,8 @@
 'use strict';
 
-NightEdit.createPack = function createPack(q, actions) {
+// Сумка урока и сумка забега используют одни и те же ячейки.
+NightEdit.packSlots = function packSlots(slots) {
   const { catalog, tiers } = NightEdit.items;
-  const slots = [q('.slot-one'), q('.slot-two')];
-  const guide = q('.guide');
-  const feedback = q('.feedback');
-  const cancel = q('.cancel-item');
-  const change = q('.retarget');
-  const confirm = q('.clock-panel');
-  let clockSlot, timeout;
-  const info = q('.pack-info');
-  function explain(text) {
-    message(text);
-    info.classList.add('notice');
-    timeout = setTimeout(() => message(), 3400);
-  }
-
-  function message(text = '', active = false, changeable = false) {
-    guide.hidden = !!text;
-    clearTimeout(timeout);
-    info.classList.remove('notice');
-    info.classList.toggle('using', active);
-    if (feedback.textContent !== text) {
-      feedback.textContent = text;
-      feedback.scrollTop = 0;
-      if (text && !NightEdit.reduced()) {
-        feedback.animate?.([{ opacity: .25 }, { opacity: 1 }], 160);
-      }
-    }
-    cancel.hidden = !active;
-    change.hidden = !changeable;
-  }
-
   function decorate(button, id) {
     const item = catalog[id];
     const icon = document.createElement('canvas');
@@ -72,6 +43,43 @@ NightEdit.createPack = function createPack(q, actions) {
       button.setAttribute('aria-label', (i + 1) + '. ' + button.title);
     });
   }
+
+  return { decorate, refresh };
+};
+
+NightEdit.createPack = function createPack(q, actions) {
+  const { catalog } = NightEdit.items;
+  const slots = [q('.slot-one'), q('.slot-two')];
+  const guide = q('.guide');
+  const feedback = q('.feedback');
+  const cancel = q('.cancel-item');
+  const change = q('.retarget');
+  const confirm = q('.clock-panel');
+  let clockSlot, timeout;
+  const info = q('.pack-info');
+  function explain(text) {
+    message(text);
+    info.classList.add('notice');
+    timeout = setTimeout(() => message(), 3400);
+  }
+
+  function message(text = '', active = false, changeable = false) {
+    guide.hidden = !!text;
+    clearTimeout(timeout);
+    info.classList.remove('notice');
+    info.classList.toggle('using', active);
+    if (feedback.textContent !== text) {
+      feedback.textContent = text;
+      feedback.scrollTop = 0;
+      if (text && !NightEdit.reduced()) {
+        feedback.animate?.([{ opacity: .25 }, { opacity: 1 }], 160);
+      }
+    }
+    cancel.hidden = !active;
+    change.hidden = !changeable;
+  }
+
+  const { decorate, refresh } = NightEdit.packSlots(slots);
 
   function select(item, targeting = false) {
     slots.forEach((button, i) => button.setAttribute('aria-pressed', String(i === item?.slot)));

@@ -43,20 +43,22 @@ NightEdit.createFoyer = function createFoyer(root, actions) {
     { text:'В кончике пера теплится свет. Пока уцелело хоть одно слово, письмо можно спасти.', button:'Начать правку', pen:true },
   ];
 
-  let frame = {}, story, pos, onDone, raf, timer, transitioning=false;
+  let frame = {}, story, pos, onDone, raf, timer, transitioning=false, dotTimer;
   let previousTime=-1000, sceneStart=0;
-  const lessons = NightEdit.createLessons(root,session,() => tell(ending,open),curriculum);
+  const lessons = NightEdit.createLessons(root,session,() => tell(ending,open),curriculum,audio);
   function paint(time) {
     const t=NightEdit.reduced()?0:time/1000;
     if (!hall.hidden) NightEdit.desk.paint(lamp,t,frame,profile.equipped.cat,chronicles.complete());
     if (!tale.hidden) {
       const elapsed=NightEdit.reduced()?3000:time-sceneStart;
+      frame.elapsed=elapsed;
       if(story===ending && pos===1) frame.pull=Number(elapsed>390)+Number(elapsed>920);
       if(story===ending && pos===3) frame.fade=Math.min(1,elapsed/440);
       NightEdit.desk.paint(picture,t,frame,profile.equipped.cat,false);
     }
   }
   function redraw() {
+    if(transitioning) return;
     cancelAnimationFrame(raf);
     if(foyer.hidden || (hall.hidden && tale.hidden)) return;
     paint(performance.now());
@@ -72,12 +74,11 @@ NightEdit.createFoyer = function createFoyer(root, actions) {
   }
   function close() {
     if(foyer.hidden) return;
+    audio.cancel('tale');
     cancelAnimationFrame(raf);
-    clearTimeout(timer);
+    clearTimeout(dotTimer);
     lessons.close();
     dialog.close();
-    transitioning=false;
-    q('.front-copy').inert=false;
     foyer.hidden=true;
     book.hidden=false;
   }
@@ -94,14 +95,19 @@ NightEdit.createFoyer = function createFoyer(root, actions) {
     q('.begin span').textContent=state().phase==='end'?'Начать правку':'Продолжить';
     q('.by-code').disabled=!['aim','end'].includes(state().phase);
     lamp.setAttribute('aria-label','За столом дремлет Котик. '+(chronicles.complete()?'На втором стуле красный шарфик.':'Рядом пустой стул.'));
-    audio.sync({phase:'aim',page:0,run:state().run});
+    audio.sync({phase:'menu',page:Number(chronicles.complete()),run:state().run});
     redraw();
     q(invite?'.teach':'.begin').focus({preventScroll:true});
   }
   function visited() { prefs.visited=true; remember(); }
 
   function displayPage() {
+    clearTimeout(dotTimer);
     const row=story[pos];
+    audio.cancel('tale');
+    const effects = story===intro ? ['creak','page','page','pop','seal']
+      : story===ending ? ['tap','creak','page','pages'] : ['page','candle'];
+    audio.schedule([{id:effects[pos],gain:.48}],'tale');
     const child=story!==intro;
     sceneStart=performance.now();
     frame={child,step:pos+(story===ending?2:0),night:row.night,pen:row.pen,dream:row.dream};
@@ -113,6 +119,7 @@ NightEdit.createFoyer = function createFoyer(root, actions) {
       touch.dataset.target=row.spot;
       touch.setAttribute('aria-label',row.button);
     }
+    if(!NightEdit.reduced()) picture.animate?.([{opacity:.42},{opacity:1}],{duration:280});
     next.focus({preventScroll:true});
     redraw();
   }
@@ -120,19 +127,31 @@ NightEdit.createFoyer = function createFoyer(root, actions) {
     lessons.close();
     hall.hidden=true;
     tale.hidden=false;
+    if(sequence!==intro) audio.sync({practice:true,page:0,run:0});
     story=sequence;
     pos=0;
     onDone=done;
     displayPage();
   }
-  function endTale() {
+  function endTale(skip=true) {
+    if (tale.hidden || transitioning) return;
+    clearTimeout(dotTimer);
+    audio.cancel('tale');
     tale.hidden=true;
     cancelAnimationFrame(raf);
-    onDone();
+    onDone(skip);
   }
-  q('.tale-skip').onclick=endTale;
+  q('.tale-skip').onclick=() => endTale();
   next.onclick=touch.onclick=() => {
-    if(++pos===story.length) return endTale();
+    if (tale.hidden || transitioning) return;
+    if (story===ending && pos===0 && !frame.dotted && !NightEdit.reduced()) {
+      frame.dotted=true;
+      audio.ui('select');
+      paint(performance.now());
+      dotTimer=setTimeout(()=>next.click(),520);
+      return;
+    }
+    if(++pos===story.length) return endTale(false);
     displayPage();
   };
   function lesson(n) {
@@ -144,32 +163,80 @@ NightEdit.createFoyer = function createFoyer(root, actions) {
     visited();
     tell(prologue,() => lesson(0));
   }
-  function wake() {
-    if (NightEdit.reduced()) return actions.start();
-    cancelAnimationFrame(raf);
+  const curtain=q('.turning'), skip=q('.turning-skip'), loading=q('.turning-load');
+  const veil=q('.turning-veil');
+  function launch(enter=actions.start,fromPage=false) {
+    if (transitioning) return;
+    if (NightEdit.reduced()) return enter();
     transitioning=true;
+    const art=NightEdit.portraits.prepare(profile.equipped.cat);
+    let ready=art.ready, committed=false, revealTime;
+    art.done.then(()=>{ready=true;});
+    cancelAnimationFrame(raf);
     const start=performance.now();
-    const copy=q('.front-copy');
-    copy.inert=true;
-    copy.animate?.([{opacity:1},{opacity:0}],{duration:480});
-    function tick() {
-      const age=performance.now()-start;
-      if(age>=470) {
-        copy.inert=false;
-        actions.start();
-        return;
-      }
-      frame={rising:Math.min(1,age/240),turn:Math.max(0,(age-240)/230)};
-      paint(performance.now());
-      timer=setTimeout(tick,34);
+    const ease=x=>{x=NightEdit.clamp(x,0,1);return x*x*(3-2*x);};
+    foyer.inert=true;
+    if (fromPage) {
+      // Продолжаем последний кадр вступления. Котик уже проснулся.
+      tale.hidden=false;
+      frame={step:4,pen:true};
     }
-    tick();
+    curtain.hidden=loading.hidden=false;
+    veil.style.opacity=loading.style.opacity='0';
+    skip.hidden=false;
+    skip.focus({preventScroll:true});
+    audio.schedule([{id:'pages',at:1220,gain:.62}],'turning');
+    function commit() {
+      if(committed) return;
+      committed=true;
+      enter();
+      book.inert=true;
+    }
+    function finish() {
+      if(!transitioning) return;
+      cancelAnimationFrame(timer);
+      audio.cancel('turning');
+      commit();
+      curtain.hidden=true;
+      book.inert=foyer.inert=false;
+      transitioning=false;
+      q('.book .angle-slider').focus({preventScroll:true});
+    }
+    skip.onclick=finish;
+    function tick(now) {
+      const ms=now-start;
+      if(NightEdit.reduced()) return finish();
+      if(ms<2800) {
+        if(!fromPage) frame.rising=ease((ms-490)/710);
+        frame.turn=ease((ms-1200)/800);
+        paint(now);
+      }
+      if(ms>=2800 && !committed) {
+        NightEdit.desk.loading(q('.turning-load canvas'),(ms-2800)/1000);
+        if(ms>=4800 && (ready || ms>=7800)) {
+          revealTime=now;
+          commit();
+          skip.hidden=true;
+        }
+      }
+      const reveal=committed ? ease((now-revealTime)/930) : 0;
+      veil.style.opacity=String(ease((ms-2000)/800)*(1-reveal));
+      loading.style.opacity=String(ease((ms-2800)/350)*(1-reveal));
+      if(reveal>=1) return finish();
+      timer=requestAnimationFrame(tick);
+    }
+    timer=requestAnimationFrame(tick);
   }
   q('.begin').onclick=() => {
     if(transitioning) return;
     if(state().phase!=='end') return actions.resume();
-    if(prefs.intro) return wake();
-    tell(intro,() => { prefs.intro=true; remember(); actions.start(); });
+    if(prefs.intro) return launch();
+    tell(intro,skipped => {
+      prefs.intro=true;
+      remember();
+      if(skipped) actions.start();
+      else launch(actions.start,true);
+    });
   };
   q('.teach').onclick=teach;
   q('.skip-lesson').onclick=() => { visited(); open(); };
@@ -235,8 +302,16 @@ NightEdit.createFoyer = function createFoyer(root, actions) {
     });
   };
   root.addEventListener('keydown',e => {
+    if (e.key==='Escape' && transitioning) {
+      e.preventDefault();
+      skip.onclick();
+      return;
+    }
     if(e.key!=='Escape' || foyer.hidden || root.querySelector('dialog[open]') || transitioning) return;
-    if(!q('.workshop').hidden) curriculum();
+    if(!q('.workshop').hidden) {
+      if (q('.draft-slots [aria-pressed=true]')) return;
+      curriculum();
+    }
     else if(!tale.hidden) endTale();
     else if(!q('.welcome').hidden) q('.skip-lesson').click();
     else if(state().phase!=='end') actions.resume();
@@ -247,5 +322,5 @@ NightEdit.createFoyer = function createFoyer(root, actions) {
     redraw();
     if(dialog.open && list.querySelector('.motion-switch')) q('.preferences').click();
   });
-  return { open, close, redraw };
+  return { open, close, redraw, launch, busy:()=>transitioning };
 };

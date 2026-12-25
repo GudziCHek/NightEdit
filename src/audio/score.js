@@ -63,6 +63,71 @@ NightEdit.score = (() => {
     [[.5, 64, 1.5], [2.5, 73, .4, -10], [3, 76, .6, -6]],
   ];
 
+  // Ответ Котёнка. В уроках фразу ведёт шкатулка. После двенадцатого
+  // письма она отзывается в паузах рояля за пустым стулом (слой 1).
+  const answer = [
+    [[.5, 77, .44], [1, 72, .76, -6], [2, 74, 1.41, 4], [3.5, 69, .36, -8]],
+    [[0, 70, .83], [1.5, 74, .44], [2, 77, 1.5, 3]],
+    [[.5, 76, .64], [1.25, 77, .21, -11], [1.5, 79, .84], [2.75, 76, .9, -4]],
+    [[0, 74, 1.73], [2.5, 69, .44, -8], [3, 72, .65]],
+  ];
+  const menu = piece('menu', 'Пока горит свеча', 64, 'dbfcgbes' + 'dbcdfgba', true,
+    ({ bar, chord:c, put, phrase }) => {
+      put('bass', 0, c[0], bar % 4 === 3 ? 2.25 : 3.63, 48);
+      put('piano', .05, c[1], 1.74, 57);
+      put('piano', .14, c[2], 1.53, 44);
+      put('harp', 1.52, c[3], .71, 48);
+      if (bar % 4 !== 3) {
+        put('harp', 2.55, c[2]+12, .72, 39);
+        put('piano', 3.02, c[1], .64, 34);
+      }
+      if (bar < 8) {
+        phrase('piano', [
+          [[.46, 65, .71], [1.31, 69, .35, -7], [1.94, 76, 1.59]],
+          [[.08, 74, 1.78], [2.5, 70, .36, -9], [3, 69, .75]],
+          [[.48, 72, 1.14], [2.29, 65, .45, -6], [3, 67, .9]],
+          [[.1, 64, 1.75], [2.52, 60, .85, -9]],
+          [[0, 67, 1.55], [1.74, 70, .33], [2.52, 77, 1.28]],
+          [[.12, 74, .93], [1.24, 72, .6], [2.13, 70, 1.45]],
+          [[.2, 67, .77], [1, 70, .7, -6], [2, 74, 1.4]],
+          [[.43, 69, 2.34]],
+        ][bar], 72);
+      } else if (bar < 12) {
+        put('piano', 0, c[3], 2.13, 50);
+        for (const [at, pitch, duration, accent=0] of answer[bar-8])
+          put('box', at, pitch, duration, 52+accent, 1);
+      } else {
+        const notes = [[72,69],[70,67],[65,62],[64,61]][bar-12];
+        phrase('piano', [[.26,notes[0],1.61],[2,notes[1],1.17,-8]], 63);
+      }
+      if (bar === 3 || bar === 7 || bar === 14) put('bell', 2.02, c[4]+12, 1.57, 42);
+    });
+
+  const lesson = piece('lesson', 'Маленький хранитель', 88, 'dbcdgbcs' + 'fbcegbcA' + 'dbcdfbgs', true,
+    ({ bar, chord:c, put, phrase }) => {
+      const i=bar % 8;
+      put('pulse', 0, c[0]+12, .55, 62);
+      put('pulse', 2, c[1], .48, 49);
+      put('piano', .53, c[2], .84, 52);
+      put('piano', 2.56, c[3], .75, 43);
+      for (const t of i % 2 ? [1.48,3.48] : [1,1.52,3])
+        put('harp', t, t > 2 ? c[4] : c[1]+12, .42, t===1 ? 46 : 36);
+      if (bar < 8 || bar >= 16) {
+        if (i<4) phrase('box', answer[i], bar<8?65:60);
+        else if (i===7) put('box', .5, 69, 1.7, 53);
+        else phrase('box', [
+          [[0, 70, .9], [1.5, 74, .34], [2, 79, 1.25]],
+          [[.5, 77, .68], [1.5, 70, 1.03], [3, 74, .85]],
+          [[0, 72, .44], [.5, 76, .83], [2, 67, 1.5]],
+        ][i-4], 58);
+        if (bar>=16 && !(bar%2)) put('bell', 3.1, c[3]+24, .72, 32);
+      } else {
+        const p = [69,70,72,74,79,77,76,73][i];
+        phrase('piano', [[0,p,.8],[1.26,p+2,.28,-9],[1.8,p,1.4]], 69);
+        if (i%2) put('box', 3, c[4]+12, .62, 40);
+      }
+    });
+
   const library = piece('library', 'Под лампой хранителя', 72,
     'dbfcgdgA' + 'fccbgbes' + 'fcdbbceA' + 'dbfcgdgA' + 'bdgA', true,
     ({ bar, chord: c, put, phrase }) => {
@@ -161,6 +226,6 @@ NightEdit.score = (() => {
       if (!bar) phrase('piano', [[0, 69, 1.15], [1.5, 65, .83], [2.5, 64, 1.1, -6]], 70);
       else put('box', 0, 62, 2, 49);
     });
-  const songs = { library, binder_phase1: boss(false), binder_phase2: boss(true), binder_phase3: boss(true, true), victory, defeat };
+  const songs = { menu, lesson, library, binder_phase1: boss(false), binder_phase2: boss(true), binder_phase3: boss(true, true), victory, defeat };
   return { parts, songs };
 })();

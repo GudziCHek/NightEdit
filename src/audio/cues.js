@@ -49,7 +49,8 @@ NightEdit.cues = (() => {
       }
       if (Number.isFinite(at)) {
         if (plan.used === 'eraser' && aim.item.target.index === i) return;
-        const id = f.kind === 'binder' ? f.guard ? 'unlock' : 'wound'
+        const id = Number.isFinite(aim.wounds[i]) && f.mark === 'lasting' ? 'block'
+          : f.kind === 'binder' ? f.guard ? 'unlock' : 'wound'
           : f.kind === 'bomb' ? 'bomb' : f.kind === 'split' ? 'split' : f.guard ? 'break' : 'pop';
         add(id, ms(at), f.x, id === 'pop' ? .69 : 1);
       } else if (plan.steps[i] === 2) add('swift', moveAt, f.x);

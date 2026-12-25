@@ -123,7 +123,7 @@ NightEdit.view = (() => {
       if (mode !== 'd' && guide.parentElement !== holder) holder.prepend(guide);
       root.style.setProperty('--vw',pw+'px');
       root.style.setProperty('--vh',ph+'px');
-      book.style.transform='translate(-50%, -50%) scale('+Math.min(w/pw,h/ph)+')';
+      q('.workshop').style.transform=book.style.transform='translate(-50%, -50%) scale('+Math.min(w/pw,h/ph)+')';
     }
     resize();
     if(window.ResizeObserver) new ResizeObserver(resize).observe(mount);

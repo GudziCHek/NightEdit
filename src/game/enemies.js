@@ -14,6 +14,14 @@ NightEdit.enemies = (() => {
     mirror: ['Зеркальная', 'Нужен прямой луч до первого отскока или взрыв. Отражённый луч пройдёт насквозь.', '#eddfff'],
   };
 
+  // Совместимость одинакова при генерации, загрузке и откате хода.
+  function accepts(foe, mark) {
+    if (!Object.hasOwn(marks, mark) || !['plain','bomb','split','swift','healer'].includes(foe.kind)) return false;
+    if (foe.guard && (foe.kind !== 'plain' || mark === 'mirror')) return false;
+    if (foe.kind === 'swift' && mark === 'rush') return false;
+    return foe.kind !== 'split' || mark !== 'scribe';
+  }
+
   function distance(a, b) {
     return Math.hypot(a.x - b.x, a.y - b.y);
   }
@@ -145,7 +153,7 @@ NightEdit.enemies = (() => {
         }
         if (foe.kind === 'split') {
           for (const dx of [-offset, offset]) {
-            const child = { ...foe, kind: 'small', x: foe.x + dx, guard: false };
+            const child = { kind: 'small', x: foe.x + dx, y: foe.y, style: foe.style, guard: false };
             births.push({ child, dx, at: hits[i] });
             remaining.push(child);
           }
@@ -180,5 +188,5 @@ NightEdit.enemies = (() => {
     return perks.includes(NightEdit.perk.FIRE) ? radius * 1.5 : radius;
   }
 
-  return { marks, detonate, damage, planTurn, radius, blastRadius, delay, row, line };
+  return { marks, accepts, detonate, damage, planTurn, radius, blastRadius, delay, row, line };
 })();

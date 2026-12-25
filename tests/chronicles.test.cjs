@@ -158,7 +158,7 @@ test('Прогноз Нити учитывает иглу, Печать и по�
 function next(s, branch, follow = false) {
   const page = s.page;
   const [a, b, power] = [[-50, -45, perk.TRIPLE], [-57, -62, perk.PIERCE]][page];
-  const shots = s.hard && page === 1 ? (s.path[0] === '1' ? [61, -53.5, -57.5] : [61, -62, -61]) : [a,b];
+  const shots = s.hard && page === 1 ? (s.path[0] === '1' ? [-56.5, 56.5, -61.5] : [-62, -62]) : [a,b];
   for (const angle of shots) fire(s,angle);
   assert.equal(s.phase, 'pick');
   assert.ok(inventory.offer(s, power));
@@ -272,7 +272,7 @@ for (const hard of [false, true]) {
       const foes = structuredClone(s.foes);
       assert.equal(pages.room(s).id, path[1] === '1' ? 'studio' : 'index');
       const first = path[1] === '1' ? -58 : 58;
-      const shots = hard ? [first, -51.5, -56.5] : [first, first < 0 ? -62 : -56.5];
+      const shots = hard ? (first<0 ? [-53, -13, 47, -62] : [53, 12.5, -43.5]) : [first, first < 0 ? -62 : -56.5];
       for (const a of shots) fire(s, a);
       assert.equal(s.phase, 'loot');
       inventory.take(s, null);

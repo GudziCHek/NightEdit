@@ -41,9 +41,9 @@ for (const [page,alt] of [[0,false],[1,false],[1,true],[2,false],[2,true]]) {
       if (!build) assert.deepEqual(pages.layout(seed, page, branch, true), foes);
       assert.ok(threat.value(foes) >= min && threat.value(foes) <= max);
       const champions = foes.filter(f => f.mark);
-      assert.equal(champions.length, page);
-      assert.equal(new Set(champions.map(f => f.mark)).size, page);
-      assert.ok(champions.every(f => f.kind === 'plain' && !f.guard && N.enemies.marks[f.mark]));
+      assert.equal(champions.length, threat.quota(page,id));
+      assert.equal(new Set(champions.map(f => f.mark)).size, Math.min(5, champions.length));
+      assert.ok(champions.every(f => N.enemies.accepts(f, f.mark) && champions.filter(c => c.mark === f.mark).length <= 2));
       assert.equal(mark.replaceAll('.', '').length, foes.length);
       assert.ok(foes.filter(f => f.kind === 'swift').every(f => f.y <= 62));
       assert.equal(foes.filter(f => f.kind === 'healer').length, Number(page === 2));

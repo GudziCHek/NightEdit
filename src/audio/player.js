@@ -17,6 +17,8 @@ NightEdit.audioSettings = (() => {
   }
 
   function song(state) {
+    if (state.practice) return 'lesson';
+    if (state.phase === 'menu') return 'menu';
     if (state.phase === 'end') return state.hp ? 'victory' : 'defeat';
     if (!state.duel) return 'library';
     return 'binder_phase' + NightEdit.binder.phase(state.foes[0].hp, state.hard);
@@ -172,7 +174,13 @@ NightEdit.createAudio = function createAudio(root, storage) {
     mute.textContent = settings.muted ? 'Включить звук' : 'Выключить звук';
     pause.checked = settings.pause;
     q('.sound-unavailable').hidden = !failed;
-    const canvas = q('.speaker');
+    for (const canvas of root.querySelectorAll('.speaker')) {
+      canvas.closest('button').title = button.title;
+      paintSpeaker(canvas, off);
+    }
+  }
+
+  function paintSpeaker(canvas, off) {
     const g = canvas.getContext('2d');
     const { box, line, dot } = NightEdit.createPixels(g);
     const color = off ? '#bd9ca8' : '#ffcc79';
@@ -216,7 +224,8 @@ NightEdit.createAudio = function createAudio(root, storage) {
       else if (id !== 'music') ui('select');
     });
   }
-  button.addEventListener('click', () => dialog.showModal());
+  for (const opener of root.querySelectorAll('.sound-open,.lesson-sound'))
+    opener.addEventListener('click', () => dialog.showModal());
   q('.sound-close').addEventListener('click', () => dialog.close());
   mute.addEventListener('click', toggle);
   pause.addEventListener('change', () => {

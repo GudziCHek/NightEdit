@@ -225,7 +225,7 @@ NightEdit.desk = (() => {
     }
   }
 
-  function volume(g,p) {
+  function volume(g) {
     const { box, line, dot } = NightEdit.createPixels(g);
     for (const s of [1,-1]) {
       for (let j=0;j<39;j++) {
@@ -256,26 +256,42 @@ NightEdit.desk = (() => {
     }
     box(109,139,5,14,'#821634');
     box(110,139,3,12,cherry);
-    if(p) {
-      const w=round(34*cos(p*Math.PI));
-      for(let i=0;i<=abs(w);i++){
-        const d=1-i/abs(w||1);
-        box(110+i*Math.sign(w),round(104+17*d+16*abs(w)/34),1,19,light);
+  }
+
+  // Две страницы перелистываются с небольшим сдвигом. Свободный край
+  // изгибается вслед за корешком, в середине оборота видна складка.
+  function leaves(g,turn) {
+    if(!turn || turn>=1) return;
+    const {box,dot}=NightEdit.createPixels(g);
+    for (const p of [turn/.79,(turn-.21)/.79]) {
+      if(p<=0 || p>=1) continue;
+      const arc=Math.PI*p, bend=sin(arc);
+      let u=110, lift=0;
+      for (let j=0;j<38;j++) {
+        const x=round(u), y=122+round(j*j/350-lift);
+        const a=arc+.78*bend*(j/18.5-1);
+        const front=cos(a)>0;
+        box(x,y,1,17,front?light:'#ffe196');
+        dot(x,y-1,'#b8613f');
+        dot(x,y,front?'#fffada':'#ffc667');
+        if(j===37) box(x,y,1,17,'#d57f48');
+        dot(x,y+17,'#cc7643');
+        if(j>6 && j<28 && j%5) for (const dy of [6,9,12]) dot(x,y+dy,'#d6995c');
+        u+=cos(a);
+        lift+=.79*sin(a);
       }
     }
   }
 
   function desk(g,t,frame,skin,complete) {
     const { box, dot, oval, line, glow, glint } = NightEdit.createPixels(g);
-    const { child, step=0, rising=0, turn=0, night=false, pen=false } = frame;
+    const { child, step=0, rising=0, turn=0, pen=false } = frame;
     const lift = round(sin(t*2)*.7);
     const asleep = !child && !step && rising<.6;
-    const lower = asleep ? 9-round(rising*10) : 0;
+    const lower = step ? 0 : 9-round(rising*9);
     const id=child?'kitten':skin || 'ginger';
     const [fur,shade,cream,amber,cloth,fold] = skins[id];
-    const book = child && step>=4;
-    const pull = frame.pull ?? (step>=3 ? 2 : 0);
-    chair(g,child ? 176-6*pull : 164,!child && complete,t);
+    if(!child) chair(g,164,complete,t);
     if (!child) {
       oval(130,113+lift,18,16,ink);
       oval(130,112+lift,17,15,fold);
@@ -301,7 +317,13 @@ NightEdit.desk = (() => {
     }
     glow(58,126,37,'#ff8b193a');
     candle(g,child?65:55,131,20,t,true);
-    if (child) candle(g,148,130,9,t,step>=1);
+    if (child) {
+      candle(g,148,130,9,t,step>=1);
+      if(step===0) {
+        glow(148,117,11,'#ffb8494f');
+        glint(154,115,1+round(.6+.6*sin(4*t)),butter);
+      }
+    }
     // Пузырёк, перо и карточка.
     oval(181,131,12,3,'#2c1631');
     box(172,119,18,12,ink);
@@ -318,16 +340,22 @@ NightEdit.desk = (() => {
       line(181,117,205,90,light);
     }
     const card = child ? 109 : step>=2 ? 160 : 199;
-    box(card-10,132,21,8,'#482034');
-    box(card-10,131,21,8,'#ffdf95');
+    if (child || step!==1) {
+      box(card-10,132,21,8,'#482034');
+      box(card-10,131,21,8,'#ffdf95');
+    }
     if (child || step>=2) {
       for (const x of [-7,-2,3]) box(card+x,134,3,2,'#ab6544');
-      if (step>=3) dot(card+7,135,ink);
-    } else {
+      if (step>=2 && !child) dot(card+7,135,ink);
+      if (child && step===1) {
+        oval(card+9,136,2,2,ink);
+        dot(card+8,135,'#a05893');
+      }
+    } else if(!step) {
       oval(card,135,2,2,ink);
       dot(card+1,134,t%5<.4?light:'#ad69b4');
     }
-    const cx=book?116:child?105:101, cy=child?101:91+lower;
+    const cx=child?105:101, cy=child?101:91+lower;
     oval(cx+5,117+lift,21,10,fold);
     oval(cx+5,116+lift,17,9,cloth);
     if (child) {
@@ -339,7 +367,7 @@ NightEdit.desk = (() => {
       for(let i=0;i<3;i++) line(cx-27,125+i*2,cx-32,125+i*2,cherry);
     } else {
       glint(123,115,3,gold);
-      volume(g,turn);
+      volume(g);
     }
     // Собираем голову на отдельной сетке, иначе после поворота между точками видны швы.
     const head = portrait.getContext('2d');
@@ -347,7 +375,7 @@ NightEdit.desk = (() => {
     face(head,17,18,id,asleep,t);
     g.save();
     g.translate(cx,cy+lift);
-    if (asleep) g.rotate(-.25*(1-rising));
+    if (!child && !step) g.rotate(-.25*(1-rising));
     g.imageSmoothingEnabled=false;
     g.drawImage(portrait,-34,-36,68,72);
     g.restore();
@@ -362,65 +390,57 @@ NightEdit.desk = (() => {
       oval(x,y-1,6,4,cream);
       for(const k of [-2,2])line(x+k,y+1,x+k,y+3,'#b96849');
     }
+    leaves(g,turn);
     if (pen) {
-      line(child?116:110,134,144,97,butter);
-      for(let i=0;i<11;i++) line(133+i,108-i,133+i,104-i,light);
-      if(!child) {
-        glow(110,134,18,'#ff9b35a9');
-        glint(110,134,3+round(sin(t*4)),light);
-      }
+      const px=134+round(turn*12),py=134-round(turn*14);
+      NightEdit.inserts.quill(g,px,py,33);
+      glow(px,py,15,'#ff9b35a9');
+      glint(px,py,3+round(sin(t*4)),light);
+      for(let j=0;j<6;j++)dot(px+round(6*sin(j*5+t)),py-1-round((j*4+t*6)%15),butter);
     }
-    if (book) {
-      box(152,118,52,15,ink);
-      box(154,119,48,13,'#672441');
-      box(155,123,45,6,'#bc794e');
-      box(160,119,4,13,'#922b2d');
-      box(185,119,4,13,'#922b2d');
-      line(180,126,184,137,cherry);
-      line(184,137,190,136,cherry);
-      for(let j=0;j<4;j++) dot(176+j*2,121,brass);
-      if(step>4) {
-        g.save();
-        g.globalAlpha=frame.fade ?? 1;
-        box(0,0,218,174,'#07040b');
-        g.restore();
-      }
-    }
-    if (frame.dream) {
-      // Дом в полусне. Тёплое окно остаётся единственным источником света.
-      box(0,0,218,174,'#100a22c9');
-      glow(109,86,44,'#7648975e');
-      oval(109,110,40,4,'#100a22');
-      box(87,79,45,32,'#160d28');
-      box(121,61,6,16,'#160d28');
-      for(let n=0;n<27;n++) box(109-n,55+n,1+n*2,2,'#160d28');
-      line(82,81,109,54,'#986095');
-      line(109,54,136,81,'#5e3a79');
-      box(94,89,9,22,'#351933');
-      dot(101,100,brass);
-      glow(117,91,18,'#ff841f89');
-      for(const x of [112,118]) for(const y of [86,92]) box(x,y,5,5,butter);
-    }
-    if (night) {
-      box(0,0,218,174,'#0d071eaa');
-      for(let i=0;i<4;i++) {
-        const x=62+29*i, y=88+round(7*sin(i+t));
-        oval(x,y,7,5,ink);
-        for (const d of [-2,2]) box(x+d,y-1,1,2,butter);
-      }
+    if (frame.rising || turn) {
+      glow(110,131,12+round(22*turn),'#ffb52e6f');
+      for(let i=0;i<12*turn;i++)glint(110+round(sin(i)*27),132-round((t*15+i*29)%28),1,butter);
     }
   }
 
-  let backdrop, portrait;
+  function loading(canvas,t) {
+    const g=canvas.getContext('2d');
+    const {glow,glint}=NightEdit.createPixels(g);
+    g.clearRect(0,0,canvas.width,canvas.height);
+    g.save();
+    g.translate(-46,-84);
+    glow(110,123,39,'#ffb13b46');
+    volume(g);
+    leaves(g,(t*.78)%1);
+    for(let i=0;i<19;i++) {
+      const x=110+round(sin(29*i)*52),y=138-round((i*37+t*12)%50);
+      glint(x,y,i%4===0?1:0,i%3?brass:butter);
+    }
+    g.restore();
+  }
+
+  let backdrop, portrait, tabletop;
   function paint(canvas,t,frame={},skin='',complete=false) {
     if(!backdrop) {
       backdrop=plate(218,174);
       portrait=plate(34,36);
+      tabletop=plate(218,174);
       library(backdrop.getContext('2d'));
     }
-    const g=canvas.getContext('2d');
-    g.save();
-    if(canvas.width===116) g.translate(-49,-26);
+    const shots=NightEdit.inserts, dest=canvas.getContext('2d');
+    if(frame.dream) return shots.dream(dest,t);
+    if(frame.night || (frame.child && frame.step===2)) return shots.letter(dest,t,frame);
+    if(frame.child && frame.step>=4) return shots.binding(dest,t,frame);
+    if(!frame.child && frame.step===2) {
+      dest.drawImage(backdrop,0,-12);
+      return shots.emptySeat(dest,t,{...frame,skin},skins[skin] || skins.ginger,chair,candle);
+    }
+    if(frame.child && frame.step===3) {
+      dest.drawImage(backdrop,0,-18);
+      return shots.push(dest,t,frame,candle);
+    }
+    const g=tabletop.getContext('2d');
     g.drawImage(backdrop,0,0);
     const { glint, dot }=NightEdit.createPixels(g);
     for(let j=1;j<=27;j++) {
@@ -429,7 +449,10 @@ NightEdit.desk = (() => {
       else dot(x,y,sin(t*2+j)>.35?gold:'#8d4661');
     }
     desk(g,t,frame,skin,complete);
-    g.restore();
+    dest.imageSmoothingEnabled=false;
+    if(canvas.width===116) dest.drawImage(tabletop,-49,-26);
+    else if (canvas.height===174) dest.drawImage(tabletop,0,0);
+    else dest.drawImage(tabletop,0,-42);
   }
-  return { paint };
+  return { paint, loading };
 })();
