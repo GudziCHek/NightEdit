@@ -117,11 +117,12 @@ NightEdit.createRelicBook = function createRelicBook(storage, profile, chronicle
   }
   award();
   function observe(s) {
-    if (s.practice) return;
+    if (s.practice || s.trial) return;
     if (s.phase === 'end' && s.wonBinder && s.hp > 0 && !rewards.has(s)) award(s);
   }
   function apply(s, chosen = selected) {
-    if (!canEquip(s) || s.phase === 'end' || !valid(chosen, s.floor)
+    if (s.clean && chosen===selected) chosen=chosen.filter(id=>id!=='key');
+    if (s.trial || s.practice || !canEquip(s) || (s.clean && chosen?.includes?.('key')) || s.phase === 'end' || !valid(chosen, s.floor)
         || !chosen.every(id => earned.has(id))) return false;
     s.traces ??= NightEdit.relics.newLog();
     s.relics = chosen.slice();

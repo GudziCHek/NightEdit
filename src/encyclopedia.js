@@ -41,7 +41,7 @@ NightEdit.bossPage = function bossPage(profile, hard) {
   return { entry, stats, status, progress, phases: unlocked ? (hard ? 3 : 2) : 0 };
 };
 
-NightEdit.createEncyclopedia = function createEncyclopedia(q, profile, portrait, badge) {
+NightEdit.createEncyclopedia = function createEncyclopedia(q, profile, portrait, badge, collection) {
   const {el, icon, sprite, info, corners} = NightEdit.view;
   const list = q('.entries');
   let difficulty, phase = 1;
@@ -181,7 +181,9 @@ NightEdit.createEncyclopedia = function createEncyclopedia(q, profile, portrait,
       detail.append(el('b','',entry.name),el('small','',summary),el('span','discovery',status));
       card.append(pic,detail,icon('next',17));
       card.disabled=!known;
-      card.onclick=()=>info(pic,entry.name,(entry.rarity?entry.rarity+' · ':'')+entry.description,entry.quote?'«'+entry.quote+'»':'');
+      card.onclick=()=>NightEdit.bestiary.kinds.includes(id) && tab.ids===NightEdit.bestiary.kinds
+        ? collection.species(id,tab.source)
+        : info(pic,entry.name,(entry.rarity?entry.rarity+' · ':'')+entry.description,entry.quote?'«'+entry.quote+'»':'');
       list.append(card);
     }
   };

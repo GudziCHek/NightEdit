@@ -18,6 +18,9 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
   const seeds = NightEdit.createSeedMenu(q, actions);
   const pack = NightEdit.createPack(q, actions);
   const slip = q('.slip');
+  const revise=q('.revise');
+  revise.onclick=actions.revise;
+  q('.sealed').append(NightEdit.insignia.badge('lock',40),'Чистый лист');
   const lootBack = q('.loot-back');
   let pending = null;
 
@@ -144,7 +147,8 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
       : aim.pierced.length ? 'Пробито щитов · '+aim.pierced.length
       : NightEdit.game.isFrozen(state) ? 'Кляксы замрут' : '';
     // Планируем тот же выстрел на копии, без расхода предмета или записи истории.
-    const test = typeof structuredClone === 'function' ? structuredClone(state) : JSON.parse(JSON.stringify(state));
+    const {imprint,previous,ink,...field}=state;
+    const test = typeof structuredClone === 'function' ? structuredClone(field) : JSON.parse(JSON.stringify(field));
     const shot = NightEdit.game.beginShot(test,aim);
     if (shot && state.foes.some(f => f.mark)) {
       aim.doubleSteps = [];
@@ -231,6 +235,17 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
     q('.word-count').textContent=hp+'/'+words.length;
   }
 
+  const portrait=el('canvas','living-cat');
+  portrait.width=64;
+  portrait.height=50;
+  portrait.setAttribute('aria-hidden','true');
+  q('.catart').append(portrait);
+  let extras=[],mood;
+  function paintDetails(t) {
+    if(!root.classList.contains('p') && !root.classList.contains('l'))
+      NightEdit.desk.bust(portrait,profile.equipped.cat,mood,t);
+    for(const canvas of extras)NightEdit.drawItem(canvas,canvas.dataset.item,t);
+  }
   function refreshLook(s) {
     NightEdit.portraits.show(root,profile.equipped.cat);
     const gift=profile.gifts.find(g=>g.id===profile.equipped.cat);
@@ -238,6 +253,9 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
     const modeLabel=q('.difficulty');
     modeLabel.classList.toggle('danger',!!s.hard);
     modeLabel.replaceChildren(icon('moon',17),s.hard?'Проклятый переплёт':'Обычный');
+    if(s.clean)modeLabel.append(' · Чистый лист');
+    mood=q('.identity').dataset.mood=!s.hp?'lost':s.phase==='end'?'won':s.hp<2?'last':s.hp===2?'alert':'calm';
+    NightEdit.desk.bust(portrait,profile.equipped.cat,mood);
     showWords(s);
   }
 
@@ -328,13 +346,13 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
       NightEdit.storyArt.room(q('.room'),['hall','binder'].includes(room.id)?'reading':room.id);
       const studio=room.id==='studio';
       const text=studio?s.workshop?'Чернила спасены':s.round>=2?'Чернила высохли':'Целитель · осталось ходов '+(2-s.round)
-        :room.gift||'Очисти лист и открой первое слово.';
+        :NightEdit.blank.gift(s,room)||'Очисти лист и открой первое слово.';
       const panel=el('div','tasks');
       const detail=el('button','intent room-task');
       const desc=el('span','',text);
       const pic=studio?sprite('foe','healer',40):icon('page',23);
       detail.append(pic,desc);
-      detail.onclick=()=>info(pic,room.name,room.gift||text,studio?'После второго хода чернила высохнут. Забег продолжится без восстановления.':s.hard && room.hardNote || room.note);
+      detail.onclick=()=>info(pic,room.name,NightEdit.blank.gift(s,room)||text,studio?'После второго хода чернила высохнут. Забег продолжится без восстановления.':s.hard && room.hardNote || room.note);
       panel.append(detail);
       intents.append(el('div','sidehead desk','Условие комнаты'),panel);
       return;
@@ -383,6 +401,9 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
     showBoss(state);
     refreshLook(state);
     gear(state);
+    q('.pack').hidden=!!state.clean;
+    q('.sealed').hidden=!state.clean;
+    q('.book').classList.toggle('blank-run',!!state.clean);
     const playing = state.phase === 'aim';
     q('.fieldgrid').inert = !playing;
     for(const n of root.querySelectorAll('.level')){
@@ -401,6 +422,8 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
     archive.open.disabled = false;
     archive.update(state, shot?.used, shot?.triggered);
     pack.refresh(state);
+    extras=[...root.querySelectorAll('.pack canvas[data-item]')];
+    q('.inventory .sidehead').textContent=state.clean?'Правило':'Предметы';
     pack.message(resultText(state, shot));
     cover.hidden = playing;
     q('.stage').inert = !playing;
@@ -433,6 +456,12 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
     if (!replacing && state.page === 2 && state.path?.[1] === '1') {
       q('.overline').textContent = state.mended ? '✦ Мастерская вернула слово' : state.workshop
         ? 'Чернила спасены · все слова целы' : 'Чернила высохли · слово не восстановлено';
+    }
+    q('.loot-skip').textContent=state.clean?'К Переплётчику':'Пропустить';
+    if(state.clean){
+      q('.line').textContent='Чистый лист';
+      q('.note').textContent=state.perks.map(i=>powers[i][0]).join(' + ')+
+        (swap.hidden && study.hidden?'':' · Можно сменить усиление до боя.');
     }
     const ids = replacing ? state.inventory : state.reward.choices;
     ids.forEach((id, i) => {
@@ -476,7 +505,7 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
       const note = document.createElement('span');
       note.textContent = state.hard && room.hardNote || room.note;
       const gift = document.createElement('small');
-      gift.textContent = room.gift;
+      gift.textContent = NightEdit.blank.gift(state,room);
       button.append(art, name, note, gift);
       button.addEventListener('click', () => actions.enterRoom(i));
       options.append(button);
@@ -504,7 +533,10 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
     accept.disabled=true;
     const kinds=['Отражение','Пробитие','Пробитие','Контроль','Отражение','Защита','Взрывы','Контроль'];
     const notes=['Отклони прицел от вертикали.','Задень щит прямым лучом.','Бей по замку без рикошета.','Спланируй третий ход.','Ищи сразу три траектории.','Прибереги печать для опасного хода.','Поджигай целые группы клякс.','Останови кляксу со щитом.'];
-    for(const id of NightEdit.inventory.powers(state.page,state.seed)){
+    revise.hidden=!(state.clean && state.page===1 && state.path==='0' && !state.revised);
+    const offers=NightEdit.blank.offers(state);
+    options.classList.toggle('quartet',offers.length===4);
+    for(const id of offers){
       const button=el('button','relic tarot tone'+[2,1,1,0,2,0,0,2][id]);
       const orb=el('div','orb');
       orb.append(el('span','rune'),el('i'),sprite('power',id,107),el('span','dotring'));
@@ -574,6 +606,8 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
       ['Письмо', numberOf(state) + ' / 12'],
       ['Маршрут', Array.from(state.path || '', (choice, i) => NightEdit.pages.rooms[i + 1][choice].name).join(' → ') || 'Вестибюль'],
       ['Правила', 'v' + NightEdit.version],
+      ...(state.clean?[['Режим','Чистый лист']]:[]),
+      ...(state.ink?[['Чемпионов за залп',state.ink.record]]:[]),
       ['Реликвия', NightEdit.relics.list(state)],
       ...(state.traces && state.relics?.length ? [['Срабатываний', Object.values(state.traces.used).reduce((a, b) => a + b, 0)]] : []),
       ...(state.academy ? [['Печать Академии', powers[state.academy.before][0] + ' → ' + powers[state.academy.after][0]]] : []),
@@ -640,6 +674,9 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
     const pick = state.phase === 'pick';
     cover.dataset.phase = state.phase;
     accept.hidden = !pick;
+    revise.hidden=true;
+    options.classList.remove('quartet');
+    actions.collection.result(state,end,profile.equipped.cat);
     q('.carried').hidden = !pick;
     q('.resultbuttons').hidden = !end;
     q('.resultart').hidden = !end || !state.hp;
@@ -684,9 +721,9 @@ NightEdit.createUI = function createUI(root, actions, records, profile) {
     else if (loot) showLoot(state);
     else if (end) showEnding(state);
     else showPowers(state);
-    if (focus) (chance ? rescue : end ? again : options.firstElementChild).focus({ preventScroll: true });
+    if (focus) (chance ? rescue : end ? again : options.firstElementChild || q('.loot-skip')).focus({ preventScroll: true });
     slip.scrollTop=0;
   }
 
-  return { scene, slider, fire, again, pack, lock, refreshLook, showAim, showShot, showPage, showTransition, showCover };
+  return { paintDetails, scene, slider, fire, again, pack, lock, refreshLook, showAim, showShot, showPage, showTransition, showCover };
 };

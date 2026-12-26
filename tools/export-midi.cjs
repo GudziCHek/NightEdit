@@ -64,14 +64,25 @@ function midi(song, parts) {
   return Buffer.concat([header, ...tracks]);
 }
 
+// Базовая тема и пять вариантов отдельно. В одном файле звучит одна комната.
+function editions(songs){
+  const files=Object.values(songs).filter(s=>s.id!=='library');
+  const tune=songs.library;
+  for(const [page,room] of [[2,null],[0,'hall'],[1,'vault'],[1,'reading'],[2,'index'],[2,'studio']]){
+    files.push({...tune,id:room?'library_'+room:'library',
+      notes:tune.notes.filter(n=>n.layer<=page && (!n.room || n.room===room))});
+  }
+  return files;
+}
+
 if (require.main === module) {
   const folder = path.resolve(process.argv[2] || 'music/midi');
   const { songs, parts } = readScore();
   fs.mkdirSync(folder, { recursive: true });
-  for (const song of Object.values(songs)) {
+  for (const song of editions(songs)) {
     const file = path.join(folder, song.id + '.mid');
     fs.writeFileSync(file, midi(song, parts));
     console.log(file, '·', song.bpm, 'BPM ·', song.beats / 4, 'такт.');
   }
 }
-module.exports = { readScore, midi };
+module.exports = { readScore, midi, editions };

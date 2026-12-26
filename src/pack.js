@@ -8,6 +8,7 @@ NightEdit.packSlots = function packSlots(slots) {
     const icon = document.createElement('canvas');
     icon.width = icon.height = 26;
     icon.setAttribute('aria-hidden', 'true');
+    icon.dataset.item=id;
     NightEdit.drawItem(icon, id);
     const title = document.createElement('strong');
     title.textContent = item.name;

@@ -3,7 +3,7 @@
 // Времена вычисляются по пройденному пути луча, как в drawShot.
 // Ни обновление прицела, ни повторная отрисовка не создают звук.
 NightEdit.cues = (() => {
-  const limits = { pop: 4, bounce: 5, bomb: 3, break: 3, block: 3 };
+  const limits = { champion:1, pop: 4, bounce: 5, bomb: 3, break: 3, block: 3 };
   function group(events, reduced = false) {
     const sounds = [];
     const last = new Map();
@@ -52,6 +52,7 @@ NightEdit.cues = (() => {
         const id = Number.isFinite(aim.wounds[i]) && f.mark === 'lasting' ? 'block'
           : f.kind === 'binder' ? f.guard ? 'unlock' : 'wound'
           : f.kind === 'bomb' ? 'bomb' : f.kind === 'split' ? 'split' : f.guard ? 'break' : 'pop';
+        if(f.mark) add('champion',ms(at)+24,f.x,.64);
         add(id, ms(at), f.x, id === 'pop' ? .69 : 1);
       } else if (plan.steps[i] === 2) add('swift', moveAt, f.x);
     });

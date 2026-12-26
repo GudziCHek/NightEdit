@@ -6,6 +6,7 @@
 NightEdit.musicFiles = {
   menu: '',
   lesson: '',
+  trials: '',
   library: '',
   binder_phase1: '',
   binder_phase2: '',

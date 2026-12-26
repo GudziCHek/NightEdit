@@ -3,7 +3,7 @@
 // Необязательная интеграция исходного прототипа с виджетом ChatGPT.
 NightEdit.widget = (() => {
   function save(state) {
-    if (state.practice) return;
+    if (state.practice || state.trial) return;
     if (!window.openai?.setWidgetState || state.phase === 'flow') return;
     window.openai.setWidgetState({
       modelContent: {
@@ -51,7 +51,7 @@ NightEdit.widget = (() => {
     if (state.phase !== 'loot') return reward == null;
     const powerOK = state.page === 2 ? reward?.power === null && !state.foes.length && state.hp > 0
       : state.page < 2 && NightEdit.inventory.group(state.page).includes(reward?.power);
-    const size = !state.page && NightEdit.relics.has(state, 'key') ? 4 : 3;
+    const size = state.clean ? 0 : !state.page && NightEdit.relics.has(state, 'key') ? 4 : 3;
     return powerOK
       && Array.isArray(reward.choices) && reward.choices.length === size
       && new Set(reward.choices).size === size && reward.choices.every(id => ids.includes(id));
@@ -63,7 +63,7 @@ NightEdit.widget = (() => {
 
   function read(data) {
     const v = data?.privateContent?.nocturne;
-    if (!v || v.practice !== undefined || v.version !== 1 || !['aim', 'pick', 'loot', 'fork', 'chance', 'end'].includes(v.phase)) return null;
+    if (!v || v.trial !== undefined || v.practice !== undefined || v.version !== 1 || !['aim', 'pick', 'loot', 'fork', 'chance', 'end'].includes(v.phase)) return null;
     if (![0, 1, 2, 3].includes(v.page) || !Number.isInteger(v.letter) || !NightEdit.content.mail[v.letter]) return null;
     if (v.floor !== undefined && v.floor !== 1) return null;
     if (v.relics !== undefined && !NightEdit.relics.valid(v.relics, v.floor)) return null;
@@ -76,10 +76,15 @@ NightEdit.widget = (() => {
     } else if (v.follow !== undefined || v.branches !== undefined) return null;
     if (v.phase === 'fork') {
       if (!(v.page < v.branches) || v.page > 1 || v.foes?.length || !v.hp
-          || !NightEdit.inventory.powers(v.page, v.seed).includes(v.pendingPower)) return null;
+          || !NightEdit.blank.offers(v).includes(v.pendingPower)) return null;
     } else if (v.pendingPower !== undefined) return null;
     if ([v.workshop, v.mended, v.previous?.workshop].some(flag => flag !== undefined && typeof flag !== 'boolean')
         || ((v.workshop || v.mended || v.previous?.workshop) && v.path?.[1] !== '1')) return null;
+    if (v.clean !== undefined && (v.clean !== true || !Array.isArray(v.inventory) || v.inventory.some(Boolean)
+      || v.stats?.used?.length || v.relics?.includes('key') || v.previous || v.refreshed || v.rewound
+      || v.audit?.start!==null || v.audit?.offered?.length || v.audit?.taken?.length
+      || (v.phase==='loot' && v.page!==2))) return null;
+    if (v.revised!==undefined && (!v.clean || v.revised!==true || v.page===0 || v.path?.[0]!=='0')) return null;
     if (v.refreshed !== undefined && (v.refreshed !== true || v.path?.[0] !== '0')) return null;
     if (v.exchange !== undefined) {
       const i = v.exchange?.index;
@@ -104,7 +109,7 @@ NightEdit.widget = (() => {
     const ids = NightEdit.items.ids;
     const entries = (list, max) => Array.isArray(list) && list.length <= max && list.every(id => ids.includes(id));
     const natural = n => Number.isSafeInteger(n) && n >= 0;
-    if (v.audit !== undefined && (!ids.includes(v.audit?.start)
+    if (v.audit !== undefined && (!v.audit || !(v.clean && v.audit?.start===null) && !ids.includes(v.audit?.start)
       || !entries(v.audit.offered, NightEdit.relics.has(v, 'key') ? 13 : 12) || !entries(v.audit.taken, 3) || !natural(v.stats?.losses))) return null;
     if (v.previous?.losses !== undefined && !natural(v.previous.losses)) return null;
     for (const data of [v, v.previous]) {
@@ -136,6 +141,12 @@ NightEdit.widget = (() => {
     if (['metBinder', 'wonBinder'].some(k => v[k] !== undefined && typeof v[k] !== 'boolean')) return null;
     if (v.page === 3 && (v.seed === undefined || !v.inventory || !v.stats)) return null;
     const state = JSON.parse(JSON.stringify(v));
+    // Не теряем само письмо, даже если повредился необязательный снимок.
+    for(const frame of [state,state.previous]){
+      if(!frame)continue;
+      if(frame.imprint!==undefined && !NightEdit.impressions.read(frame.imprint)) delete frame.imprint;
+      if(frame.ink!==undefined && (!frame.ink || typeof frame.ink!=='object' || Array.isArray(frame.ink)))delete frame.ink;
+    }
     // Не выдаём новую случайную вещь при каждом восстановлении старого забега.
     state.inventory ??= [null, null];
     state.previous ??= null;

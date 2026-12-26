@@ -28,9 +28,9 @@ NightEdit.score = (() => {
     const beats = changes.length * 4;
     for (let bar = 0; bar < changes.length; bar++) {
       const chord = harmony[changes[bar]];
-      function put(part, offset, pitch, length, velocity, layer = 0) {
+      function put(part, offset, pitch, length, velocity, layer = 0, room) {
         const at = bar * 4 + offset;
-        notes.push({ part, at, pitch, length: Math.min(length, beats - at), velocity, layer });
+        notes.push({ part, at, pitch, length: Math.min(length, beats - at), velocity, layer, ...(room?{room}:{}) });
       }
       // Относительное смещение, высота, длительность и акцент.
       function phrase(part, line, volume) {
@@ -128,9 +128,39 @@ NightEdit.score = (() => {
       }
     });
 
+  // Три коротких вопроса. В последней фразе на них отвечает фортепиано.
+  const trials = piece('trials','Три медные печати',96,
+    'gbdfecgA'+'dfgbfbcs'+'gbefgbes'+'dfcbgeAA',true,
+    ({bar,put,chord:c})=>{
+      const i=bar%8, answer=bar>=16, quiet=bar>=8 && bar<16;
+      put('bass',0,c[0],i===7?3.7:1.55,53);
+      if(i!==7)put('bass',2.55,c[1]-12,.81,33);
+      for(const n of [1,3])put('pad',0,c[n],3.7,quiet?30:24);
+      const pulse=quiet?[0,1.5,3]:[0,.75,1.5,2.5,3.5];
+      pulse.forEach((v,n)=>put('pulse',v,c[1+(n+i)%3],.3,n%2?34:49));
+      const shape=[[3,2,4,3],[2,3,1,2],[4,2,3,1],[3,1,2,3],
+        [2,3,4,2],[4,3,2,3],[3,4,3,1],[2,3,2,2]][i];
+      const voice=answer?'piano':'box';
+      for(const [j,at] of [0,.5,1.75,2.5].entries()){
+        if((i===7 || quiet) && j===3)continue;
+        put(voice,at,c[shape[j]]+12,[.4,1.04,.5,1.25][j],(answer?69:60)-[0,7,3,12][j]);
+      }
+      if(i===7 || (answer && i%2))put('bell',3,c[3]+24,.93,34);
+      if(!quiet)put('harp',2,c[4],1.2,46);
+    });
+
   const library = piece('library', 'Под лампой хранителя', 72,
     'dbfcgdgA' + 'fccbgbes' + 'fcdbbceA' + 'dbfcgdgA' + 'bdgA', true,
     ({ bar, chord: c, put, phrase }) => {
+      // Один метроном на весь этаж. На развилке меняются только следующие ноты.
+      if(bar%2===0 && (bar<8 || bar>=16))put('bell',.75,c[4]+12,1.32,29,0,'hall');
+      put('harp',.25,c[2]+12,.92,47,1,'reading');
+      put('harp',2.5,c[3]+12,1.1,39,1,'reading');
+      put('pulse',.5,c[1]-12,.62,55,1,'vault');
+      put('pulse',2.75,c[0]+12,.74,44,1,'vault');
+      for(const offset of [.25,1.75,3.25])put('pulse',offset,c[offset===1.75?2:3],.21,48,2,'index');
+      if(bar<8 || bar>=16 || bar%2)put('bell',.1,c[4]+12,1.4,41,2,'studio');
+      if(bar!==35)put('bell',2.25,c[1]+24,.75,35,2,'studio');
       const bridge = bar >= 8 && bar < 16;
       const reprise = bar >= 24;
       put('bass', 0, c[0], 3.38, bridge ? 43 : 51);
@@ -226,6 +256,6 @@ NightEdit.score = (() => {
       if (!bar) phrase('piano', [[0, 69, 1.15], [1.5, 65, .83], [2.5, 64, 1.1, -6]], 70);
       else put('box', 0, 62, 2, 49);
     });
-  const songs = { menu, lesson, library, binder_phase1: boss(false), binder_phase2: boss(true), binder_phase3: boss(true, true), victory, defeat };
+  const songs = { menu, lesson, trials, library, binder_phase1: boss(false), binder_phase2: boss(true), binder_phase3: boss(true, true), victory, defeat };
   return { parts, songs };
 })();

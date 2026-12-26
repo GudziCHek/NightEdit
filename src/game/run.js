@@ -60,9 +60,10 @@ NightEdit.game = (() => {
     return state;
   }
 
-  function start(run = 0, letter = 0, seed = NightEdit.pages.next(), hard = false) {
+  function start(run = 0, letter = 0, seed = NightEdit.pages.next(), hard = false, clean = false) {
     const state = initial(run, letter, seed, hard);
-    state.inventory = NightEdit.inventory.start(NightEdit.pages.random(seed, 3), state.floor);
+    if(clean) state.clean=true;
+    state.inventory = clean ? Array(NightEdit.relics.limits(state).items).fill(null) : NightEdit.inventory.start(NightEdit.pages.random(seed, 3), state.floor);
     state.audit = { start: state.inventory[0], offered: [], taken: [] };
     fillPage(state);
     return state;
@@ -70,7 +71,7 @@ NightEdit.game = (() => {
 
   // Меняем расстановку до первого выстрела. Сид, экипировка и письмо остаются.
   function setDifficulty(state, hard) {
-    if (state.phase !== 'aim' || state.page || state.turn || state.rewound || state.practice) return false;
+    if (state.phase !== 'aim' || state.page || state.turn || state.rewound || state.practice || state.trial) return false;
     if (!!state.hard !== hard) {
       state.hard = hard;
       fillPage(state);
@@ -80,14 +81,14 @@ NightEdit.game = (() => {
 
   function restart(state, seed, hard = state.hard) {
     const letter = (state.letter + (state.hp === NightEdit.relics.limits(state).words ? 1 : 0)) % mail.length;
-    return start(state.run + 1, letter, seed, hard);
+    return start(state.run + 1, letter, seed, hard, state.clean);
   }
 
-  function replay(state, seed, repeat = false) {
+  function replay(state, seed, repeat = false, clean = state.clean) {
     if (!Number.isInteger(seed) || seed < 0 || seed >= 1e9) return null;
-    const fresh = start(state.run + 1, state.letter, seed, state.hard);
+    const fresh = start(state.run + 1, state.letter, seed, state.hard, clean);
     fresh.replay = true;
-    fresh.relics = (state.relics || []).slice();
+    fresh.relics = (state.relics || []).filter(id=>!clean || id!=='key');
     if (state.path !== undefined) {
       fresh.branches = state.branches;
       fresh.path = '';
@@ -128,7 +129,7 @@ NightEdit.game = (() => {
   function beginShot(state, aim) {
     if (state.phase !== 'aim') return null;
     const { item } = aim;
-    if (item && (!item.ready || state.inventory[item.slot] !== item.id
+    if (item && (state.clean || !item.ready || state.inventory[item.slot] !== item.id
         || NightEdit.itemUse.reason(state, item.slot))) return null;
     const freeze = isFrozen(state) || item?.id === 'candle' || item?.id === 'clock';
     const shot = NightEdit.enemies.planTurn(state.foes, aim.hits, freeze, aim.chilled, aim.wounds, aim.stripped,
@@ -194,6 +195,11 @@ NightEdit.game = (() => {
     stats.blocks += shot.blocks;
     stats.explosions += shot.explosions;
     if (shot.used) stats.used.push(shot.used);
+    if (state.trial && NightEdit.trials.byId(state.trial).limit) {
+      NightEdit.trials.finish(state);
+      if (state.phase==='flow') state.phase='aim';
+      return;
+    }
     if (state.hp === 0) state.phase = state.previous && state.inventory.includes('clock') ? 'chance' : 'end';
     else if (state.foes.length) state.phase = 'aim';
     else if (state.practice || state.page === 3) state.phase = 'end';

@@ -68,7 +68,7 @@ NightEdit.createRelicView = function createRelicView(q, actions, badge, refresh)
   function draw() {
     const s = actions.state();
     const available = canEquip(s);
-    const worn = () => s.phase === 'end' ? book.selected() : s.relics || [];
+    const worn = () => (s.phase === 'end' ? book.selected() : s.relics || []).filter(id=>id!=='key'||!actions.clean());
     const tip = q('.journal-tip');
     tip.hidden = true;
     q('.journal-progress').textContent = 'Реликвий ' + book.earned.size + ' / ' + ids.length;
@@ -98,6 +98,10 @@ NightEdit.createRelicView = function createRelicView(q, actions, badge, refresh)
       detail.append(el('em','','«'+item.lore+'»'),el('p','',item.detail));
       const button=el('button',on?'outline worn':'solid',on ? available?'Снять':'Надета' : s.phase==='end'?'Взять в следующий забег':'Экипировать');
       button.disabled=!available;
+      if(id==='key' && actions.clean()){
+        button.disabled=true;
+        button.textContent='Недоступен на Чистом листе';
+      }
       button.setAttribute('aria-pressed',String(on));
       button.onclick=()=>{
         if(!book.toggle(s,id))return;

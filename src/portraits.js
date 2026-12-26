@@ -31,7 +31,7 @@ NightEdit.portraits = (() => {
     root.dataset.cat = cat;
     delete root.dataset.artError;
     const entry = load(catFile(cat));
-    const frames = root.querySelectorAll('.catart,.resultart');
+    const frames = root.querySelectorAll('.resultart');
     for (const frame of frames) {
       frame.replaceChildren();
       if (entry.ready) continue;

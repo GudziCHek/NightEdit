@@ -2,7 +2,7 @@
 
 NightEdit.audioSettings = (() => {
   const key = 'night-edit.audio.v1';
-  const defaults = { master: 60, music: 35, effects: 75, ui: 50, muted: false, pause: true };
+  const defaults = { master: 60, music: 35, effects: 75, ambience: 32, ui: 50, muted: false, pause: true };
   function read(storage) {
     let source;
     try { source = JSON.parse(storage?.getItem(key) || 'null'); } catch { /* Используем исходные уровни. */ }
@@ -17,6 +17,7 @@ NightEdit.audioSettings = (() => {
   }
 
   function song(state) {
+    if (state.trial) return 'trials';
     if (state.practice) return 'lesson';
     if (state.phase === 'menu') return 'menu';
     if (state.phase === 'end') return state.hp ? 'victory' : 'defeat';
@@ -60,13 +61,33 @@ NightEdit.createAudio = function createAudio(root, storage) {
     }
   }
 
+  let roomTimer, rustles=0;
+  function ambience() {
+    clearTimeout(roomTimer);
+    if(!context || paused() || !requested || !['menu','lesson','library','trials'].includes(requested.id)){
+      cancel('air');
+      return;
+    }
+    function breathe(){
+      if(paused())return;
+      const i=rustles++%6;
+      schedule([{id:i===2?'rustle':'wick',x:38+(i*113)%250,gain:.81}],'air','ambience');
+      roomTimer=setTimeout(breathe,[6600,4400,9300,5300,6100,8200][i]);
+    }
+    roomTimer=setTimeout(breathe,2600);
+  }
   function sync(state) {
-    requested = { id: config.song(state), page: state.page, perfect: state.hp === 3, run: state.run };
+    const room=state.phase==='menu' || state.trial || state.practice || state.page==null
+      ? undefined:NightEdit.pages.room(state)?.id;
+    const before=requested?.id;
+    requested = { id: config.song(state), page: state.page, room, perfect: state.hp === 3, run: state.run };
     if (context && !paused()) music?.play(requested);
+    if(before!==requested.id) ambience();
   }
 
   function visibility() {
     if (!context || failed) return;
+    ambience();
     if (paused()) {
       music?.pause?.(true);
       context.suspend().catch(() => {});
@@ -94,7 +115,7 @@ NightEdit.createAudio = function createAudio(root, storage) {
       limiter.attack.value = .002;
       limiter.release.value = .13;
       limiter.connect(context.destination);
-      for (const id of ['master', 'effects', 'ui', 'music']) {
+      for (const id of ['master', 'effects', 'ui', 'music', 'ambience']) {
         const node = channels[id] = context.createGain();
         node.connect(id === 'master' ? limiter : channels.master);
       }
@@ -221,6 +242,7 @@ NightEdit.createAudio = function createAudio(root, storage) {
     });
     meter.addEventListener('change', () => {
       if (id === 'effects') schedule([{ id: 'bounce' }]);
+      else if(id==='ambience')schedule([{id:'rustle'}],'air','ambience');
       else if (id !== 'music') ui('select');
     });
   }

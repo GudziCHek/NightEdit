@@ -8,7 +8,7 @@ const { game, cues, audioSettings, effects } = N;
 test('Громкость сохраняется по каналам. Ошибки хранилища и неверные значения безопасны', () => {
   const values = { master: -1, music: 48, muted: true, ui: 0, pause: 'false', effects: 110 };
   const saved = audioSettings.read({ getItem: () => JSON.stringify(values) });
-  assert.deepEqual(saved, { master: 60, music: 48, muted: true, ui: 0, pause: true, effects: 75 });
+  assert.deepEqual(saved, { master: 60, music: 48, muted: true, ui: 0, pause: true, effects: 75, ambience: 32 });
   const defaults = audioSettings.read();
   assert.deepEqual(audioSettings.read({ getItem() { throw Error('private'); } }), defaults);
   assert.deepEqual(audioSettings.read({ getItem: () => '{' }), defaults);

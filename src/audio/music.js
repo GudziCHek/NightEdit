@@ -90,7 +90,7 @@ NightEdit.createScorePlayer = function createScorePlayer(context, output) {
     const { id, page, run } = options;
     if (current?.song.id === id && current.options.run === run) {
       current.options = options;
-      current.synth?.setPage(page);
+      current.synth?.setPage(page, options.room);
       return;
     }
     if (current) fadeOut(current);

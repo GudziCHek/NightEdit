@@ -77,9 +77,9 @@ NightEdit.instruments = (() => {
     return { end, render };
   }
 
-  function create(song, { page = 0, perfect = false } = {}) {
+  function create(song, { page = 0, room, perfect = false } = {}) {
     const beat = rate * 60 / song.bpm;
-    const level = { menu: 1.22, lesson: 1.10, library: 1.09, binder_phase1: .81, binder_phase2: .78, binder_phase3: .72, victory: 1.22, defeat: 1.21 }[song.id];
+    const level = { menu: 1.22, lesson: 1.10, trials: 1.08, library: 1.09, binder_phase1: .81, binder_phase2: .78, binder_phase3: .72, victory: 1.22, defeat: 1.21 }[song.id];
     const frames = round(beat * song.beats);
     const a = new Float32Array(round(beat * .75));
     const b = new Float32Array(round(beat * .5));
@@ -92,7 +92,7 @@ NightEdit.instruments = (() => {
       const end = frame + size;
       while (cursor < events.length && cycle + events[cursor].at < end) {
         const { note, at } = events[cursor++];
-        if (note.layer <= page && (note.part !== 'gold' || perfect)) {
+        if (note.layer <= page && (!note.room || note.room===room) && (note.part !== 'gold' || perfect)) {
           voices.push(voice(note, beat, at + cycle));
         }
         if (cursor === events.length && song.loop) {
@@ -117,7 +117,7 @@ NightEdit.instruments = (() => {
       frame = end;
       return [l, r];
     }
-    return { next, frames, setPage(value) { page = value; } };
+    return { next, frames, setPage(value, place) { page = value; room = place; } };
   }
   return { rate, create };
 })();

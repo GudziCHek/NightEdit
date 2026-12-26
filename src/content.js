@@ -1,7 +1,7 @@
 'use strict';
 
 // Общая точка доступа для обычных скриптов, в том числе при запуске с диска.
-const NightEdit = { version: '0.4.9-Dominanta', title: 'Доминанта' };
+const NightEdit = { version: '0.4.10', title: 'Живые чернила' };
 NightEdit.motionPreference = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 NightEdit.reduced = () => !!(NightEdit.lowMotion || NightEdit.motionPreference?.matches);
 

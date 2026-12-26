@@ -23,7 +23,7 @@ NightEdit.inventory = (() => {
   }
 
   function validSlot(state, slot) {
-    return Number.isInteger(slot) && slot >= 0 && slot < state.inventory.length
+    return !state.clean && Number.isInteger(slot) && slot >= 0 && slot < state.inventory.length
       && slot < NightEdit.relics.limits(state).items;
   }
 
@@ -43,12 +43,13 @@ NightEdit.inventory = (() => {
 
   function offer(state, power, random = NightEdit.pages.random(state.seed, 6 + state.page)) {
     if (state.phase !== 'pick' || state.page > 2) return false;
-    if (state.page === 2 ? power !== null : !powers(state.page, state.seed).includes(power)) return false;
-    const choices = rollLoot(state, power, random);
+    if (state.page === 2 ? power !== null : !NightEdit.blank.offers(state).includes(power)) return false;
+    const choices = state.clean ? [] : rollLoot(state, power, random);
     state.reward = { power, choices };
     if (choices.length === 4) NightEdit.relics.use(state, 'key');
     state.audit?.offered.push(...choices);
     state.phase = 'loot';
+    if (state.clean && (state.page<2 || state.trial)) return take(state,null);
     return true;
   }
 
@@ -76,7 +77,7 @@ NightEdit.inventory = (() => {
   }
 
   function canRefresh(state) {
-    return state.phase === 'loot' && state.page === 1 && state.path === '0' && !state.refreshed
+    return !state.clean && state.phase === 'loot' && state.page === 1 && state.path === '0' && !state.refreshed
       && poolFor(state, state.reward.power).length > 3;
   }
 

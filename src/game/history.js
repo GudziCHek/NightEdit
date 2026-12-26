@@ -28,6 +28,10 @@ NightEdit.history = (() => {
   function rewind(state, slot) {
     if (!available(state) || !NightEdit.inventory.validSlot(state, slot) || state.inventory[slot] !== 'clock') return false;
     const { foes, hp, turn, round, angle } = state.previous;
+    for (const field of ['ink','imprint']) {
+      if(state.previous[field]) state[field]=state.previous[field];
+      else delete state[field];
+    }
     if (state.previous.workshop) state.workshop = true;
     else delete state.workshop;
     if (state.previous.waxFreeze) state.waxFreeze = true;

@@ -1,8 +1,9 @@
 'use strict';
 
 // Пиксельные миниатюры 26 × 26 для сумки, наград и Архива.
-NightEdit.drawItem = function drawItem(canvas, id) {
+NightEdit.drawItem = function drawItem(canvas, id, t = 0) {
   const g = canvas.getContext('2d');
+  g.clearRect(0,0,26,26);
   const { box, line, dot, oval, glint, sprite, glow } = NightEdit.createPixels(g);
   const { ink, butter, brass, light, ice } = NightEdit.palette;
   const colors = {
@@ -37,6 +38,10 @@ NightEdit.drawItem = function drawItem(canvas, id) {
       '....kkkkkkkk.....',
     ], colors);
     glint(7, 7, 1, ice);
+    if(t) {
+      const sway=Math.round(Math.sin(t*7));
+      box(14+sway,2,1,3,ice);dot(14+sway,3,light);glint(18,6+sway,1,ice);
+    }
     dot(17, 3, light);
   }
 
@@ -60,6 +65,7 @@ NightEdit.drawItem = function drawItem(canvas, id) {
       '....kkk.............',
     ], colors);
     glint(8, 6, 2, light);
+    if(t)for(let i=0;i<3;i++)dot(15+i*2,17+(i+t*3)%5,light);
     box(13, 20, 2, 2, butter);
     dot(17, 19, light);
     dot(11, 23, colors.p);
@@ -90,6 +96,7 @@ NightEdit.drawItem = function drawItem(canvas, id) {
       'kk.................',
     ], colors);
     glint(19, 16, 2, light);
+    if(t){const x=Math.floor(t*7)%14;glint(6+x,19-x,1,light);}
     glint(7, 6, 1, ice);
   }
 
@@ -115,6 +122,7 @@ NightEdit.drawItem = function drawItem(canvas, id) {
       '...kkkkkkkkkkkkkk...',
     ], colors);
     glint(19, 4, 2, light);
+    if(t)box(10,9+Math.floor(t*3)%3*3,5,1,brass);
     dot(17, 5, butter);
   }
 
@@ -142,6 +150,7 @@ NightEdit.drawItem = function drawItem(canvas, id) {
       '...kkkkkkkkkkk.....',
     ], colors);
     glint(20, 6, 2, colors.m);
+    if(t)for(let i=0;i<3;i++)dot(10+3*i,19-(i*2+t*4)%6,colors.m);
     dot(4, 8, colors.v);
     dot(23, 10, colors.m);
   }
@@ -165,7 +174,7 @@ NightEdit.drawItem = function drawItem(canvas, id) {
     oval(13, 19, 2, 1, butter);
     box(12, 12, 3, 2, brass);
     box(13, 12, 1, 4, light);
-    dot(13, 17, butter);
+    dot(13,t?14+Math.floor(t*8)%5:17,butter);
     glint(19, 6, 2, light);
   }
 };

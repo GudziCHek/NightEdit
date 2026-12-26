@@ -20,6 +20,8 @@ NightEdit.createFoyer = function createFoyer(root, actions) {
     try { storage?.setItem(key,JSON.stringify(prefs)); } catch { /* До закрытия вкладки. */ }
   }
   function motion() {
+    NightEdit.eco=prefs.eco===true;
+    root.classList.toggle('eco',NightEdit.eco);
     NightEdit.lowMotion = prefs.still===true;
     root.toggleAttribute('data-still',NightEdit.reduced());
   }
@@ -64,7 +66,7 @@ NightEdit.createFoyer = function createFoyer(root, actions) {
     paint(performance.now());
     if(NightEdit.reduced()) return;
     function tick(time) {
-      if(time-previousTime>=75 && !root.querySelector('dialog[open]')) {
+      if(time-previousTime>=(NightEdit.eco?160:75) && !root.querySelector('dialog[open]')) {
         paint(time);
         previousTime=time;
       }
@@ -89,6 +91,15 @@ NightEdit.createFoyer = function createFoyer(root, actions) {
     foyer.hidden=hall.hidden=false;
     tale.hidden=true;
     frame={};
+    const mode=q('.clean-check');
+    mode.disabled=state().phase!=='end';
+    mode.checked=mode.disabled?!!state().clean:!!prefs.clean;
+    mode.onchange=()=>{
+      prefs.clean=mode.checked;
+      remember();
+      audio.ui('select');
+    };
+    actions.collection.stamp();
     const invite=!prefs.visited && !known && state().run<0;
     q('.welcome').hidden=!invite;
     q('.title-room nav').hidden=invite;
@@ -281,7 +292,12 @@ NightEdit.createFoyer = function createFoyer(root, actions) {
       redraw();
     };
     row.append(check,'Меньше движения'+(check.disabled?' · в системе':''));
-    list.append(row);
+    const eco=el('label','motion-switch'), tick=el('input');
+    tick.type='checkbox';
+    tick.checked=NightEdit.eco;
+    tick.onchange=()=>{prefs.eco=tick.checked;motion();remember();redraw();};
+    eco.append(tick,'Экономия заряда · реже обновлять анимации');
+    list.append(row,eco,el('small','','Чистый лист выбирается в меню до старта. Предметы и Ключ архивариуса остаются в Библиотеке. Усиления, другие реликвии и Хроники доступны.'));
     const paused=state().phase!=='end';
     const hard=paused?!!state().hard:profile.hard();
     const label='Сложность · '+(hard?'Проклятый переплёт':'Обычный');

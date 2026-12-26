@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="ru" data-boot="loading" data-version="0.4.9-Dominanta">
+<html lang="ru" data-boot="loading" data-version="0.4.10">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Ночная правка · v0.4.9-Dominanta «Доминанта»</title>
-  <link rel="icon" type="image/webp" href="art/cat.webp?v=0.4.9-Dominanta">
+  <title>Ночная правка · v0.4.10 «Живые чернила»</title>
+  <link rel="icon" type="image/webp" href="art/cat.webp?v=0.4.10">
   <!-- Заставка и повтор доступны, даже если сеть потеряла main.js или стили. -->
   <style>
     html{background:#100c19}
@@ -12,7 +12,7 @@
     #opening{position:fixed;inset:0;display:grid;place-items:center;overflow:auto;text-align:center;padding:16px;
       background:radial-gradient(ellipse at 50% 40%,#37213e,#130e20 65%);color:#ffe0a2;font:16px/1.45 'Segoe UI',system-ui,sans-serif}
     #opening .keeper{margin:auto;width:min(88vw,460px,85vh);aspect-ratio:2.35;
-      background:radial-gradient(ellipse at center,transparent 58%,#160e26a8),url('art/cat.webp?v=0.4.9-Dominanta') center/cover;
+      background:radial-gradient(ellipse at center,transparent 58%,#160e26a8),url('art/cat.webp?v=0.4.10') center/cover;
       border-radius:8px;box-shadow:0 12px 45px #09041466,0 0 0 1px #dca35b55}
     #opening .ornament{display:flex;align-items:center;justify-content:center;gap:12px;margin:12px auto;color:#f6bf7d}
     #opening .ornament::before,#opening .ornament::after{content:'';height:1px;width:94px;background:linear-gradient(90deg,transparent,#d49755)}
@@ -81,70 +81,78 @@
       document.addEventListener('DOMContentLoaded', () => { parsed = true; start(); }, { once: true });
     })();
   </script>
-  <link rel="stylesheet" media="print" href="styles/base.css?v=0.4.9-Dominanta">
-  <link rel="stylesheet" media="print" href="styles/fight.css?v=0.4.9-Dominanta">
-  <link rel="stylesheet" media="print" href="styles/archive.css?v=0.4.9-Dominanta">
-  <link rel="stylesheet" media="print" href="styles/choices.css?v=0.4.9-Dominanta">
-  <link rel="stylesheet" media="print" href="styles/mobile.css?v=0.4.9-Dominanta">
-  <link rel="stylesheet" media="print" href="styles/dialogs.css?v=0.4.9-Dominanta">
-  <link rel="stylesheet" media="print" href="styles/library.css?v=0.4.9-Dominanta">
-  <script defer src="src/content.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/chronicles.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/bestiary.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/items.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/item-collection.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/power-collection.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/boss-collection.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/records.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/profile.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/game/verified.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/game/relics.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/game/pages.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/game/threat.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/game/hard-layouts.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/game/enemies.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/game/history.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/game/inventory.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/game/items.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/game/binder.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/game/beam.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/game/run.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/session.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/render/pixels.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/render/library.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/render/icons.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/render/relics.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/relic-view.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/render/abilities.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/render/enemies.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/render/items.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/render/effects.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/render/binder.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/render/scene.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/render/story.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/story-view.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/portraits.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/view.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/statistics.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/encyclopedia.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/archive.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/pack.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/seed-menu.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/ui.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/input.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/widget.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/audio/effects.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/audio/cues.js?v=0.4.9-Dominanta"></script>
-  <script defer src="music/tracks.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/audio/score.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/audio/instruments.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/audio/music.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/audio/player.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/render/interludes.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/render/desk.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/lessons.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/foyer.js?v=0.4.9-Dominanta"></script>
-  <script defer src="src/main.js?v=0.4.9-Dominanta"></script>
+  <link rel="stylesheet" media="print" href="styles/base.css?v=0.4.10">
+  <link rel="stylesheet" media="print" href="styles/fight.css?v=0.4.10">
+  <link rel="stylesheet" media="print" href="styles/archive.css?v=0.4.10">
+  <link rel="stylesheet" media="print" href="styles/choices.css?v=0.4.10">
+  <link rel="stylesheet" media="print" href="styles/mobile.css?v=0.4.10">
+  <link rel="stylesheet" media="print" href="styles/dialogs.css?v=0.4.10">
+  <link rel="stylesheet" media="print" href="styles/library.css?v=0.4.10">
+  <link rel="stylesheet" media="print" href="styles/living.css?v=0.4.10">
+  <script defer src="src/content.js?v=0.4.10"></script>
+  <script defer src="src/game/editions.js?v=0.4.10"></script>
+  <script defer src="src/chronicles.js?v=0.4.10"></script>
+  <script defer src="src/bestiary.js?v=0.4.10"></script>
+  <script defer src="src/items.js?v=0.4.10"></script>
+  <script defer src="src/item-collection.js?v=0.4.10"></script>
+  <script defer src="src/power-collection.js?v=0.4.10"></script>
+  <script defer src="src/boss-collection.js?v=0.4.10"></script>
+  <script defer src="src/records.js?v=0.4.10"></script>
+  <script defer src="src/profile.js?v=0.4.10"></script>
+  <script defer src="src/game/verified.js?v=0.4.10"></script>
+  <script defer src="src/game/relics.js?v=0.4.10"></script>
+  <script defer src="src/game/pages.js?v=0.4.10"></script>
+  <script defer src="src/game/threat.js?v=0.4.10"></script>
+  <script defer src="src/game/hard-layouts.js?v=0.4.10"></script>
+  <script defer src="src/game/enemies.js?v=0.4.10"></script>
+  <script defer src="src/game/history.js?v=0.4.10"></script>
+  <script defer src="src/game/inventory.js?v=0.4.10"></script>
+  <script defer src="src/game/items.js?v=0.4.10"></script>
+  <script defer src="src/game/binder.js?v=0.4.10"></script>
+  <script defer src="src/game/beam.js?v=0.4.10"></script>
+  <script defer src="src/game/run.js?v=0.4.10"></script>
+  <script defer src="src/session.js?v=0.4.10"></script>
+  <script defer src="src/render/pixels.js?v=0.4.10"></script>
+  <script defer src="src/render/rooms.js?v=0.4.10"></script>
+  <script defer src="src/render/library.js?v=0.4.10"></script>
+  <script defer src="src/render/icons.js?v=0.4.10"></script>
+  <script defer src="src/render/relics.js?v=0.4.10"></script>
+  <script defer src="src/relic-view.js?v=0.4.10"></script>
+  <script defer src="src/render/abilities.js?v=0.4.10"></script>
+  <script defer src="src/render/enemies.js?v=0.4.10"></script>
+  <script defer src="src/render/items.js?v=0.4.10"></script>
+  <script defer src="src/render/effects.js?v=0.4.10"></script>
+  <script defer src="src/render/binder.js?v=0.4.10"></script>
+  <script defer src="src/render/scene.js?v=0.4.10"></script>
+  <script defer src="src/render/story.js?v=0.4.10"></script>
+  <script defer src="src/story-view.js?v=0.4.10"></script>
+  <script defer src="src/portraits.js?v=0.4.10"></script>
+  <script defer src="src/view.js?v=0.4.10"></script>
+  <script defer src="src/statistics.js?v=0.4.10"></script>
+  <script defer src="src/encyclopedia.js?v=0.4.10"></script>
+  <script defer src="src/archive.js?v=0.4.10"></script>
+  <script defer src="src/pack.js?v=0.4.10"></script>
+  <script defer src="src/seed-menu.js?v=0.4.10"></script>
+  <script defer src="src/ui.js?v=0.4.10"></script>
+  <script defer src="src/input.js?v=0.4.10"></script>
+  <script defer src="src/widget.js?v=0.4.10"></script>
+  <script defer src="src/audio/effects.js?v=0.4.10"></script>
+  <script defer src="src/audio/cues.js?v=0.4.10"></script>
+  <script defer src="music/tracks.js?v=0.4.10"></script>
+  <script defer src="src/audio/score.js?v=0.4.10"></script>
+  <script defer src="src/audio/instruments.js?v=0.4.10"></script>
+  <script defer src="src/audio/music.js?v=0.4.10"></script>
+  <script defer src="src/audio/player.js?v=0.4.10"></script>
+  <script defer src="src/render/interludes.js?v=0.4.10"></script>
+  <script defer src="src/render/desk.js?v=0.4.10"></script>
+  <script defer src="src/lessons.js?v=0.4.10"></script>
+  <script defer src="src/foyer.js?v=0.4.10"></script>
+  <script defer src="src/render/insignia.js?v=0.4.10"></script>
+  <script defer src="src/folio.js?v=0.4.10"></script>
+  <script defer src="src/render/life.js?v=0.4.10"></script>
+  <script defer src="src/collections.js?v=0.4.10"></script>
+  <script defer src="src/trials.js?v=0.4.10"></script>
+  <script defer src="src/main.js?v=0.4.10"></script>
 </head>
 <body>
   <div id="opening">
@@ -196,6 +204,7 @@
               </div>
               <div class="inventory">
                 <div class="sidehead">Предметы</div>
+                <div class="sealed" hidden></div>
                 <div class="pack" role="group" aria-label="Инвентарь">
                   <button type="button" class="slot itemslot slot-one" aria-keyshortcuts="1"></button>
                   <button type="button" class="slot itemslot slot-two" aria-keyshortcuts="2"></button>
@@ -272,6 +281,7 @@
             <div class="relics"></div>
             <div class="note"></div>
             <div class="resultstats" hidden></div>
+            <button type="button" class="outline revise" hidden>Заменить первую карту</button>
             <button type="button" class="solid accept-power" hidden>Взять усиление <i data-icon="right"></i></button>
             <div class="loot-actions" hidden>
               <button type="button" class="renew-loot minor" hidden>Обновить выбор</button>
@@ -288,6 +298,8 @@
             <div class="heritage-toast" role="status" hidden></div>
             <button type="button" class="relic-prize" aria-haspopup="dialog" hidden></button>
             <button type="button" class="open-entry" hidden></button>
+            <div class="result-stamp" hidden></div>
+            <button type="button" class="outline print-open" hidden>Оттиск лучшего залпа</button>
             <div class="summary" hidden>
               <div class="seed-line"><span class="seed"></span><button type="button" class="copy-seed">Копировать</button></div>
               <span class="copy-status" role="status" hidden></span>
@@ -311,7 +323,7 @@
           <button type="button" class="home-run outline" data-icon="home">Главное меню</button>
         </div>
         <p class="fine mode-message"></p>
-        <small class="fine">Ночная правка · v0.4.9-Dominanta</small>
+        <small class="fine">Ночная правка · v0.4.10</small>
       </dialog>
       <dialog class="modal quick-info" aria-labelledby="info-title">
         <button class="dismiss iconbtn" aria-label="Закрыть" autofocus>×</button>
@@ -344,6 +356,8 @@
             <div class="inheritance tabline" role="group" aria-label="Разделы Наследия" hidden>
               <button type="button" class="relic-tab">Реликвии</button>
               <button type="button" class="looks-tab">Облики</button>
+              <button type="button" class="seal-tab">Экслибрисы</button>
+              <button type="button" class="print-tab">Оттиски</button>
             </div>
             <div class="leaf-controls tabline" role="group" aria-label="Книга первая" hidden>
               <button type="button">Глава I</button><button type="button">Глава II</button><button type="button">Глава III</button>
@@ -473,6 +487,9 @@
           <label for="mix-effects">Эффекты</label>
           <input id="mix-effects" type="range" min="0" max="100" step="1" data-volume="effects">
           <output for="mix-effects" class="volume-effects"></output>
+          <label for="mix-ambience">Звуки Библиотеки</label>
+          <input id="mix-ambience" type="range" min="0" max="100" step="1" data-volume="ambience">
+          <output for="mix-ambience" class="volume-ambience"></output>
           <label for="mix-ui">Интерфейс</label>
           <input id="mix-ui" type="range" min="0" max="100" step="1" data-volume="ui">
           <output for="mix-ui" class="volume-ui"></output>
@@ -518,11 +535,14 @@
           </div>
           <div class="front-copy">
             <h1>Ночная <span>правка</span></h1>
+            <div class="front-seal" hidden></div>
             <div class="flourish" aria-hidden="true">✦</div>
             <nav aria-label="Главное меню">
               <button class="begin" data-icon="feather"><span>Начать правку</span></button>
+              <label class="blank-switch"><input class="clean-check" type="checkbox"> Чистый лист <small>без предметов</small></label>
               <button class="by-code" data-icon="dice">По сиду</button>
               <button class="study" data-icon="book" title="Повторяемое обучение">Первый черновик</button>
+              <button class="challenges" data-icon="stars">Испытания</button>
               <button class="to-archive" data-icon="drawer">Архив</button>
               <button class="preferences" data-icon="gear">Настройки</button>
               <button class="about" data-icon="info">Об игре</button>

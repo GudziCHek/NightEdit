@@ -61,7 +61,7 @@ NightEdit.createProfile = function createProfile(storage) {
   // Старые счётчики подтверждают победы, но не расход предметов в конкретном забеге.
   award();
   function observe(state) {
-    if (state.practice) return;
+    if (state.practice || state.trial) return;
     const counted = state.wonBinder;
     ordinary.observe(state);
     cursed.observe(state);

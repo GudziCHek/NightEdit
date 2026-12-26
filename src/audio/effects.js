@@ -143,6 +143,16 @@ NightEdit.effects = (() => {
       vault() { thump(0, .4); tone(.13, 135, .28, .12, 72); ring(.27, 370, .08, .3); },
       index() { for (const i of [0, 1, 2]) noise(i * .088, .065, .13, .52); },
       studio() { for (const i of [0, 1, 2]) ring(.12 * i, [523.25, 659.25, 784][i], .086, .33); },
+      impress() {
+        thump(0,.39);paper(.035,.48);
+        ring(.09,523.25,.13,.36);ring(.19,783.99,.105,.48);ring(.32,1046.5,.09,.75);
+      },
+      champion(){noise(0,.06,.12,.68);ring(.015,987.77,.12,.21);ring(.074,1318.51,.06,.23);},
+      wick(){
+        for(let i=0;i<13;i++)noise(.07+i*.165+random()*.085,.018+random()*.07,.04+random()*.086,.35);
+        noise(0,2.35,.04,.65);
+      },
+      rustle(){paper(0,.35);paper(.44,.16);},
       tick() {
         for (let i = 0; i < 4; i++) {
           noise(i * .53, .044, .24, .93);

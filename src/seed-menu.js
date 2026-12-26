@@ -63,12 +63,14 @@ NightEdit.createSeedMenu = function createSeedMenu(q, actions) {
     input.value = '';
     const wear = q('.seed-wear');
     wear.replaceChildren(new Option('Без реликвии', ''));
-    for (const id of actions.relicBook.earned) wear.add(new Option(NightEdit.relics.catalog[id].name, id));
+    for (const id of actions.relicBook.earned) if(!actions.clean() || id!=='key') wear.add(new Option(NightEdit.relics.catalog[id].name, id));
     wear.value = (state.phase === 'end' ? actions.relicBook.selected() : state.relics)?.[0] || '';
+    if(!wear.value) wear.value='';
     q('.seed-relic').hidden = !actions.relicBook.earned.size;
     q('.seed-warning').textContent = state.phase === 'aim' && (state.turn || state.rewound)
       ? 'Новый забег заменит текущий. Незаконченное письмо не попадёт в статистику.'
       : 'Повторятся стартовый предмет и поля выбранного пути. Сверь сложность и комнаты в итогах.';
+    if(actions.clean()) q('.seed-warning').textContent='Чистый лист · без предметов. '+(state.phase==='aim'?'Этот забег заменит текущий.':'Сид повторит поля выбранного пути.');
     panel.showModal();
     input.focus();
   });

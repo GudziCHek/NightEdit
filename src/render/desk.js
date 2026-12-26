@@ -126,7 +126,7 @@ NightEdit.desk = (() => {
     for (const d of [-7,3]) {
       const end = d<0 ? 105 : 111;
       for (let y=91;y<=end+3;y++) {
-        const left=x+d+round(sin(t*1.6)*Math.max(0,y-96)/13);
+        const left=x+d+round((sin(t*1.6)+.45*sin(t*2.7+y*.34))*Math.max(0,y-96)/13);
         const w = d>0 && y>end-2 ? 4 : 6;
         if (y>end) { for(let k=0;k<w;k+=2) box(left+k,y,1,1,cherry); continue; }
         box(left,y,w,1,'#891732');
@@ -454,5 +454,63 @@ NightEdit.desk = (() => {
     else if (canvas.height===174) dest.drawImage(tabletop,0,0);
     else dest.drawImage(tabletop,0,-42);
   }
-  return { paint, loading };
+  // Портрет на полях. Та же мордочка, что в меню, в рамке 64×50.
+  function bust(canvas,skin,mood,t=0){
+    const g=canvas.getContext('2d');
+    const {box,glint,line,glow,oval,dot}=NightEdit.createPixels(g);
+    const id=skin||'ginger', [fur,shade,cream,amber,cloth,fold]=skins[id];
+    const last=mood==='last', alert=mood==='alert', down=mood==='lost', won=mood==='won';
+    const x=32, y=25+(down?4:alert?2:0)+round(sin(t*(last?3.7:1.9))*.6);
+    box(0,0,64,50,'#22132b');
+    oval(32,23,19,24,'#8e483e');oval(32,23,18,23,'#261452');
+    for(let i=0;i<22;i++)dot(15+(i*29)%34,(i*13)%26,'#875589');
+    oval(32,5,4,4,butter);oval(30,4,4,4,'#261452');
+    for(let i=0;i<7;i++)box(15+i*5,13+i%4,5,13,'#160e2b');
+    for(const d of [-1,1]){
+      const shelf=d<0?0:50;
+      for(let j=0;j<3;j++){
+        for(let i=0;i<4;i++){
+          const l=shelf+4*i, c=j*14+2;
+          box(l,c,3,11,['#79394b','#a24542','#2e4d58','#765078'][(i+j)%4]);
+          box(l,c+2,3,1,brass);
+        }
+        box(shelf,j*14+13,14,2,'#9b5543');
+      }
+      box(x+d*16,13,1,25,ink);
+      glint(x+d*13,9,1,light);
+    }
+    glow(32,35,30,last?'#ef441756':'#ffb35a45');
+    box(0,41,64,9,'#803731');box(0,44,64,1,'#c96f41');
+    for(let i=0;i<=12;i++){
+      const a=i/12;
+      const cy=39-round(a*(10+sin(t*2)*3));
+      const cx=42+round(10*sin(a*2));
+      oval(cx,cy,4,4,ink);oval(cx,cy,3,3,i>10?cream:i%5>2?shade:fur);
+    }
+    oval(x,38,12,8,ink);oval(x,38,11,7,cloth);
+    line(23,36,32,41,fold);line(32,41,40,36,fold);
+    glint(32,39,2,butter);
+    face(g,x,y,id,down || won,t);
+    if(last || alert || down){
+      for(const d of [-1,1]){
+        if(!down)line(x+d*4,y-(last?1:3),x+d*8,y-(last?3:1),plum);
+        box(x+2*d,y+5,1,2,cream);
+      }
+      box(x-1,y+6,3,1,plum);box(x,y+5,1,1,cream);
+    }
+    if(last)glint(49,16,2+round(sin(t*4)),cherry);
+    if(down)dot(x+6,y+3,'#9edeff');
+    for(const d of [-1,1]){
+      const a=d<0?17:33;
+      box(a-1,43,17,7,ink);box(a,43,15,6,butter);
+      box(a,43,15,4,light);line(a+3,45,a+11,45,brass);
+      oval(x+d*8,42,4,3,ink);oval(x+d*8,41,4,3,cream);
+      for(const j of [-1,1])dot(x+d*8+j,43,amber);
+      if(won)glint(x+18*d,22+round(sin(t)*2),2,butter);
+    }
+    candle(g,8,44,12,t,!down);
+    box(52,41,9,7,ink);box(53,42,7,4,'#683589');
+    glint(56,44,1,butter);line(56,41,62,31,light);
+  }
+  return { paint, loading, bust };
 })();

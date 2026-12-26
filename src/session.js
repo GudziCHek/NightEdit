@@ -8,14 +8,14 @@ NightEdit.createSession = function createSession({ pages, profile, chronicles, r
   let screen = 'menu';
 
   function play(state) {
-    if (!state || state.practice) throw new TypeError('Нужно состояние письма');
+    if (!state || state.practice || state.trial) throw new TypeError('Нужно состояние письма');
     active = state;
     lesson = null;
     screen = 'run';
     return active;
   }
-  function start({ run = 0, seed, hard = profile.hard(), letter } = {}) {
-    const state = chronicles.start(run, seed ?? pages.next(), hard, letter);
+  function start({ run = 0, seed, hard = profile.hard(), letter, clean = false } = {}) {
+    const state = chronicles.start(run, seed ?? pages.next(), hard, letter, clean);
     relicBook.apply(state);
     return play(state);
   }

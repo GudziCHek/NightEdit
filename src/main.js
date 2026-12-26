@@ -12,12 +12,16 @@ NightEdit.start = function start() {
   const profile = NightEdit.createProfile(storage);
   const chronicles = NightEdit.createChronicles(storage);
   const relicBook = NightEdit.createRelicBook(storage, profile, chronicles, records);
+  const folio = NightEdit.createFolio(storage);
+  const collection = NightEdit.createCollections(root,folio,records,audio);
   const memory = NightEdit.createMemory(root, audio, profile.equipped);
   const session = NightEdit.createSession({ pages, profile, chronicles, relicBook });
   const previous = widget.initial();
   let state = previous ? session.play(previous) : null;
   // Архив и выбор сида доступны и до первого письма.
   const context = () => state || { phase: 'end', hard: profile.hard(), floor: 1, relics: [], run: -1 };
+  const clean=()=>session.screen==='menu' && context().phase==='end'
+    ? root.querySelector('.clean-check').checked : !!state?.clean;
   let currentPage;
   let aim;
   let choice = null;
@@ -29,6 +33,7 @@ NightEdit.start = function start() {
 
   const ui = NightEdit.createUI(root, {
     slot, cancel, retarget, rewind, choosePower, take, replay, acceptLoss, mode, state: context,
+    collection, clean, revise(){if(NightEdit.blank.revise(state)){audio.ui('page');show(true);save();}},
     resume: () => { if (state && session.screen === 'menu') resume(); },
     chronicles, enterRoom, revisit, memory, renew, exchange, stopClock, sound: audio.ui, relicBook, save,
     onDiscovery: () => audio.ui('discovery'),
@@ -68,13 +73,14 @@ NightEdit.start = function start() {
   }
 
   function floatBook() {
-    if (!state.duel || NightEdit.reduced()) return;
+    if (NightEdit.reduced()) return;
     let last = -Infinity;
     function frame(time) {
-      if (state.phase !== 'aim' || !state.duel) return;
-      if (time - last >= 40 && canAim()) {
+      if (state.phase !== 'aim' || reduce()) return;
+      if (time - last >= (NightEdit.eco?160:state.duel?40:76) && canAim()) {
         last = time;
         scene.drawAim(state, aim, time / 1000);
+        ui.paintDetails(time/1000);
       }
       animation = requestAnimationFrame(frame);
     }
@@ -164,7 +170,7 @@ NightEdit.start = function start() {
     audio.cancel('shot');
     const hard = context().phase === 'end' ? profile.hard() : state.hard;
     const enter = () => {
-      state = session.start({ run:context().run + 1, hard, letter:NightEdit.content.sequence[i] });
+      state = session.start({ clean:clean(), run:context().run + 1, hard, letter:NightEdit.content.sequence[i] });
       show(true);
       save();
     };
@@ -173,7 +179,7 @@ NightEdit.start = function start() {
   }
 
   function nextLetter(hard) {
-    return session.start({ run:state.run + 1, hard, letter:state.hp ? undefined : state.letter });
+    return session.start({ clean:clean(), run:state.run + 1, hard, letter:state.hp ? undefined : state.letter });
   }
 
   function mode(hard) {
@@ -196,7 +202,7 @@ NightEdit.start = function start() {
     if (cinema || !['aim', 'end'].includes(context().phase) || input.dragging()) return;
     const base = !state ? chronicles.start(-1, seed, profile.hard())
       : session.screen === 'menu' && state.phase === 'end' ? { ...state, hard: profile.hard() } : state;
-    const fresh = game.replay(base, seed, repeat);
+    const fresh = game.replay(base, seed, repeat, repeat?base.clean:clean());
     if (!fresh) return;
     if (!repeat) {
       if (fresh.path !== undefined) fresh.branches = chronicles.branches();
@@ -392,6 +398,7 @@ NightEdit.start = function start() {
     const hadFocus = document.activeElement === ui.slider || document.activeElement === ui.fire;
     const shot = game.beginShot(state, aim);
     if (!shot) return;
+    NightEdit.impressions.capture(state,aim,shot,profile.equipped);
     const length = aim.length;
     const duration = clamp(length * 1.25, 340, 715);
     const moveAt = duration * Math.max(1, shot.lastEffect / length);
@@ -409,6 +416,7 @@ NightEdit.start = function start() {
       const before = state.foes;
       game.finishShot(state, shot);
       records.finish(state);
+      if(folio.finish(state).length) audio.ui('impress');
       if (shot.victory) chronicles.finish(state);
       else chronicles.cleared(state);
       const conclude = () => {
@@ -440,14 +448,15 @@ NightEdit.start = function start() {
   }
 
   const foyer = NightEdit.createFoyer(root, {
-    session, profile, chronicles, storage, audio, state: context,
+    session, profile, chronicles, storage, audio, collection, state: context,
     resume,
     start() {
-      state = session.start({ run: context().run + 1 });
+      state = session.start({ clean:clean(), run: context().run + 1 });
       show(true);
       save();
     },
   });
+  NightEdit.createTrials(root,audio,folio,profile,foyer);
   root.querySelector('.home-run').onclick = home;
   root.querySelector('.home-result').onclick = home;
   if (state) show();

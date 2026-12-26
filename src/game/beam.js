@@ -4,7 +4,7 @@
 NightEdit.predict = (() => {
   const { MIRROR, WIDE, PIERCE, TRIPLE, COLD } = NightEdit.perk;
 
-  function path(degrees, wall, scars, scarf = false) {
+  function path(degrees, wall, scars, scarf = false, single = false) {
     const bounds = wall && NightEdit.binder.wallBounds(wall);
     let golden;
     let x = 160;
@@ -24,6 +24,7 @@ NightEdit.predict = (() => {
       y += vy * d;
       len += d;
 
+      if (single) break;
       const torn = scars?.some(s => Math.abs(x - s.x) < 1e-6 && Math.abs(y - s.y) <= NightEdit.binder.scarRadius);
       const barred = wall && Math.abs(x - wall.x) < 1e-6 && y >= bounds[0] && y <= bounds[1];
       if (torn || (barred && (!scarf || golden))) return { legs, len, golden, stopped: { x, y } };
@@ -99,7 +100,7 @@ NightEdit.predict = (() => {
     const { angle, perks, foes } = state;
     const item = NightEdit.itemUse.preview(state, choice);
     const { ready, offset } = NightEdit.relics;
-    const trace = (degrees, scarf) => path(degrees, state.duel?.wall, state.duel?.scars, scarf);
+    const trace = (degrees, scarf) => path(degrees, state.duel?.wall, state.duel?.scars, scarf, state.trial==='mirror');
     const rays = [trace(angle, ready(state, 'scarf'))];
     if (perks.includes(MIRROR) && angle !== 0) rays.push(trace(-angle));
     if (perks.includes(TRIPLE)) {

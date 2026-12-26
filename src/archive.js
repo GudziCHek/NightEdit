@@ -39,7 +39,7 @@ NightEdit.createArchive = function createArchive(q, records, onDiscovery, profil
   };
   let active = 'chronicles';
   let category = 'foes';
-  const encyclopedia = NightEdit.createEncyclopedia(q, profile, portrait, badge);
+  const encyclopedia = NightEdit.createEncyclopedia(q, profile, portrait, badge, actions.collection);
   const statistics = NightEdit.createStatistics(q, records, profile, powers);
   const relicView = NightEdit.createRelicView(q, actions, badge, () => render('heritage'));
   const relics = actions.relicBook;

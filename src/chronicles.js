@@ -47,7 +47,7 @@ NightEdit.createChronicles = function createChronicles(storage) {
 
   // Достижение фиксируем на самом листе, даже если на следующем игрок проиграет.
   function cleared(state) {
-    if (state.practice) return;
+    if (state.practice || state.trial) return;
     if (vaultCleared || state.page !== 1 || state.path !== '1' || state.phase !== 'pick'
         || state.foes.length || state.hp <= 0) return;
     read();
@@ -56,7 +56,7 @@ NightEdit.createChronicles = function createChronicles(storage) {
   }
 
   function finish(state) {
-    if (state.practice) return;
+    if (state.practice || state.trial) return;
     if (results.has(state)) return results.get(state);
     if (state.phase !== 'end' || state.page !== 3 || !state.duel || state.foes.length || !state.hp
         || state.legacy || ![1, 2, 3].includes(state.hp)) return null;
@@ -84,11 +84,11 @@ NightEdit.createChronicles = function createChronicles(storage) {
 
   const branches = () => Math.min(2, chapterOf(best.length));
 
-  function start(run, seed, hard, letter) {
+  function start(run, seed, hard, letter, clean = false) {
     read();
     // После завершения книги случайное письмо можно заменить любым в Архиве.
     const next = sequence[best.length] ?? sequence[Math.floor(NightEdit.pages.random(seed, 2026)() * size)];
-    const state = NightEdit.game.start(run, letter ?? next, seed, hard);
+    const state = NightEdit.game.start(run, letter ?? next, seed, hard, clean);
     state.branches = branches();
     state.path = '';
     return state;

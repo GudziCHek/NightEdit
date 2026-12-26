@@ -126,7 +126,20 @@ NightEdit.createLessons = function createLessons(root, session, finish, shelf, a
     choices.append(button);
     return button;
   }
+  let idle;
+  function animateBoard(last){
+    if(room.hidden || NightEdit.reduced()) return;
+    idle=requestAnimationFrame(now=>{
+      if(live() && now-last>(NightEdit.eco?160:80)){
+        paper.drawAim(state,aim,now/1000);
+        for(const canvas of room.querySelectorAll('.draft-slots canvas[data-item]'))NightEdit.drawItem(canvas,canvas.dataset.item,now/1000);
+        last=now;
+      }
+      animateBoard(last);
+    });
+  }
   function start(n) {
+    cancelAnimationFrame(idle);
     cancelAnimationFrame(animation);
     input.reset();
     audio.cancel('practice');
@@ -145,6 +158,7 @@ NightEdit.createLessons = function createLessons(root, session, finish, shelf, a
 
     NightEdit.desk.paint(q('.little-one'),0,{child:true,step:1});
     room.hidden=false;
+    animateBoard(performance.now());
     choices.replaceChildren();
     next.hidden=true;
     tools.inert=false;
@@ -224,6 +238,7 @@ NightEdit.createLessons = function createLessons(root, session, finish, shelf, a
     animation=requestAnimationFrame(tick);
   }
   function close() {
+    cancelAnimationFrame(idle);
     cancelAnimationFrame(animation);
     input.reset();
     audio.cancel('practice');

@@ -118,10 +118,10 @@ dialog.archive-panel{background:transparent;overflow:visible;border:none;padding
 .story-card.waiting strong{color:var(--gold)}
 .journal-tip{margin:0 0 14px;padding:10px 14px;background:#4233448a;border-left:2px solid var(--brass)}
 /* Окно и печать не зависят от фазы. В атласе три колонки по 640 × 420. */
-.bindpic{aspect-ratio:1.07;background:#1f102c url('../art/library.webp?v=0.4.9-Dominanta') center/100% 100% no-repeat}
+.bindpic{aspect-ratio:1.07;background:#1f102c url('../art/library.webp?v=0.4.10') center/100% 100% no-repeat}
 .bindfigure{width:100%;aspect-ratio:640/420;position:absolute;top:47%;left:0;transform:translateY(-50%);pointer-events:none}
 .bindfigure::after,.bindfigure::before{content:'';position:absolute;inset:0}
-.bindfigure::after{background:url('../art/binder-phases.webp?v=0.4.9-Dominanta') 0 center/300% auto no-repeat;filter:drop-shadow(0 3px 6px #0e0429)}
+.bindfigure::after{background:url('../art/binder-phases.webp?v=0.4.10') 0 center/300% auto no-repeat;filter:drop-shadow(0 3px 6px #0e0429)}
 .bindfigure:has(canvas)::after{display:none}
 .bindfigure>canvas{display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
 .bindfigure::before{inset:14% 11%;border:1px solid #f393637d;border-radius:50%;box-shadow:0 0 7px #c8486e4a,inset 0 0 22px #d762582b}

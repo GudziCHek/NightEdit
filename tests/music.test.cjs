@@ -74,11 +74,14 @@ function readMidi(file) {
   return result;
 }
 
-test('Все восемь MIDI совпадают с партитурой игры, у каждого инструмента своя дорожка', () => {
+test('Все четырнадцать MIDI совпадают с партитурой игры, у каждого инструмента своя дорожка', () => {
   const exportScore = readScore();
-  assert.equal(Object.keys(songs).length, 8);
-  for (const song of Object.values(songs)) {
-    const bytes = midi(exportScore.songs[song.id], exportScore.parts);
+  assert.equal(Object.keys(songs).length, 9);
+  const { editions }=require('../tools/export-midi.cjs');
+  const files=editions(exportScore.songs);
+  assert.equal(files.length,14);
+  for (const song of editions(songs)) {
+    const bytes = midi(files.find(s=>s.id===song.id), exportScore.parts);
     const result = readMidi(bytes);
     assert.equal(result.ticks, 480);
     assert.equal(result.tempo, Math.round(60000000 / song.bpm));

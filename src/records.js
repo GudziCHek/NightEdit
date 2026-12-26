@@ -144,6 +144,13 @@ NightEdit.createRecords = function createRecords(storage) {
       ['Выбор усилений с v0.4.4', labels, powers.map(i => [powerName(i), d.options[i], d.choices[i]])],
       ['Итоговые пары', ['Усиления', 'Забеги', 'Победы'], pairs.map(pair => [
         pair.map(i => powerName(i)).join(' + '), d.builds[pair.join('-')], d.victories[pair.join('-')]])],
+      ['Живые чернила · с v0.4.10',null,[
+        ['Забеги на Чистом листе',data.living.clean],['Победы на Чистом листе',data.living.won],
+        ['Из них идеальные',data.living.perfect],['Чемпионов за залп · рекорд',data.living.record]]],
+      ['Чемпионы', ['Пометка','Встречено','Побеждено','Стёрто слов'],
+        Object.entries(NightEdit.enemies.marks).map(([id,[label]])=>{
+          const row=data.living[id];return [label,row.seen,row.dead,row.lost];
+        })],
     ];
   }
 
@@ -169,7 +176,7 @@ NightEdit.createRecords = function createRecords(storage) {
     let local = false;
 
     function clean(raw) {
-      const data = { edition: edition(raw?.edition), measures: measurements(raw?.measures) };
+      const data = { living: NightEdit.impressions.ledger(raw?.living), edition: edition(raw?.edition), measures: measurements(raw?.measures) };
       for (const id of ['total', 'replays', 'wins', 'perfect', 'streak', 'longest', 'killed', 'best', 'fastest', 'fastestFour']) {
         data[id] = number(raw?.[id]);
       }
@@ -194,10 +201,11 @@ NightEdit.createRecords = function createRecords(storage) {
     }
 
     function finish(state) {
-      if (state.practice || state.phase !== 'end' || state.legacy || state.awards) return;
+      if (state.practice || state.trial || state.phase !== 'end' || state.legacy || state.awards) return;
       const d = read();
       const awards = [];
       d.total++;
+      NightEdit.impressions.merge(d.living,state);
       account(d.edition, state);
       measure(d.measures, state);
       if (state.replay) d.replays++;
@@ -224,7 +232,9 @@ NightEdit.createRecords = function createRecords(storage) {
       state.perks.forEach((id, page) => {
         // Список неизменен для пары (сид, лист), даже после загрузки.
         const original = state.originals?.[page] ?? (state.exchange?.index === page ? state.exchange.before : id);
-        for (const choice of NightEdit.inventory.powers(page, state.seed)) {
+        const offers=new Set(NightEdit.blank.offers(state,page));
+        if (state.revised && page===1) offers.add(NightEdit.inventory.powers(page,state.seed)[0]);
+        for (const choice of offers) {
           d.offered[choice]++;
           if (state.audit) d.edition.options[choice]++;
         }
